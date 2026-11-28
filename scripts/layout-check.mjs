@@ -1313,8 +1313,9 @@ try{
     await page.waitForFunction(n=>document.getElementById('round-over').hidden&&window.__NR.round().level.number>n&&!window.__NR.round().over,{timeout:10000},before).catch(()=>fail(tag,'Continue raid did not resume the raid on the next level'));
     await page.close();}
   // Playtest 2026-11-08 item 4: the BUNKER LEVEL card itself (opted in; debug harnesses skip it otherwise).
+  // PRB-9: this run covers the Node Raid "BUNKER LEVEL N" card; Depth Raid (the Bunker default) has its own title.
   for(const [w,h] of VIEWPORTS){const tag=`raid level-intro ${w}x${h}`;console.log(tag);const page=await newPage(w,h);
-    await page.goto(`${BASE}/nodspel/?seed=intro&area=bunker&debug=1&levelIntro=1`,{waitUntil:'load'});
+    await page.goto(`${BASE}/nodspel/?seed=intro&area=bunker&debug=1&levelIntro=1&depth=0`,{waitUntil:'load'});
     await page.waitForSelector('#tutorial-start',{visible:true,timeout:30000});await loaderGone(page);await page.click('#tutorial-start');
     await page.waitForFunction(()=>window.__NR&&window.__NR.round?.()&&!document.getElementById('level-intro').hidden,{timeout:30000});
     const m=await page.evaluate(()=>{const el=document.getElementById('level-intro'),t=document.getElementById('level-intro-text');const r=t.getBoundingClientRect();return {shown:!el.hidden,text:t.textContent,w:r.width,vw:innerWidth,paused:window.__NR.round().pauseAt!=null,card:(()=>{const c=el.getBoundingClientRect();return{l:c.left,t:c.top,r:c.right,b:c.bottom,ih:innerHeight,parent:el.parentElement.tagName,corners:(()=>{const pe=el.style.pointerEvents;el.style.pointerEvents='auto';/* the card is pointer-events:none, which elementFromPoint skips */const hit=[[1,1],[innerWidth-2,1],[1,innerHeight-2],[innerWidth-2,innerHeight-2]].map(([x,y])=>el.contains(document.elementFromPoint(x,y)));el.style.pointerEvents=pe;return hit;})()};})()};});

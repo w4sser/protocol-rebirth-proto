@@ -28,3 +28,13 @@ test('payoff does nothing on levels 2/3, for unknown kinds, free_tool or none',(
  const l=generateLevel(1,'p1'),c=l.lootBoxes.length;for(const k of ['free_tool','x',null,undefined])assert.equal(applyFirstPayoff(l,k,5),0);assert.equal(l.lootBoxes.length,c);
  assert(RULES.payoff.loot_cluster.notice&&RULES.payoff.free_tool.notice);
 });
+test('Depth Raid (default Bunker mode): the payoff stays in Area 1 and in at most three existing caches',async()=>{
+ const {generateDepthLevel}=await import('../depth-raid.js');
+ for(const seed of ['p1','p2','77d97187-payoff','layout'])for(const bag of [4,5,8]){
+   const l=generateDepthLevel(seed),n=applyFirstPayoff(l,'loot_cluster',bag);
+   assert(n>=bag,`payoff still delivers its full reward (${seed}/${bag})`);
+   const hit=l.lootBoxes.filter(b=>b.source===RULES.payoff.loot_cluster.source);
+   assert(hit.length>=1&&hit.length<=3,`payoff uses 1-3 caches (${hit.length}) ${seed}/${bag}`);
+   assert(hit.every(b=>(b.depthArea??1)===1),'payoff caches are all in Area 1');
+ }
+});
