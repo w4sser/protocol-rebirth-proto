@@ -7,16 +7,17 @@ import {rarityOf} from './rarity.js?v=2.28.87';
 export const DEPTH=globalThis.DATA.raidDepth;
 export {generateDepthLevel,areaAt,depthDoor,applyAreaCombat,wakeArea,scaleDepthRules,placeDepthCover,combatRoomsWithCover,depthConnectorPaths,LINK_WIDTH,DEPTH_CLEAR_WIDTH,DEPTH_COVER_LANE_HALF,DEPTH_EXTRACT_COVER_CLEAR};
 
-// Opt-in game mode. Default OFF: ordinary raids stay Node Raid (the existing loop). The Raid Prep
-// selector (NODE RAID / DEPTH RAID) passes ?depth=1 only when the player picks DEPTH RAID on Bunker
-// after FTUE. ?depth=1 also forces it on for testing (but never during FTUE/intro); ?depth=0 forces
-// it off. Pure predicate: nodspel/game.mjs reads AREA_SEL, launch.ftue/launch.intro, isBigLevelMode()
-// and the depth query and passes them in; no DOM, no URL parsing here.
+// PRB-9 (28 Nov 2026): Depth Raid is the default Bunker raid. Default ON for a normal (non-FTUE,
+// non-intro, non-big-level) Bunker raid; every other area/mode keeps the old Node Raid default.
+// ?depth=0 is the one override, forcing Node Raid through on Bunker for old debug links/tests;
+// ?depth=1 still forces it on anywhere (but never during FTUE/intro, which never read the override
+// either). Pure predicate: nodspel/game.mjs reads AREA_SEL, launch.ftue/launch.intro,
+// isBigLevelMode() and the depth query and passes them in; no DOM, no URL parsing here.
 export function depthModeEnabled({area,ftue,intro,big,depthParam}={}){
   if(ftue||intro)return false;
   if(depthParam==='0')return false;
   if(depthParam==='1')return true;
-  return false;
+  return area==='bunker'&&!big;
 }
 
 export function createDepthState(now){

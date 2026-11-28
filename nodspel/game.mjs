@@ -1239,6 +1239,30 @@ function introduceDepthHack(){
   }
 }
 function bitCardSeen(id){try{return !!JSON.parse(localStorage.getItem('pr_meta_save'))?.bitCardsSeen?.[id];}catch{return false;}}
+// Depth Raid (PRB-9 default mode, 28 Nov 2026): #pause-map has no node/room graph to draw for Depth --
+// it only needs to prove the current area's extraction beam is lit. One row per area, built once and
+// refreshed whenever the pause panel opens (areas only ever move forward, so this never needs a
+// per-frame update). Reuses the existing lock/unlock/check icon tokens -- no new art.
+function renderDepthPauseMap(){
+  if(!round?.depth)return;
+  const host=$('#pause-map');
+  let strip=host.querySelector('.depth-pause-map');
+  if(!strip){
+    strip=document.createElement('div');strip.className='depth-pause-map';strip.setAttribute('aria-label','Area extraction status');
+    strip.innerHTML=[1,2,3].map(n=>`<div class="depth-pause-area" data-area="${n}"><i aria-hidden="true"></i><b>AREA ${n}</b><small></small></div>`).join('');
+    host.append(strip);
+  }
+  const d=round.depth;
+  for(const el of strip.querySelectorAll('.depth-pause-area')){
+    const n=Number(el.dataset.area),icon=el.querySelector('i'),small=el.querySelector('small');
+    const current=n===d.zone&&d.extractOpen,cleared=d.clearedZones.includes(n);
+    el.classList.toggle('done',current);
+    el.classList.toggle('depth-pause-area-cleared',!current&&cleared);
+    el.classList.toggle('depth-pause-area-pending',n>d.zone);
+    icon.replaceChildren(svgIcon(current?'unlock':cleared?'check':n<d.zone?'unlock':'lock'));
+    small.textContent=current?'EXTRACT LIT':cleared?'CLEARED':n<d.zone?'PASSED':'SEALED';
+  }
+}
 function onDepthStep(dres){
   if(!dres)return;
   const ms=gameClock()-raidStartClock,d=round.depth;
