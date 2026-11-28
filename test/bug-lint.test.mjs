@@ -774,3 +774,16 @@ for(const bad of ['fetch(url)','new XMLHttpRequest()','navigator.sendBeacon(url,
  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
  assert.equal(rule.check({htmlSrc:html}).length,0,'the real index.html keeps the per-tile amber dot and drops .riskbar');
 }
+
+{
+ const rule=by('depth-raid-default');
+ assert.equal(rule.check().length,0,'depth-raid-default holds on real source');
+ assert.equal(rule.check({appSrc:'function x(){document.querySelector(".pr-mode-sel")}'}).length,3,'a reintroduced mode-picker class fires, and so does the missing depthRaidAvailable/depthRaidSelected shape it implies');
+ assert.equal(rule.check({appSrc:'raidModePickerHtml();setRaidMode("node");pr.depthRaid'}).length,3,'reintroduced picker helpers/flag fire the same way');
+ assert.equal(rule.check({appSrc:'function depthRaidAvailable(){ return localStorage.getItem("optIn")==="1"; }\nfunction depthRaidSelected(){ return depthRaidAvailable() && depthRaidOverride() !== "0"; }'}).length,1,'gating availability behind a stored opt-in flag fires');
+ assert.equal(rule.check({appSrc:'function depthRaidAvailable(){ return raidArea() === "bunker" && ftueOver() && !guidedRaid(); }\nfunction depthRaidSelected(){ return depthRaidAvailable(); }'}).length,1,'dropping the ?depth=0 override from depthRaidSelected fires');
+ assert.equal(rule.check({depthRaidSrc:'export function depthModeEnabled({area,big}={}){ return false; }'}).length,2,'a depthModeEnabled that never defaults Bunker to Depth Raid, and drops the ?depth=0 override, fires both checks');
+ const raid=fs.readFileSync(new URL('../nodspel/depth-raid.js',import.meta.url),'utf8');
+ assert.equal(rule.check({depthRaidSrc:raid.replace("return area==='bunker'&&!big;","return false;")}).length,1,'losing the Bunker default fires');
+ assert.equal(rule.check({depthRaidSrc:raid.replace("if(depthParam==='0')return false;","")}).length,1,'losing the explicit depth=0 override fires');
+}
