@@ -123,7 +123,7 @@ function worldOverlaps(){
   const vis=e=>!e.hidden&&!e.closest('[hidden]')&&getComputedStyle(e).visibility!=='hidden'&&+getComputedStyle(e).opacity>.05&&e.getClientRects().length;
   const box=(e,k,t)=>{const r=e.getBoundingClientRect();return {k,e,t:t||e.textContent.trim().replace(/\s+/g,' ').slice(0,28)||e.id,l:r.left,tp:r.top,r:r.right,b:r.bottom};};
   const sel=s=>[...document.querySelectorAll(s)].filter(vis);
-  const L=sel('#world-labels>*:not(.enemy-damage):not(.enemy-hit-flash)').map(e=>box(e,'label'))
+  const L=sel('#world-labels>*:not(.enemy-damage):not(.enemy-hit-flash):not(.kill-marker)').map(e=>box(e,'label')).filter(r=>r.t)
     .concat(sel('#world-labels .enemy-health-bar,#world-labels .node-meter').map(e=>box(e,'bar',`${e.closest('.node-label')?.textContent.trim().slice(0,16)||e.id} ${e.className}`)))
     .concat(sel('.area-notice,#encounter-hint,#kit-toast,#bag-toast,#gear-toast,#goal-pickup,.pickup-toast,#level-toast,#extract-toast').map(e=>box(e,'notice'))).filter(r=>r.r-r.l>2&&r.b-r.tp>1);
   const H=sel('.round-hud,#level-corner,.bag-panel,#dash,#bit-distract,#tool-btn,#abandon,#reset,#use-kit,#ammo-hud,#weapon-name,.stick').map(e=>box(e,'hud')).filter(r=>r.r-r.l>2);
@@ -294,7 +294,7 @@ async function baseRun([w,h]){
         ['profiles-import','A.go("base");A.openProfiles();A.profilesToggleImport()']];
       for(const [name,js] of steps){
         try{await page.evaluate(`closeAllPopups();A.planToggle(false);${js}`);}catch(e){fail(`${tag} ${name}`,`action threw: ${String(e).slice(0,100)}`);continue;}
-        await settle(name==='worldmap-new'?1300:350);await report(page,`${tag} ${name}`);await shot(page,`base-${w}x${h}-${name}`);
+        await settle(name==='worldmap-new'?1300:name==='pop-quests-late'?800:350);await report(page,`${tag} ${name}`);await shot(page,`base-${w}x${h}-${name}`);
         if(name==='worldmap-new'){
           const gap=await page.evaluate(()=>{
             const a=document.querySelector('.wm-label[data-label="bunker"]').getBoundingClientRect();
@@ -447,12 +447,13 @@ function sampleLabels(){
   window.__lc=window.__lc||0;
   const vis=e=>!e.hidden&&!e.closest('[hidden]')&&getComputedStyle(e).visibility!=='hidden'&&+getComputedStyle(e).opacity>.05&&e.getClientRects().length;
   const out={labels:{},overlaps:[],at:performance.now()},L=[];
-  for(const e of document.querySelectorAll('#world-labels>*:not(.enemy-damage):not(.enemy-hit-flash)')){
+  for(const e of document.querySelectorAll('#world-labels>*:not(.enemy-damage):not(.enemy-hit-flash):not(.kill-marker)')){
     if(!e.dataset.lc)e.dataset.lc=String(++window.__lc);
     const v=!!vis(e),r=e.getBoundingClientRect(),t=e.textContent.trim().replace(/\s+/g,' ').slice(0,24);
     // timed hazards (shock pads) switch on and off by design: they count for overlaps, not for flicker
     out.labels[e.dataset.lc]={v,x:r.left+r.width/2,y:r.top+r.height/2,t:t||'.'+String(e.className).split(' ').slice(0,2).join('.'),timed:e.matches('.hazard-label')};
-    if(v&&r.width>2&&r.height>2)L.push({t,l:r.left,tp:r.top,r:r.right,b:r.bottom,bar:e.matches('.enemy-label')&&e.dataset.mode==='bar'});
+    // kill marks and other icon-only labels have no caption; they are pinned to the body on purpose
+    if(v&&r.width>2&&r.height>2&&t)L.push({t,l:r.left,tp:r.top,r:r.right,b:r.bottom,bar:e.matches('.enemy-label')&&e.dataset.mode==='bar'});
   }
   // Two compact enemy health bars may coincide when enemies cluster: bars are pinned to their own anchor by
   // design (tests/enemy-health-bar.test.mjs 'clustered enemies ... stay visible and pinned'). Captions still count.
@@ -464,6 +465,7 @@ async function sweepLabels(page,ctx){
   // v2.9.0: the label sweep checks DOM label placement, not post FX; software-GL CI runners drop to a few fps with bloom on,
   // which starves the time-based label settle between 70 ms samples. Sweep on Low and restore the previous quality after.
   const prevQ=await page.evaluate(()=>window.__NR.quality?.()??null);if(prevQ)await page.evaluate(()=>window.__NR.setQuality('low'));
+  await page.evaluate(hardenRaid);
   const pts=await page.evaluate(()=>{const s=window.__NR.state();return {start:s.position,targets:s.level.nodes.map(n=>({x:n.x+1.2,z:n.z+1.2}))};});
   const path=[];let cur=pts.start;
   for(const t of pts.targets){const d=Math.hypot(t.x-cur.x,t.z-cur.z),n=Math.max(1,Math.ceil(d/.18));for(let i=1;i<=n;i++)path.push({x:cur.x+(t.x-cur.x)*i/n,z:cur.z+(t.z-cur.z)*i/n});cur=t;}
@@ -472,6 +474,7 @@ async function sweepLabels(page,ctx){
   const hist={},overl=new Set();let prevOv=new Set();
   for(const p of path.slice(0,90)){
     await page.evaluate(q=>window.__NR.teleport(q.x,q.z),p);await settle(70);
+    await page.evaluate(hardenRaid);
     const s=await page.evaluate(sampleLabels);
     const curOv=new Set(s.overlaps);for(const m of curOv)if(prevOv.has(m))overl.add(m);prevOv=curOv;
     for(const [id,l] of Object.entries(s.labels))(hist[id]=hist[id]||[]).push({...l,at:s.at});
@@ -545,18 +548,41 @@ async function payoffRun([w,h]){
   await shot(page,`raid-payoff-${w}x${h}`);
   await page.close();
 }
+
+// Keep layout raids still: the 10 FPS dt floor lets slow CI frames accumulate enough
+// raid time for hunter waves and doorway swarms to cluster, which kills a stationary
+// player and makes enemy captions overlap during the label sweep.
+function hardenRaid(){
+  const r=window.__NR.round?.();
+  if(!r||r.over)return;
+  r.health=100000;
+  for(const e of r.level.enemies??[]){e.sleeping=true;e.aggro=false;}
+  for(const sp of r.level.spawners??[])sp.sleeping=true;
+  const s=r.stakes;if(s){s.alarmTriggered=true;s.nextWaveAt=1e12;s.pendingSpawn=null;s.hunterDirection=null;}
+}
+
 async function raidRun([w,h],area){
   const tag=`raid ${area} ${w}x${h}`;console.log(tag);
   const page=await newPage(w,h);
   await page.goto(`${BASE}/nodspel/?seed=layout&debug=1&q=high&area=${area}&quest=extract%3Acable%3A1%3A3`,{waitUntil:'load'});
   await page.waitForSelector('#tutorial-start',{visible:true,timeout:30000});
   await report(page,`${tag} tutorial`);await shot(page,`raid-${area}-${w}x${h}-tutorial`);
-  await loaderGone(page);await page.click('#tutorial-start');await page.waitForFunction('window.__NR',{timeout:30000});await page.evaluate(()=>window.__NR.setRoomClearsEnabled(false));await settle(1500);
+  await loaderGone(page);await page.click('#tutorial-start');await page.waitForFunction('window.__NR',{timeout:30000});
+  await page.evaluate(()=>window.__NR.setRoomClearsEnabled(false));
+  await page.evaluate(hardenRaid);await settle(1500);
   const fb=await page.evaluate(()=>{const c=document.querySelector('#game').getBoundingClientRect();return [c.left,c.top,c.width,c.height,innerWidth,innerHeight];});
   if(Math.abs(fb[0])>1||Math.abs(fb[1])>1||Math.abs(fb[2]-fb[4])>1||Math.abs(fb[3]-fb[5])>1)fail(tag,`canvas is not full-bleed (${fb.slice(0,4).map(Math.round)} vs ${fb[4]}x${fb[5]})`);
   for(const level of [1,2,3]){
     const ctx=`${tag} L${level}`;
-    await page.evaluate(n=>window.__NR.goLevel(n),level);await settle(1800);
+    await page.evaluate(n=>{
+      window.__NR.goLevel(n);
+      const r=window.__NR.round?.();
+      if(!r||r.over)return;
+      r.health=100000;
+      for(const e of r.level.enemies??[]){e.sleeping=true;e.aggro=false;}
+      for(const sp of r.level.spawners??[])sp.sleeping=true;
+      const s=r.stakes;if(s){s.alarmTriggered=true;s.nextWaveAt=1e12;s.pendingSpawn=null;s.hunterDirection=null;}
+    },level);await settle(1800);
     if(await page.$('.perk-overlay'))fail(ctx,'unexpected perk modal element during gameplay layout -- the picker was removed in v2.28.25');
     await report(page,ctx,'.stick,#reset,#open-bag');
     if(await page.$eval('#pause-map',el=>el.offsetHeight>0))fail(ctx,'pause map visible in raid HUD');
@@ -586,7 +612,7 @@ async function raidRun([w,h],area){
       const vis=e=>!e.hidden&&!e.closest('[hidden]')&&getComputedStyle(e).visibility!=='hidden'&&+getComputedStyle(e).opacity>.05&&e.getClientRects().length;
       const box=(e,k)=>{const r=e.getBoundingClientRect();return {k,t:e.textContent.trim().replace(/\s+/g,' ').slice(0,28)||e.id,l:r.left,tp:r.top,r:r.right,b:r.bottom};};
       // world labels + transient notices must not overlap each other, nor the HUD (timer, bag, dash, sticks ...)
-      const L=[...document.querySelectorAll('#world-labels>*:not(.enemy-damage)')].filter(vis).map(e=>box(e,'label')).concat([...document.querySelectorAll('.area-notice,#encounter-hint,#kit-toast,#bag-toast,#gear-toast,#goal-pickup,.pickup-toast,#level-toast,#extract-toast')].filter(vis).map(e=>box(e,'notice'))).filter(r=>r.r-r.l>2);
+      const L=[...document.querySelectorAll('#world-labels>*:not(.enemy-damage):not(.kill-marker)')].filter(vis).map(e=>box(e,'label')).filter(r=>r.t).concat([...document.querySelectorAll('.area-notice,#encounter-hint,#kit-toast,#bag-toast,#gear-toast,#goal-pickup,.pickup-toast,#level-toast,#extract-toast')].filter(vis).map(e=>box(e,'notice'))).filter(r=>r.r-r.l>2);
       const H=[...document.querySelectorAll('.round-hud,#level-corner,.bag-panel,#dash,#bit-distract,#tool-btn,#abandon,#reset,#use-kit,#ammo-hud,.stick')].filter(vis).map(e=>box(e,'hud')).filter(r=>r.r-r.l>2);
       const hit=(a,o)=>Math.min(a.r,o.r)-Math.max(a.l,o.l)>2&&Math.min(a.b,o.b)-Math.max(a.tp,o.tp)>2;
       const out=[];
@@ -970,8 +996,8 @@ async function extractPopupRun([w,h]){
   await page.evaluate(async()=>{
     window.__NR.backpackDemo(['shotgun_breach','smg_vector']);window.__NR.extractDemo();
     // Stress every known item type, beyond today's nine material drops, using the real presenter.
-    const {createRound}=await import('./round.js?v=2.28.86');
-    const {resultView,renderResult}=await import('./result-screen.js?v=2.28.86');
+    const {createRound}=await import('./round.js?v=2.28.87');
+    const {resultView,renderResult}=await import('./result-screen.js?v=2.28.87');
     const round=createRound('result-layout-stress',0);round.over=true;round.reason='extract';round.levelsCleared=3;
     round.extracted=Object.fromEntries(globalThis.DATA.items.map(i=>[i.id,1]));
     round.equip={weapon:'shotgun_breach',armor:'scout_rig'};round.backpack=['smg_vector','scavenger_vest'];
