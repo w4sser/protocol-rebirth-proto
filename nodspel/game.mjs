@@ -1250,7 +1250,7 @@ function renderDepthPauseMap(){
   let strip=host.querySelector('.depth-pause-map');
   if(!strip){
     strip=document.createElement('div');strip.className='depth-pause-map';strip.setAttribute('aria-label','Area extraction status');
-    strip.innerHTML=[1,2,3].map(n=>`<div class="depth-pause-area" data-area="${n}"><i aria-hidden="true"></i><b>AREA ${n}</b><small></small></div>`).join('');
+    strip.innerHTML=DEPTH.zoneTimerMs.map((_,i)=>i+1).map(n=>`<div class="depth-pause-area" data-area="${n}"><i aria-hidden="true"></i><b>AREA ${n}</b><small></small></div>`).join('');
     host.append(strip);
   }
   const d=round.depth;
@@ -1911,7 +1911,7 @@ function renderLabels(){
 const LABEL_SHOW_HOLD_MS=1200;
 const audioSettings=createAudioSettings({document,audio,
   canOpen:()=>!!round&&!round.over&&round.pauseAt==null&&!resultPending&&!tutorialOpen&&$('#inventory').hidden,
-  onPause:()=>{clearInput(true);cancelToolDrag();hideSwap();pausePick(round,Date.now());},
+  onPause:()=>{clearInput(true);cancelToolDrag();hideSwap();pausePick(round,Date.now());renderDepthPauseMap();},
   onResume:()=>{resumePick(round,Date.now());clearInput(true);}
 });
 createQualityUI({document,container:$('#raid-settings .audio-menu-body'),quality:QUALITY,onChange:setGraphicsQuality});
