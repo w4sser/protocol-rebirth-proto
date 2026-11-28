@@ -1059,6 +1059,43 @@ async function pauseMapRun([w,h]){
   await shot(page,`pause-map-${w}x${h}`);await page.close();
 }
 
+// PRB-9 part E (default Depth Raid, 28 Nov 2026): a plain Bunker launch with NO depth param must
+// still default to Depth Raid, with the exit beam lit from area entry and #pause-map (no node/room
+// graph to draw any more) showing the current area's extraction as a lit marker. Hardened like
+// raidRun so sleeping enemies/alarms never interfere with the assertions below.
+async function raidDepthDefaultRun([w,h]){
+  const tag=`raid depth-default ${w}x${h}`;console.log(tag);
+  const page=await newPage(w,h);
+  await page.goto(`${BASE}/nodspel/?seed=depth-default&area=bunker&debug=1&q=high`,{waitUntil:'load'});
+  await page.waitForSelector('#tutorial-start',{visible:true,timeout:30000});
+  await loaderGone(page);await page.click('#tutorial-start');
+  await page.waitForFunction(()=>window.__NR?.round?.()?.depth,{timeout:30000});
+  await page.evaluate(()=>{window.__NR.setRoomClearsEnabled(false);window.__NR.depthDismissIntro?.();});
+  await page.evaluate(hardenRaid);await settle(700);
+  const beam=await page.evaluate(()=>{const el=document.querySelector('.exit-label');return {present:!!el,lit:!!el&&el.classList.contains('done'),text:el?.textContent?.trim()||''};});
+  if(!beam.present||!beam.lit)fail(tag,`extraction beam label is not lit at raid start in default Depth Raid (${JSON.stringify(beam)})`);
+  if(!/EXTRACT/.test(beam.text))fail(tag,`extraction beam label text "${beam.text}" does not read EXTRACT at raid start`);
+  await report(page,tag);
+  await page.evaluate(()=>window.__NR.openSettings());await settle(150);
+  const map=await page.evaluate(()=>{
+    const row=document.querySelector('.depth-pause-area.done'),card=document.querySelector('#pause-map')?.closest('.pop-card');
+    if(!row||!card)return null;
+    const r=row.getBoundingClientRect(),c=card.getBoundingClientRect();
+    return {text:row.querySelector('small')?.textContent||'',icon:row.querySelector('svg')?.dataset.icon||'',
+      inside:r.left>=c.left-1&&r.right<=c.right+1&&r.top>=c.top-1&&r.bottom<=c.bottom+1,width:r.width,height:r.height};
+  });
+  if(!map)fail(tag,'#pause-map has no lit (.depth-pause-area.done) extraction marker in default Depth Raid');
+  else{
+    if(map.icon!=='unlock')fail(tag,`extraction marker icon is "${map.icon}", expected the unlock icon`);
+    if(map.text!=='EXTRACT LIT')fail(tag,`extraction marker label reads "${map.text}", expected EXTRACT LIT`);
+    if(!map.inside||map.width<4||map.height<4)fail(tag,'extraction marker is not fully visible inside the pause popup');
+  }
+  await report(page,`${tag} pause`);
+  await shot(page,`raid-depth-default-${w}x${h}`);
+  await page.evaluate(()=>window.__NR.closeSettings());
+  await page.close();
+}
+
 // PR2 (HUD diet + BIT top-right, v2.28.79): the seed/room-pips/quest-chip reminder moved out of the
 // permanent raid HUD into the pause panel, and the raid BIT card moved from a centered overlay to the
 // top-right corner, clear of #raid-settings-open, the sticks/buttons and the player/enemies. This boots a
@@ -1298,7 +1335,7 @@ try{
     for(const vp of VIEWPORTS)await splashReturnFromRaidRun(vp);
     for(const vp of VIEWPORTS)await prepNoRiskCardRun(vp);
   }
-  if(group('raid-bunker')){for(const vp of VIEWPORTS)await raidRun(vp,'bunker');for(const vp of VIEWPORTS)await raidDepthBitTopRightRun(vp);for(const vp of VIEWPORTS)await ftueHintsRun(vp);}
+  if(group('raid-bunker')){for(const vp of VIEWPORTS)await raidRun(vp,'bunker');for(const vp of VIEWPORTS)await raidDepthDefaultRun(vp);for(const vp of VIEWPORTS)await raidDepthBitTopRightRun(vp);for(const vp of VIEWPORTS)await ftueHintsRun(vp);}
   if(layoutGroup==='pause-map')for(const vp of VIEWPORTS)await pauseMapRun(vp);
   if(layoutGroup==='bit-top-right')for(const vp of VIEWPORTS)await raidDepthBitTopRightRun(vp);
   if(layoutGroup==='ftue-hints')for(const vp of VIEWPORTS)await ftueHintsRun(vp);
