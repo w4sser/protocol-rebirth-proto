@@ -123,7 +123,7 @@ function worldOverlaps(){
   const vis=e=>!e.hidden&&!e.closest('[hidden]')&&getComputedStyle(e).visibility!=='hidden'&&+getComputedStyle(e).opacity>.05&&e.getClientRects().length;
   const box=(e,k,t)=>{const r=e.getBoundingClientRect();return {k,e,t:t||e.textContent.trim().replace(/\s+/g,' ').slice(0,28)||e.id,l:r.left,tp:r.top,r:r.right,b:r.bottom};};
   const sel=s=>[...document.querySelectorAll(s)].filter(vis);
-  const L=sel('#world-labels>*:not(.enemy-damage):not(.enemy-hit-flash)').map(e=>box(e,'label'))
+  const L=sel('#world-labels>*:not(.enemy-damage):not(.enemy-hit-flash):not(.kill-marker)').map(e=>box(e,'label')).filter(r=>r.t)
     .concat(sel('#world-labels .enemy-health-bar,#world-labels .node-meter').map(e=>box(e,'bar',`${e.closest('.node-label')?.textContent.trim().slice(0,16)||e.id} ${e.className}`)))
     .concat(sel('.area-notice,#encounter-hint,#kit-toast,#bag-toast,#gear-toast,#goal-pickup,.pickup-toast,#level-toast,#extract-toast').map(e=>box(e,'notice'))).filter(r=>r.r-r.l>2&&r.b-r.tp>1);
   const H=sel('.round-hud,#level-corner,.bag-panel,#dash,#bit-distract,#tool-btn,#abandon,#reset,#use-kit,#ammo-hud,#weapon-name,.stick').map(e=>box(e,'hud')).filter(r=>r.r-r.l>2);
@@ -447,12 +447,13 @@ function sampleLabels(){
   window.__lc=window.__lc||0;
   const vis=e=>!e.hidden&&!e.closest('[hidden]')&&getComputedStyle(e).visibility!=='hidden'&&+getComputedStyle(e).opacity>.05&&e.getClientRects().length;
   const out={labels:{},overlaps:[],at:performance.now()},L=[];
-  for(const e of document.querySelectorAll('#world-labels>*:not(.enemy-damage):not(.enemy-hit-flash)')){
+  for(const e of document.querySelectorAll('#world-labels>*:not(.enemy-damage):not(.enemy-hit-flash):not(.kill-marker)')){
     if(!e.dataset.lc)e.dataset.lc=String(++window.__lc);
     const v=!!vis(e),r=e.getBoundingClientRect(),t=e.textContent.trim().replace(/\s+/g,' ').slice(0,24);
     // timed hazards (shock pads) switch on and off by design: they count for overlaps, not for flicker
     out.labels[e.dataset.lc]={v,x:r.left+r.width/2,y:r.top+r.height/2,t:t||'.'+String(e.className).split(' ').slice(0,2).join('.'),timed:e.matches('.hazard-label')};
-    if(v&&r.width>2&&r.height>2)L.push({t,l:r.left,tp:r.top,r:r.right,b:r.bottom,bar:e.matches('.enemy-label')&&e.dataset.mode==='bar'});
+    // kill marks and other icon-only labels have no caption; they are pinned to the body on purpose
+    if(v&&r.width>2&&r.height>2&&t)L.push({t,l:r.left,tp:r.top,r:r.right,b:r.bottom,bar:e.matches('.enemy-label')&&e.dataset.mode==='bar'});
   }
   // Two compact enemy health bars may coincide when enemies cluster: bars are pinned to their own anchor by
   // design (tests/enemy-health-bar.test.mjs 'clustered enemies ... stay visible and pinned'). Captions still count.
@@ -573,8 +574,7 @@ async function raidRun([w,h],area){
   if(Math.abs(fb[0])>1||Math.abs(fb[1])>1||Math.abs(fb[2]-fb[4])>1||Math.abs(fb[3]-fb[5])>1)fail(tag,`canvas is not full-bleed (${fb.slice(0,4).map(Math.round)} vs ${fb[4]}x${fb[5]})`);
   for(const level of [1,2,3]){
     const ctx=`${tag} L${level}`;
-    await page.evaluate(n=>window.__NR.goLevel(n),level);
-    await page.evaluate(hardenRaid);await settle(1800);
+    await page.evaluate((n,harden)=>{window.__NR.goLevel(n);harden();},level,hardenRaid);await settle(1800);
     if(await page.$('.perk-overlay'))fail(ctx,'unexpected perk modal element during gameplay layout -- the picker was removed in v2.28.25');
     await report(page,ctx,'.stick,#reset,#open-bag');
     if(await page.$eval('#pause-map',el=>el.offsetHeight>0))fail(ctx,'pause map visible in raid HUD');
@@ -604,7 +604,7 @@ async function raidRun([w,h],area){
       const vis=e=>!e.hidden&&!e.closest('[hidden]')&&getComputedStyle(e).visibility!=='hidden'&&+getComputedStyle(e).opacity>.05&&e.getClientRects().length;
       const box=(e,k)=>{const r=e.getBoundingClientRect();return {k,t:e.textContent.trim().replace(/\s+/g,' ').slice(0,28)||e.id,l:r.left,tp:r.top,r:r.right,b:r.bottom};};
       // world labels + transient notices must not overlap each other, nor the HUD (timer, bag, dash, sticks ...)
-      const L=[...document.querySelectorAll('#world-labels>*:not(.enemy-damage)')].filter(vis).map(e=>box(e,'label')).concat([...document.querySelectorAll('.area-notice,#encounter-hint,#kit-toast,#bag-toast,#gear-toast,#goal-pickup,.pickup-toast,#level-toast,#extract-toast')].filter(vis).map(e=>box(e,'notice'))).filter(r=>r.r-r.l>2);
+      const L=[...document.querySelectorAll('#world-labels>*:not(.enemy-damage):not(.kill-marker)')].filter(vis).map(e=>box(e,'label')).filter(r=>r.t).concat([...document.querySelectorAll('.area-notice,#encounter-hint,#kit-toast,#bag-toast,#gear-toast,#goal-pickup,.pickup-toast,#level-toast,#extract-toast')].filter(vis).map(e=>box(e,'notice'))).filter(r=>r.r-r.l>2);
       const H=[...document.querySelectorAll('.round-hud,#level-corner,.bag-panel,#dash,#bit-distract,#tool-btn,#abandon,#reset,#use-kit,#ammo-hud,.stick')].filter(vis).map(e=>box(e,'hud')).filter(r=>r.r-r.l>2);
       const hit=(a,o)=>Math.min(a.r,o.r)-Math.max(a.l,o.l)>2&&Math.min(a.b,o.b)-Math.max(a.tp,o.tp)>2;
       const out=[];
