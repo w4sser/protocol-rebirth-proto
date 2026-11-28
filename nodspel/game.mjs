@@ -2249,9 +2249,7 @@ function frameInner(now){
     if(fpsState.triggered){autoDowngraded=true;setGraphicsQuality('low');notice('Graphics: switched to Low for smoother performance',5000);}
   }
   const clock=gameClock(),frozen=round.pauseAt!=null;
-  // Keep slow-phone frames (down to 10 FPS) in game time. Collision already sweeps in
-  // <= 8 cm steps; below 10 FPS or after a suspension the bound keeps AI/bullets stable.
-  const dt=frozen?0:Math.min(Math.max(0,(clock-(previousGameClock??clock))/1000),.1);previousGameClock=clock;
+  const dt=frozen?0:Math.min(Math.max(0,(clock-(previousGameClock??clock))/1000),.04);previousGameClock=clock;
   playerGroundSpeed=0;
   if(inputPaused(round)){renderFrame(dt);requestAnimationFrame(frame);return;}
   flushHitstopActions();

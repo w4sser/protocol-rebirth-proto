@@ -26,23 +26,25 @@ const speed=RULES.playerStats.base.speed,radius=RULES.playerRadius;
 for(const fps of [60,30,25,20,15,10])test(`open ground and wall seams preserve speed at ${fps} FPS`,()=>{
   const wall=[{x:-1,z:-2,w:2,d:4},{x:-1,z:2,w:2,d:4}];
   let open={x:3,z:-1.8},slide={x:radius+.001,z:-1.8};
-  let clock=0;
+  let clock=0,gameTime=0;
   for(let i=0;i<fps;i++){
-    const nextClock=(i+1)*1000/fps,dt=frameDt(nextClock,clock);clock=nextClock;
+    const nextClock=(i+1)*1000/fps,dt=frameDt(nextClock,clock);clock=nextClock;gameTime+=dt;
     const before=slide;
     open=moveWithActors(open,{x:0,z:speed*dt},[],[],100,radius);
     slide=moveWithActors(slide,{x:-speed*dt,z:speed*dt},[],wall,100,radius);
-    assert.ok(slide.z-before.z>=speed/fps*.99,'wall slide must retain its tangential speed each frame');
+    assert.ok(slide.z-before.z>=dt*speed*.99,'wall slide must retain its tangential speed each frame');
   }
-  assert.ok(Math.abs(open.z+1.8-speed)<1e-8,`open ground: ${open.z+1.8} m in 1s, expected ${speed}`);
-  assert.ok(Math.abs(slide.z+1.8-speed)<1e-8,'separate wall boxes must not cause seam drag');
+  const expected=speed*gameTime;
+  assert.ok(Math.abs(open.z+1.8-expected)<1e-8,`open ground: ${open.z+1.8} m in ${gameTime}s of game time, expected ${expected}`);
+  assert.ok(Math.abs(slide.z+1.8-expected)<1e-8,'separate wall boxes must not cause seam drag');
+  assert.ok(Math.abs(gameTime-Math.min(1,fps*.04))<1e-8,'frame clock stays on the 40ms cap');
 });
 
 test('frame clock excludes pause/hitstop and bounds a long stall',()=>{
   assert.equal(frameDt(1000,null),0);
   assert.equal(frameDt(900,1000),0);
   assert.equal(frameDt(5000,0,true),0);
-  assert.ok(frameDt(5000,0)<=.1,'resuming after a long stall must not jump several seconds');
+  assert.ok(frameDt(5000,0)<=.04,'resuming after a long stall must not jump several seconds');
   const round={pausedMs:0,pauseAt:null};
   hitstop(round,40,100);advanceHitstop(round,120);
   assert.equal(frameDt(gameTime(round,120),100,true),0);

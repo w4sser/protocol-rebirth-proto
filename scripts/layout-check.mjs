@@ -574,7 +574,15 @@ async function raidRun([w,h],area){
   if(Math.abs(fb[0])>1||Math.abs(fb[1])>1||Math.abs(fb[2]-fb[4])>1||Math.abs(fb[3]-fb[5])>1)fail(tag,`canvas is not full-bleed (${fb.slice(0,4).map(Math.round)} vs ${fb[4]}x${fb[5]})`);
   for(const level of [1,2,3]){
     const ctx=`${tag} L${level}`;
-    await page.evaluate((n,harden)=>{window.__NR.goLevel(n);harden();},level,hardenRaid);await settle(1800);
+    await page.evaluate(n=>{
+      window.__NR.goLevel(n);
+      const r=window.__NR.round?.();
+      if(!r||r.over)return;
+      r.health=100000;
+      for(const e of r.level.enemies??[]){e.sleeping=true;e.aggro=false;}
+      for(const sp of r.level.spawners??[])sp.sleeping=true;
+      const s=r.stakes;if(s){s.alarmTriggered=true;s.nextWaveAt=1e12;s.pendingSpawn=null;s.hunterDirection=null;}
+    },level);await settle(1800);
     if(await page.$('.perk-overlay'))fail(ctx,'unexpected perk modal element during gameplay layout -- the picker was removed in v2.28.25');
     await report(page,ctx,'.stick,#reset,#open-bag');
     if(await page.$eval('#pause-map',el=>el.offsetHeight>0))fail(ctx,'pause map visible in raid HUD');
