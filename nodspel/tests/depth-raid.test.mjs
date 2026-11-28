@@ -282,7 +282,7 @@ test('beam/hack BIT intros have new stable IDs and unique dry lines',()=>{
  for(const pool of Object.values(globalThis.DATA.bitSummary.pools))for(const line of pool.lines)known.add(line);
  for(const line of lines){assert.ok(line.length>0);assert.ok(!known.has(line));}
  assert.equal(new Set(lines).size,lines.length);
- assert.equal(DEPTH.bitLines.introId,'depth_walk_extract_intro');assert.equal(DEPTH.bitLines.hackId,'depth_loud_terminal_intro');
+ assert.equal(DEPTH.bitLines.introId,'depth_default_exit_lit');assert.equal(DEPTH.bitLines.hackId,'depth_loud_terminal_intro');
 });
 
 test('locked doors reject area crossing; key passage leaves old loot and enemies intact',()=>{

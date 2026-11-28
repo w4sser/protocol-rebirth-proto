@@ -32,8 +32,11 @@ RAID_DEPTH_ROOT.DATA.raidDepth = Object.freeze({
   // multiplier (round.lootMul, nodspel/dda.js). Same indexing rule as areaScale above.
   lootScale: Object.freeze([1.0, 1.3, 1.7]),
   bitLines: {
-    introId:'depth_walk_extract_intro',
-    intro:'Beam is open. Leave whenever. Clear the wing if you want the bonus. Restraint pays poorly.',
+    // PRB-9 (28 Nov 2026): new introId so a player who already saw the old opt-in intro line sees
+    // this one once too -- it's the BIT intro for the now-default mode (bug-lint
+    // bit-introduces-systems-first), not an edit of a line already marked seen.
+    introId:'depth_default_exit_lit',
+    intro:"Exit's always lit. Whether you live to reach it is your problem.",
     hackId:'depth_loud_terminal_intro',
     hack:'Stand on the terminal pad to hack. It is loud. A keycard also opens the door.',
     hackStart:'Subtle as a dropped toolbox. Expect company.',

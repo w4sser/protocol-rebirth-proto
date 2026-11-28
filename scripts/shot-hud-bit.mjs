@@ -50,7 +50,7 @@ try {
   // our forced line for window.PRBitCard's single "current" slot. Mark both as already seen so the
   // "start" shot is clean and the forced line in shot 02 is the only one that ever shows.
   await page.evaluateOnNewDocument(() => {
-    localStorage.setItem("pr_meta_save", JSON.stringify({ bitCardsSeen: { depth_walk_extract_intro: true, depth_loud_terminal_intro: true } }));
+    localStorage.setItem("pr_meta_save", JSON.stringify({ bitCardsSeen: { depth_default_exit_lit: true, depth_loud_terminal_intro: true } }));
   });
   const qs = new URLSearchParams({ seed: "hud-bit-shot", area: "bunker", q: "high", depth: "1", debug: "1" });
   await page.goto(`${BASE}/nodspel/?${qs}`, { waitUntil: "load", timeout: 60000 });

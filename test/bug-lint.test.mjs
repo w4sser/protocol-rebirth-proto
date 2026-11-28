@@ -465,7 +465,7 @@ assert.ok(by('base-bit-card-clears-rooms').check({cardCssSrc:''}).length,'wide b
  assert.equal(rule.check({worldSrc:world.replaceAll('depthExtractOpen','depthBeamIgnore')}).length,1,'world opening every depth beam at once fires');
  assert.equal(rule.check({gameSrc:game.replaceAll('renderDepthExtractGuide','renderNothing')}).length,1,'a missing extract guide fires');
  assert.equal(rule.check({htmlSrc:html.replace('id="depth-extract-guide"','id="no-guide"')}).length,1,'missing guide markup fires');
- assert.equal(rule.check({raidDepthSrc:data.replaceAll('depth_walk_extract_intro','extractGone')}).length,1,'dropping the final-area BIT line fires');
+ assert.equal(rule.check({raidDepthSrc:data.replaceAll('depth_default_exit_lit','extractGone')}).length,1,'dropping the final-area BIT line fires');
 }
 
 {
