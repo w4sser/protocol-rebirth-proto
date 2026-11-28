@@ -294,7 +294,7 @@ async function baseRun([w,h]){
         ['profiles-import','A.go("base");A.openProfiles();A.profilesToggleImport()']];
       for(const [name,js] of steps){
         try{await page.evaluate(`closeAllPopups();A.planToggle(false);${js}`);}catch(e){fail(`${tag} ${name}`,`action threw: ${String(e).slice(0,100)}`);continue;}
-        await settle(name==='worldmap-new'?1300:350);await report(page,`${tag} ${name}`);await shot(page,`base-${w}x${h}-${name}`);
+        await settle(name==='worldmap-new'?1300:name==='pop-quests-late'?800:350);await report(page,`${tag} ${name}`);await shot(page,`base-${w}x${h}-${name}`);
         if(name==='worldmap-new'){
           const gap=await page.evaluate(()=>{
             const a=document.querySelector('.wm-label[data-label="bunker"]').getBoundingClientRect();
@@ -464,6 +464,7 @@ async function sweepLabels(page,ctx){
   // v2.9.0: the label sweep checks DOM label placement, not post FX; software-GL CI runners drop to a few fps with bloom on,
   // which starves the time-based label settle between 70 ms samples. Sweep on Low and restore the previous quality after.
   const prevQ=await page.evaluate(()=>window.__NR.quality?.()??null);if(prevQ)await page.evaluate(()=>window.__NR.setQuality('low'));
+  await page.evaluate(hardenRaid);
   const pts=await page.evaluate(()=>{const s=window.__NR.state();return {start:s.position,targets:s.level.nodes.map(n=>({x:n.x+1.2,z:n.z+1.2}))};});
   const path=[];let cur=pts.start;
   for(const t of pts.targets){const d=Math.hypot(t.x-cur.x,t.z-cur.z),n=Math.max(1,Math.ceil(d/.18));for(let i=1;i<=n;i++)path.push({x:cur.x+(t.x-cur.x)*i/n,z:cur.z+(t.z-cur.z)*i/n});cur=t;}
@@ -472,6 +473,7 @@ async function sweepLabels(page,ctx){
   const hist={},overl=new Set();let prevOv=new Set();
   for(const p of path.slice(0,90)){
     await page.evaluate(q=>window.__NR.teleport(q.x,q.z),p);await settle(70);
+    await page.evaluate(hardenRaid);
     const s=await page.evaluate(sampleLabels);
     const curOv=new Set(s.overlaps);for(const m of curOv)if(prevOv.has(m))overl.add(m);prevOv=curOv;
     for(const [id,l] of Object.entries(s.labels))(hist[id]=hist[id]||[]).push({...l,at:s.at});
@@ -545,6 +547,19 @@ async function payoffRun([w,h]){
   await shot(page,`raid-payoff-${w}x${h}`);
   await page.close();
 }
+
+// Keep layout raids still: the 10 FPS dt floor lets slow CI frames accumulate enough
+// raid time for hunter waves and doorway swarms to cluster, which kills a stationary
+// player and makes enemy captions overlap during the label sweep.
+function hardenRaid(){
+  const r=window.__NR.round?.();
+  if(!r||r.over)return;
+  r.health=100000;
+  for(const e of r.level.enemies??[]){e.sleeping=true;e.aggro=false;}
+  for(const sp of r.level.spawners??[])sp.sleeping=true;
+  const s=r.stakes;if(s){s.alarmTriggered=true;s.nextWaveAt=1e12;s.pendingSpawn=null;s.hunterDirection=null;}
+}
+
 async function raidRun([w,h],area){
   const tag=`raid ${area} ${w}x${h}`;console.log(tag);
   const page=await newPage(w,h);
@@ -552,23 +567,14 @@ async function raidRun([w,h],area){
   await page.waitForSelector('#tutorial-start',{visible:true,timeout:30000});
   await report(page,`${tag} tutorial`);await shot(page,`raid-${area}-${w}x${h}-tutorial`);
   await loaderGone(page);await page.click('#tutorial-start');await page.waitForFunction('window.__NR',{timeout:30000});
-  // v2.28.87: the 10 FPS dt floor lets a slow layout runner accumulate ~2 min of combat
-  // during L1–L3, which was killing the stationary test player (exit-label check then
-  // failed; enemy labels drifted into each other). Same harden as bit-top-right / ftue-hints.
-  await page.evaluate(()=>{
-    window.__NR.setRoomClearsEnabled(false);
-    const r=window.__NR.round();r.health=100000;
-    for(const e of r.level.enemies??[]){e.sleeping=true;e.aggro=false;}
-  });await settle(1500);
+  await page.evaluate(()=>window.__NR.setRoomClearsEnabled(false));
+  await page.evaluate(hardenRaid);await settle(1500);
   const fb=await page.evaluate(()=>{const c=document.querySelector('#game').getBoundingClientRect();return [c.left,c.top,c.width,c.height,innerWidth,innerHeight];});
   if(Math.abs(fb[0])>1||Math.abs(fb[1])>1||Math.abs(fb[2]-fb[4])>1||Math.abs(fb[3]-fb[5])>1)fail(tag,`canvas is not full-bleed (${fb.slice(0,4).map(Math.round)} vs ${fb[4]}x${fb[5]})`);
   for(const level of [1,2,3]){
     const ctx=`${tag} L${level}`;
-    await page.evaluate(n=>{
-      window.__NR.goLevel(n);
-      const r=window.__NR.round();r.health=100000;
-      for(const e of r.level.enemies??[]){e.sleeping=true;e.aggro=false;}
-    },level);await settle(1800);
+    await page.evaluate(n=>window.__NR.goLevel(n),level);
+    await page.evaluate(hardenRaid);await settle(1800);
     if(await page.$('.perk-overlay'))fail(ctx,'unexpected perk modal element during gameplay layout -- the picker was removed in v2.28.25');
     await report(page,ctx,'.stick,#reset,#open-bag');
     if(await page.$eval('#pause-map',el=>el.offsetHeight>0))fail(ctx,'pause map visible in raid HUD');
