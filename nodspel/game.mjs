@@ -1911,7 +1911,7 @@ function renderLabels(){
 const LABEL_SHOW_HOLD_MS=1200;
 const audioSettings=createAudioSettings({document,audio,
   canOpen:()=>!!round&&!round.over&&round.pauseAt==null&&!resultPending&&!tutorialOpen&&$('#inventory').hidden,
-  onPause:()=>{clearInput(true);cancelToolDrag();hideSwap();pausePick(round,Date.now());renderDepthPauseMap();},
+  onPause:()=>{clearInput(true);cancelToolDrag();hideSwap();pausePick(round,Date.now());if(typeof renderDepthPauseMap==='function')renderDepthPauseMap();},
   onResume:()=>{resumePick(round,Date.now());clearInput(true);}
 });
 createQualityUI({document,container:$('#raid-settings .audio-menu-body'),quality:QUALITY,onChange:setGraphicsQuality});

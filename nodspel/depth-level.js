@@ -550,6 +550,14 @@ function roomEntry(level,room){
   // doorway on the room's inside edge so pieces actually land in the room.
   return snapToRoom(room,at,0.6);
 }
+// Every border opening of a room, not just the entry/exit pair blocksMainRoute guards below --
+// a cover piece placed to shield one approach must never block a different door of the same
+// room (v2.28.88, PRB-9: raising area 3's filler-enemy count shifted a cover centroid into a
+// room's third doorway in a few seeds, even though the main entry-exit lane stayed clear).
+function roomDoorPoints(room){
+  return (room.doors??[]).filter(d=>d&&typeof d.x==='number'&&Math.abs(d.x)+Math.abs(d.z??0)<=1.01&&!('w' in d)&&!('id' in d))
+    .map(d=>({x:room.x+d.x*room.w/2,z:room.z+d.z*room.d/2}));
+}
 function coverBetween(entry,enemies,box){
   if(!enemies.length)return false;
   return enemies.some(e=>{
@@ -616,6 +624,7 @@ export function placeDepthCover(level){
     if(!enemies.length)continue;
     const entry=roomEntry(level,room);
     const exit=roomExitPoint(level,room,entry);
+    const doorPoints=roomDoorPoints(room);
     const existing=(level.boxes??[]).filter(b=>inRoom(room,b,0.2));
     const useful=existing.filter(b=>coverBetween(entry,enemies,b)&&!blocksMainRoute(b,entry,exit));
     const want=Math.max(2,Math.min(4,useful.length>=2?useful.length:2+(enemies.length>2?1:0)+(room.w*room.d>80?1:0)));
@@ -638,6 +647,7 @@ export function placeDepthCover(level){
       if(reserved.near(p,0.65))return false;
       if(blocksMainRoute(p,entry,exit))return false;
       if((level.doors??[]).some(d=>d.depth&&Math.hypot(p.x-d.x,p.z-d.z)<2.0))return false;
+      if(doorPoints.some(dp=>Math.hypot(p.x-dp.x,p.z-dp.z)<2.0))return false;
       if(Math.hypot(p.x-entry.x,p.z-entry.z)<1.45)return false;
       if(!coverBetween(entry,enemies,{x:p.x,z:p.z,w:along?1.25:.55,d:along?.55:1.25}))return false;
       return true;
@@ -681,6 +691,7 @@ export function placeDepthCover(level){
       const loose=p=>inRoom(room,p,0.5)&&coverSpotFree(level,p,PLAYER_PASS_GAP,{w:along?1.25:.55,d:along?.55:1.25})&&!inWallOpening(level,p,0.8)
         &&!blocksMainRoute(p,entry,exit)
         &&!(level.doors??[]).some(d=>d.depth&&Math.hypot(p.x-d.x,p.z-d.z)<1.8)
+        &&!doorPoints.some(dp=>Math.hypot(p.x-dp.x,p.z-dp.z)<1.8)
         &&Math.hypot(p.x-entry.x,p.z-entry.z)>=1.2
         &&coverBetween(entry,enemies,{x:p.x,z:p.z,w:along?1.25:.55,d:along?.55:1.25});
       for(const t of [0.4,0.55,0.7]){
@@ -703,6 +714,7 @@ function topUpRoomCover(level,reserved){
     if(!enemies.length)continue;
     const entry=roomEntry(level,room);
     const exit=roomExitPoint(level,room,entry);
+    const doorPoints=roomDoorPoints(room);
     const between=(level.boxes??[]).filter(b=>inRoom(room,b,0.2)&&coverBetween(entry,enemies,b)&&!blocksMainRoute(b,entry,exit));
     if(between.length>=2)continue;
     const cx=enemies.reduce((s,e)=>s+e.x,0)/enemies.length;
@@ -721,6 +733,7 @@ function topUpRoomCover(level,reserved){
       const solids=[...(level.walls??[]),...(level.boxes??[])];
       if(solids.some(o=>Math.abs(p.x-o.x)<(o.w||0)/2+hw+PLAYER_PASS_GAP&&Math.abs(p.z-o.z)<(o.d||0)/2+hd+PLAYER_PASS_GAP))return false;
       if((level.doors??[]).some(d=>d.depth&&Math.hypot(p.x-d.x,p.z-d.z)<1.6))return false;
+      if(doorPoints.some(dp=>Math.hypot(p.x-dp.x,p.z-dp.z)<1.6))return false;
       return true;
     };
     // The whole-room fallback below only earns its keep (the 2-cover minimum) if it is

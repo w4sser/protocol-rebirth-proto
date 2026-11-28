@@ -34,6 +34,10 @@ export const carriedCount=round=>bagItems(round.bag).length+(round?.backpack?.le
 // Transfer the carried ledger, including valid items outside today's loot pools.
 function secureBag(round){for(const [item,n] of Object.entries(round.bag)){round.extracted[item]=(round.extracted[item]??0)+n;round.bag[item]=0;}}
 function loseBag(round){for(const [item,n] of Object.entries(round.bag)){round.lost[item]=(round.lost[item]??0)+n;round.bag[item]=0;}}
+// PRB-9 (28 Nov 2026): per-area loot ramp (data/raid-depth.js lootScale), multiplying -- never
+// replacing -- the DDA loot multiplier below. Area 1 is lootScale 1.0, so an ordinary Area-1 pickup
+// is unaffected; deeper areas grant bonus units faster through the same carry mechanic.
+export const depthLootScale=(round,depthArea)=>round?.depth?(globalThis.DATA?.raidDepth?.lootScale?.[(depthArea??round.depth.zone)-1]??1):1;
 export function collectLoot(round,position,now,weapon){
   tickRound(round,now);if(round.over||round.pauseAt!=null)return false;
   let changed=false;
@@ -74,8 +78,9 @@ export function collectLoot(round,position,now,weapon){
         // at raid start from the DDA state (never below 1.0, so this only ever adds). A fractional
         // carry accumulates across pickups so a +20% bonus grants one extra unit roughly every 5th
         // material instead of silently rounding away to nothing on a single pickup.
-        if((round.lootMul??1)>1){
-          round.lootBonusCarry=(round.lootBonusCarry??0)+(round.lootMul-1);
+        const effMul=(round.lootMul??1)*depthLootScale(round,box.depthArea);
+        if(effMul>1){
+          round.lootBonusCarry=(round.lootBonusCarry??0)+(effMul-1);
           if(round.lootBonusCarry>=1){round.lootBonusCarry--;round.bag[box.item]++;}
         }
       }

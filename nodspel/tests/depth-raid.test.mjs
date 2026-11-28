@@ -110,7 +110,7 @@ test('Depth Raid keeps area 1 at stock difficulty and ramps HP, damage and enemy
   const scale=DEPTH.areaScale;
   assert.deepEqual(scale[0],{enemyCountAdd:0,healthMul:1,damageMul:1});
   assert.equal(scale[1].enemyCountAdd,2);assert.equal(scale[1].healthMul,1.25);assert.equal(scale[1].damageMul,1.15);
-  assert.equal(scale[2].enemyCountAdd,3);assert.equal(scale[2].healthMul,1.5);assert.equal(scale[2].damageMul,1.3);
+  assert.equal(scale[2].enemyCountAdd,4);assert.equal(scale[2].healthMul,1.7);assert.equal(scale[2].damageMul,1.45);
   const seeds=['probe-seed','alpha','bravo','charlie','delta','echo','foxtrot','golf'];
   let extras2=0,extras3=0;
   for(const seed of seeds){
@@ -232,8 +232,9 @@ test('three cleared areas bank the ladder and final bonus',()=>{
   if(zone<3)assert.equal(walkTo(r,now+=100,zone+1),'area-entered');
  }
  stepDepthRaid(r,now+=100,r.level.exit);assert.equal(stepDepthRaid(r,now+800,r.level.exit),'zone3-complete');
- assert.equal(resultView(r).bonus,extractScrapBonus(3)+DEPTH.z3ClearBonusScrap);
- assert.equal(buildRaidResult(r).depthBonus,DEPTH.z3ClearBonusScrap);assert.equal(r.pauseAt,null);
+ const scaledZ3Bonus=Math.round(DEPTH.z3ClearBonusScrap*DEPTH.lootScale[2]);
+ assert.equal(resultView(r).bonus,extractScrapBonus(3)+scaledZ3Bonus);
+ assert.equal(buildRaidResult(r).depthBonus,scaledZ3Bonus);assert.equal(r.pauseAt,null);
 });
 
 test('terminal pads and keycards are reachable off the lane and never collide across seeds/areas',()=>{

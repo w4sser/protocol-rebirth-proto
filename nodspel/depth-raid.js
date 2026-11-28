@@ -95,8 +95,12 @@ export function clearDepthArea(round,now){
   round.nodeInteraction=null;
   if(DEPTH.clearCache.enabled){
     const exit=round.level.exit;
+    // Clear-cache item count scales with the per-area lootScale (data/raid-depth.js) -- at least 1,
+    // more on deeper areas -- on top of the DDA loot multiplier applied per-unit on pickup (round.js
+    // depthLootScale), so a cleared deep area is never a worse haul than a shallower one.
+    const quantity=Math.max(1,Math.round((DEPTH.lootScale?.[d.zone-1]??1)*1));
     const box={id:`depth-clear-cache-${d.zone}`,depthArea:d.zone,x:exit.cacheSpot?.x??exit.x+DEPTH.clearCache.offset,z:exit.cacheSpot?.z??exit.z,
-      item:DEPTH.clearCache.items[d.zone-1],revealed:true,collected:false,clearCache:true};
+      item:DEPTH.clearCache.items[d.zone-1],quantity,revealed:true,collected:false,clearCache:true};
     round.level.lootBoxes.push(box);d.lastClearCache=box;
   }
   return true;
@@ -148,7 +152,9 @@ export function stepDepthRaid(round,now,position){
     if(now-d.extracting.startedAt>=DEPTH.extractCountdownMs){
       const cleared=areaIsCleared(round),complete=d.zone>=3&&cleared;
       d.earlyExtract=!cleared;d.extractCleared=cleared;d.extracting=null;
-      if(complete)d.z3ClearBonus=DEPTH.z3ClearBonusScrap;
+      // Extract scrap bonus scales with the area's lootScale too -- an uncleared extract (earlyExtract)
+      // never reaches here, so the uncleared path still pays no clear bonus (see d.earlyExtract above).
+      if(complete)d.z3ClearBonus=Math.round(DEPTH.z3ClearBonusScrap*(DEPTH.lootScale?.[d.zone-1]??1));
       extractDepthZone(round,now,cleared?d.zone:0,complete);
       return complete?'zone3-complete':'zone-extracted';
     }

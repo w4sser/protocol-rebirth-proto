@@ -12,17 +12,25 @@ RAID_DEPTH_ROOT.DATA.raidDepth = Object.freeze({
   hack: {holdMs:4000, radius:1.3, visualRadius:0.8, labelHeight:4, decayPerSec:0.25, noiseRadius:12, introRadius:8, placementStep:0.5},
   extractRadius: 1.45,
   guideHudGap:20,
-  // Prototype tuning: Area 3's full-clear bonus, paid on top of the existing RULES.extractScrapBonus
-  // ladder (5/10/15 for areas reached) -- not a replacement for it.
+  // Area 3's full-clear bonus, paid on top of the existing RULES.extractScrapBonus ladder (5/10/15
+  // for areas reached) -- not a replacement for it. Scaled by lootScale[zone-1] below (nodspel/
+  // depth-raid.js stepDepthRaid), so clearing deeper is worth noticeably more, not just harder.
   z3ClearBonusScrap: 25,
-  // Modest per-area difficulty ramp (v2.28.61). Area 1 stays at the base L1 numbers.
-  // Areas 2 and 3 add regular fillers and scale HP/damage on top of the stitched L2/L3
-  // layouts, so going deeper is clearly harder without rewriting the encounters.
+  // Per-area difficulty ramp (PRB-9, 28 Nov 2026: Depth Raid is now the default, so the ramp has to
+  // carry the whole game, not just a prototype). Area 1 stays at the base L1 numbers -- identical to
+  // today's Node Raid L1 -- so the default raid isn't harder on day one. Area 2 keeps the v2.28.61
+  // moderate bump. Area 3 is a noticeable step up: regular fillers plus HP/damage scaled on top of
+  // the stitched L2/L3 layouts, applied by applyDepthAreaScale() at level generation (nodspel/depth-
+  // level.js) -- code reads this array by index, so adding a 4th+ area only needs a new entry here.
   areaScale: Object.freeze([
     Object.freeze({enemyCountAdd: 0, healthMul: 1,    damageMul: 1}),
     Object.freeze({enemyCountAdd: 2, healthMul: 1.25, damageMul: 1.15}),
-    Object.freeze({enemyCountAdd: 3, healthMul: 1.5,  damageMul: 1.3}),
+    Object.freeze({enemyCountAdd: 4, healthMul: 1.7,  damageMul: 1.45}),
   ]),
+  // Per-area loot ramp (PRB-9, 28 Nov 2026): multiplies the quantity/value of that area's loot boxes,
+  // the clear-cache item count and the extract scrap bonus -- on top of (not instead of) the DDA loot
+  // multiplier (round.lootMul, nodspel/dda.js). Same indexing rule as areaScale above.
+  lootScale: Object.freeze([1.0, 1.3, 1.7]),
   bitLines: {
     introId:'depth_walk_extract_intro',
     intro:'Beam is open. Leave whenever. Clear the wing if you want the bonus. Restraint pays poorly.',
