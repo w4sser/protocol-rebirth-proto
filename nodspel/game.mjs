@@ -1223,7 +1223,11 @@ function maybeIntroduceDepth(){
   // Introduce the always-open beam at raid start without pausing combat.
   if(!round.depth)return;
   depthHudRevealed=true;renderDepthHud();
-  if(!depthIntroShownThisSession&&bitAlong&&!depthIntroSeenAtLaunch&&globalThis.PRBitCard){
+  // A reset after the line already played this session (e.g. the first-run tutorial overlay's
+  // start tap re-rolls the round) still owes the seen-id to this round's result, or the "once"
+  // line would replay next raid. Never play it behind the tutorial overlay either.
+  if(depthIntroShownThisSession){if(!(round.bitSeen??=[]).includes(DEPTH.bitLines.introId))round.bitSeen.push(DEPTH.bitLines.introId);return;}
+  if(!tutorialOpen&&bitAlong&&!depthIntroSeenAtLaunch&&globalThis.PRBitCard){
     depthIntroShownThisSession=true;(round.bitSeen??=[]).push(DEPTH.bitLines.introId);
     globalThis.PRBitCard.show({id:DEPTH.bitLines.introId,text:DEPTH.bitLines.intro,mood:'skeptical'});
   }

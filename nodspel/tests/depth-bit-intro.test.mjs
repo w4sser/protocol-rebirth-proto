@@ -27,7 +27,7 @@ function extractFn(name){
 function introContext(overrides={}){
   const ctx=vm.createContext({
     round:null,depthHudRevealed:false,renderDepthHud:()=>{},
-    depthIntroShownThisSession:false,bitAlong:true,depthIntroSeenAtLaunch:false,
+    depthIntroShownThisSession:false,bitAlong:true,tutorialOpen:false,depthIntroSeenAtLaunch:false,
     PRBitCard:{shown:[],show(opts){this.shown.push(opts);}},DEPTH,
     ...overrides,
   });
@@ -71,4 +71,24 @@ test('a Node Raid round (no round.depth) never shows the Depth Raid intro',()=>{
   ctx.round={depth:null};
   vm.runInContext('maybeIntroduceDepth();',ctx);
   assert.equal(ctx.PRBitCard.shown.length,0);
+});
+
+test('a round reset after the line played keeps the seen-id on the new round, without replaying it',()=>{
+  const ctx=introContext();
+  ctx.round=depthRound('bit-intro-reset-a');
+  vm.runInContext('maybeIntroduceDepth();',ctx);
+  ctx.round=depthRound('bit-intro-reset-b');
+  vm.runInContext('maybeIntroduceDepth();',ctx);
+  assert.equal(ctx.PRBitCard.shown.length,1,'not shown twice in one session');
+  assert.deepEqual([...ctx.round.bitSeen],['depth_default_exit_lit'],'the new round still reports it seen');
+});
+
+test('never plays behind the first-run tutorial overlay; plays once the overlay is gone',()=>{
+  const ctx=introContext({tutorialOpen:true});
+  ctx.round=depthRound('bit-intro-tutorial');
+  vm.runInContext('maybeIntroduceDepth();',ctx);
+  assert.equal(ctx.PRBitCard.shown.length,0);
+  ctx.tutorialOpen=false;ctx.round=depthRound('bit-intro-tutorial-2');
+  vm.runInContext('maybeIntroduceDepth();',ctx);
+  assert.equal(ctx.PRBitCard.shown.length,1);
 });
