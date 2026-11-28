@@ -26,19 +26,23 @@ function walkTo(r,now,area){
   return stepDepthRaid(r,now,dest);
 }
 
-test('depth mode: default off (Node Raid unchanged); opt-in via ?depth=1; FTUE/intro always off', () => {
-  assert.equal(depthModeEnabled({area: 'bunker'}), false);
-  assert.equal(depthModeEnabled({area: 'bunker', ftue: true}), false);
-  assert.equal(depthModeEnabled({area: 'bunker', intro: true}), false);
+test('depth mode: default ON for ordinary Bunker; ?depth=0 overrides to Node Raid; FTUE/intro/big untouched', () => {
+  // PRB-9 (28 Nov 2026): Depth Raid is the default Bunker raid now -- no picker, no opt-in.
+  assert.equal(depthModeEnabled({area: 'bunker'}), true);
   assert.equal(depthModeEnabled({area: 'archipelago'}), false);
   assert.equal(depthModeEnabled({area: 'town'}), false);
   assert.equal(depthModeEnabled({area: 'bunker', big: true}), false);
+  // FTUE/intro always stay Node Raid, even with an explicit opt-in override on the URL.
+  assert.equal(depthModeEnabled({area: 'bunker', ftue: true}), false);
+  assert.equal(depthModeEnabled({area: 'bunker', intro: true}), false);
+  assert.equal(depthModeEnabled({area: 'bunker', ftue: true, depthParam: '1'}), false);
+  assert.equal(depthModeEnabled({area: 'bunker', intro: true, depthParam: '1'}), false);
+  // ?depth=0 is the one override: old debug links/tests can still reach Node Raid on Bunker.
   assert.equal(depthModeEnabled({area: 'bunker', depthParam: '0'}), false);
+  // ?depth=1 still forces it on anywhere outside FTUE/intro (unchanged testing override).
   assert.equal(depthModeEnabled({area: 'bunker', depthParam: '1'}), true);
   assert.equal(depthModeEnabled({area: 'archipelago', depthParam: '1'}), true);
   assert.equal(depthModeEnabled({area: 'bunker', big: true, depthParam: '1'}), true);
-  assert.equal(depthModeEnabled({area: 'bunker', ftue: true, depthParam: '1'}), false);
-  assert.equal(depthModeEnabled({area: 'bunker', intro: true, depthParam: '1'}), false);
 });
 
 test('death still loses the carried bag in depth mode', () => {
