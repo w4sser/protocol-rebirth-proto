@@ -564,7 +564,9 @@ function hardenRaid(){
 async function raidRun([w,h],area){
   const tag=`raid ${area} ${w}x${h}`;console.log(tag);
   const page=await newPage(w,h);
-  await page.goto(`${BASE}/nodspel/?seed=layout&debug=1&q=high&area=${area}&quest=extract%3Acable%3A1%3A3`,{waitUntil:'load'});
+  // PRB-9: this run exercises Node Raid nodes directly (goLevel/openExit below are Node-Raid-only
+  // debug hooks); explicit ?depth=0 keeps it on Node Raid now that Bunker defaults to Depth Raid.
+  await page.goto(`${BASE}/nodspel/?seed=layout&debug=1&q=high&area=${area}&depth=0&quest=extract%3Acable%3A1%3A3`,{waitUntil:'load'});
   await page.waitForSelector('#tutorial-start',{visible:true,timeout:30000});
   await report(page,`${tag} tutorial`);await shot(page,`raid-${area}-${w}x${h}-tutorial`);
   await loaderGone(page);await page.click('#tutorial-start');await page.waitForFunction('window.__NR',{timeout:30000});
