@@ -1,5 +1,8 @@
-// Depth Raid is an opt-in game mode (NODE RAID = existing loop, DEPTH RAID = prototype).
-// Ordinary launches stay unchanged; the selector appears only on Bunker after FTUE.
+// PRB-9 (28 Nov 2026): Depth Raid is the default Bunker raid. There is no NODE RAID / DEPTH RAID
+// picker in prep any more -- every post-FTUE custom Bunker launch deploys straight into Depth Raid.
+// FTUE/first raid, non-Bunker areas and BIG MAP keep their old (unaffected) Node Raid behavior.
+// ?depth=0 on the meta URL is the one override, forcing a Node Raid through for old debug links/
+// tests; ?depth=1 still forces Depth Raid explicitly.
 const { JSDOM } = require("jsdom"), fs = require("fs"), assert = require("assert"), path = __dirname + "/..";
 const DATA_FILES = ["data/items.js","data/modules.js","data/bit.js","data/bit-talents.js","data/raid_zones.js","data/recipes.js","data/vendors.js","data/retention.js","data/quests.js","data/progression.js","data/combat.js","data/raid-depth.js"];
 function boot(save, url){
@@ -7,7 +10,7 @@ function boot(save, url){
   const w = dom.window; if(save) w.localStorage.setItem("pr_meta_save", JSON.stringify(save));
   for(const s of DATA_FILES) w.eval(fs.readFileSync(path + "/" + s, "utf8"));
   w.PR_NAVIGATE = u => { w.__nav = u; };
-  w.eval(fs.readFileSync(path + "/app.js", "utf8") + "\n;window.__T={ S:()=>S, ingestRaidResult, extractScrapBonus, depthRaidAvailable, depthRaidOn, depthRaidSelected, setDepthRaid, coreLaunchUrl, ftueOver:typeof ftueOver==='function'?ftueOver:undefined, guidedRaid:typeof guidedRaid==='function'?guidedRaid:undefined };");
+  w.eval(fs.readFileSync(path + "/app.js", "utf8") + "\n;window.__T={ S:()=>S, ingestRaidResult, extractScrapBonus, depthRaidAvailable, depthRaidSelected, depthRaidOverride, coreLaunchUrl, ftueOver:typeof ftueOver==='function'?ftueOver:undefined, guidedRaid:typeof guidedRaid==='function'?guidedRaid:undefined };");
   return { w, A:w.A, S:() => w.__T.S(), T:w.__T, d:w.document, D:w.DATA };
 }
 const g = boot(null); g.A.dismissIntro();
@@ -17,87 +20,72 @@ base.roomUnlocks = { fabricator:true, storage:true, bit_bay:true }; base.beat = 
 base.area = "bunker";
 const fresh = (mut, url) => { const st = JSON.parse(JSON.stringify(base)); if(mut) mut(st); return boot(st, url); };
 
-// coreLaunchUrl: default stays a Node Raid (no depth=); opt-in adds depth=1
+// coreLaunchUrl: no opts.depth means no depth param at all (nodspel decides its own default);
+// an explicit "0"/"1" override forwards literally so it can force Node Raid through.
 {
   const url = g.T.coreLaunchUrl("r1", "s1", "./", {});
-  assert(!/depth=/.test(url), "ordinary launch URL has no depth param: " + url);
-  assert(/[?&]depth=1(&|$)/.test(g.T.coreLaunchUrl("r1", "s1", "./", { depth:true })));
+  assert(!/depth=/.test(url), "no opts.depth means no depth param on the URL: " + url);
+  assert(/[?&]depth=1(&|$)/.test(g.T.coreLaunchUrl("r1", "s1", "./", { depth:"1" })), "depth:\"1\" forwards as depth=1");
+  assert(/[?&]depth=0(&|$)/.test(g.T.coreLaunchUrl("r1", "s1", "./", { depth:"0" })), "depth:\"0\" forwards as depth=0");
 }
 
-// First-raid / pre-Fabricator prep does not show the selector (regression vs overwriting Node Raid)
+// First-raid / pre-Fabricator prep: no mode picker (never existed for this build), mission label
+// names the destination, and the guided/intro launch never carries a depth override either way.
 {
   const b = boot(null); b.A.dismissIntro(); b.A.go("prep");
-  assert(!b.d.querySelector(".pr-mode-sel"), "no mode selector before Fabricator / FTUE");
-  assert.equal(b.d.querySelector(".pr-mission-btn b")?.textContent, "NODE RAID");
+  assert(!b.d.querySelector(".pr-mode-sel"), "no Node/Depth Raid mode selector exists in prep");
+  assert.equal(b.d.querySelector(".pr-mission-btn b")?.textContent, "BUNKER");
   b.A.deployNodeRaid();
-  assert(!/depth=/.test(b.w.__nav || ""), "first-raid deploy is not Depth Raid: " + b.w.__nav);
+  assert(!/depth=/.test(b.w.__nav || ""), "first-raid (guided/intro) deploy carries no depth override: " + b.w.__nav);
 }
 
-// Post-FTUE Bunker: selector is visible, NODE RAID is the default, deploy stays unchanged
+// Post-FTUE Bunker: no mode picker, mission label now reads DEPTH RAID (the default), and the
+// deploy URL is never an explicit depth=0 -- nodspel itself defaults a bare Bunker launch to Depth.
 {
   const b = fresh(); b.A.go("prep");
-  const sel = b.d.querySelector(".pr-mode-sel");
-  assert(sel, "mode selector shown on Bunker after FTUE");
-  assert.equal(sel.getAttribute("aria-label"), "Raid mode");
-  const btns = [...sel.querySelectorAll(".pr-mode-btn")];
-  assert.deepEqual(btns.map(x => x.textContent), ["NODE RAID", "DEPTH RAID"]);
-  assert.equal(btns[0].getAttribute("aria-checked"), "true");
-  assert.equal(btns[1].getAttribute("aria-checked"), "false");
-  assert.equal(b.d.querySelector(".pr-mission-btn b")?.textContent, "NODE RAID");
-  assert(!/[\u{1F300}-\u{1FAFF}☀-➿]/u.test(sel.textContent), "no emoji in the mode selector");
-  b.A.deployNodeRaid();
-  assert(!/depth=/.test(b.w.__nav), "default post-FTUE deploy is still Node Raid: " + b.w.__nav);
-}
-
-// Choosing DEPTH RAID persists, updates the mission label, and launch carries ?depth=1
-{
-  const b = fresh(); b.A.go("prep");
-  b.A.setRaidMode("depth");
-  assert(b.T.depthRaidSelected());
-  assert.equal(b.w.localStorage.getItem("pr.depthRaid"), "1");
-  assert.equal(b.d.querySelector(".pr-mode-btn.on")?.textContent, "DEPTH RAID");
+  assert(!b.d.querySelector(".pr-mode-sel"), "no Node/Depth Raid mode selector exists in prep");
   assert.equal(b.d.querySelector(".pr-mission-btn b")?.textContent, "DEPTH RAID");
-  assert(b.S().log.some(l => l.action === "RAID_MODE_TOGGLED" && l.payload.mode === "depth"));
-  assert(!b.d.querySelector("#mission-panel .bigmap-btn"), "BIG MAP hides while Depth Raid is selected");
+  assert(b.T.depthRaidSelected(), "post-FTUE Bunker selects Depth Raid by default");
   b.A.deployNodeRaid();
-  assert(/[?&]depth=1(&|$)/.test(b.w.__nav), "depth deploy carries depth=1: " + b.w.__nav);
-  assert(!/levels=big/.test(b.w.__nav), "depth deploy does not also force BIG MAP");
-
-  const d = fresh();
-  d.w.localStorage.setItem("pr.depthRaid", "1");
-  d.A.go("prep");
-  assert.equal(d.d.querySelector(".pr-mode-btn.on")?.textContent, "DEPTH RAID", "last choice persists");
-  d.A.setRaidMode("node");
-  assert.equal(d.w.localStorage.getItem("pr.depthRaid"), "0");
-  assert.equal(d.d.querySelector(".pr-mode-btn.on")?.textContent, "NODE RAID");
+  assert(!/depth=0(&|$)/.test(b.w.__nav), "default post-FTUE Bunker deploy is never explicitly forced to Node Raid: " + b.w.__nav);
 }
 
-// Hidden on other areas, even with a persisted Depth Raid choice
+// Non-Bunker areas are unaffected: no mode picker, mission label names the destination, no depth
+// override on deploy (unchanged from before PRB-9).
 {
   const b = fresh();
-  b.w.localStorage.setItem("pr.depthRaid", "1");
   b.S().debugAreas = true;
   b.A.setArea("archipelago");
   b.A.go("prep");
   assert(!b.d.querySelector(".pr-mode-sel"), "no mode selector on Archipelago");
-  assert.equal(b.d.querySelector(".pr-mission-btn b")?.textContent, "NODE RAID");
+  assert.equal(b.d.querySelector(".pr-mission-btn b")?.textContent, "ARCHIPELAGO");
+  assert(!b.T.depthRaidSelected(), "Depth Raid is never selected outside Bunker");
   b.A.deployNodeRaid();
-  assert(!/depth=/.test(b.w.__nav), "Archipelago deploy is not Depth Raid: " + b.w.__nav);
+  assert(!/depth=/.test(b.w.__nav), "Archipelago deploy carries no depth param: " + b.w.__nav);
 }
 
-// ?depth=1 on the meta URL forces the selector on; ?depth=0 forces it off
+// ?depth=0 on the meta URL is the one override: it must force Node Raid all the way through to
+// the nodspel launch URL (the actual regression this PR fixes -- coreLaunchUrl used to drop the
+// param entirely whenever depthRaidSelected() was false, so the override never reached nodspel).
 {
-  const on = fresh(null, "http://localhost/index.html?depth=1"); on.A.go("prep");
-  assert.equal(on.d.querySelector(".pr-mode-btn.on")?.textContent, "DEPTH RAID");
+  const off = fresh(null, "http://localhost/index.html?depth=0");
+  off.A.go("prep");
+  assert(!off.T.depthRaidSelected(), "?depth=0 overrides Bunker back to Node Raid");
+  assert.equal(off.d.querySelector(".pr-mission-btn b")?.textContent, "BUNKER");
+  off.A.deployNodeRaid();
+  assert(/[?&]depth=0(&|$)/.test(off.w.__nav), "meta ?depth=0 must forward literally so nodspel also forces Node Raid: " + off.w.__nav);
+}
+
+// ?depth=1 on the meta URL is a redundant-but-honored explicit override: it still forwards
+// literally (same code path as ?depth=0 above), even though Bunker already defaults to Depth Raid.
+{
+  const on = fresh(null, "http://localhost/index.html?depth=1");
+  on.A.go("prep");
+  assert(on.T.depthRaidSelected());
+  assert.equal(on.d.querySelector(".pr-mission-btn b")?.textContent, "DEPTH RAID");
   on.A.deployNodeRaid();
   assert(/[?&]depth=1(&|$)/.test(on.w.__nav), "meta ?depth=1 deploy: " + on.w.__nav);
-
-  const off = fresh(st => {}, "http://localhost/index.html?depth=0");
-  off.w.localStorage.setItem("pr.depthRaid", "1");
-  off.A.go("prep");
-  assert.equal(off.d.querySelector(".pr-mode-btn.on")?.textContent, "NODE RAID");
-  off.A.deployNodeRaid();
-  assert(!/depth=/.test(off.w.__nav), "meta ?depth=0 keeps a Node Raid launch: " + off.w.__nav);
+  assert(!/levels=big/.test(on.w.__nav), "Depth Raid does not also force BIG MAP");
 }
 
 // Real base ingestion must agree with the in-raid reward preview, including after prior clears.

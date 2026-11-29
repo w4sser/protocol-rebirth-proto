@@ -490,3 +490,28 @@ health/shield/ammo HUD and the player's/every visible enemy's projected position
 `scripts/measure-hud-coverage.mjs` reports the viewport-coverage percentage of the
 full HUD selector union before/after, at 844x390 (goal: at most 12%), plus the
 same informational-panel-only subset, before and with a BIT line forced.
+
+### Depth Raid is the default Bunker raid (PRB-9, v2.28.88, 28 November 2026)
+
+Owner-approved (Robert): every post-FTUE Bunker raid launched from Raid Preparation
+is now a Depth Raid, with no NODE RAID / DEPTH RAID mode picker left on the prep
+screen. `app.js`'s `depthRaidAvailable()` keys only off a post-FTUE Bunker launch
+(`raidArea() === "bunker" && ftueOver() && !guidedRaid()`); `depthRaidSelected()`
+defaults that to true and only falls back to Node Raid on an explicit `?depth=0`
+override. `nodspel/depth-raid.js`'s `depthModeEnabled()` mirrors the same default
+(`area==='bunker'&&!big`) and keeps `?depth=0`/`?depth=1` as explicit overrides so
+old debug links and the Node Raid layout coverage (`raidRun` in
+`scripts/layout-check.mjs`, now pinned to `depth=0`) can still reach it. Node Raid's
+own code (gate-control nodes, 3 levels) is unchanged and unreachable only from the
+normal prep UI.
+
+`depth-raid-default` fails if the mode picker (`pr-mode-sel`/`raidModePickerHtml`/
+`setRaidMode`/`pr.depthRaid`) reappears in `app.js`, if `depthRaidAvailable`/
+`depthRaidSelected` stop matching that shape, or if `depthModeEnabled` stops
+defaulting a plain Bunker launch to Depth Raid or drops the `?depth=0` override.
+
+`raidDepthDefaultRun` in `scripts/layout-check.mjs` boots a Bunker raid with no
+`depth` param at all and asserts: the exit beam is lit (`.exit-label.done`) from
+raid start (no per-floor choice popup, no extra tap needed), and opening the pause
+panel shows the current area's extraction as a lit `.depth-pause-area.done` marker
+(unlock icon, "EXTRACT LIT" label) inside `#pause-map`, at all three phone sizes.

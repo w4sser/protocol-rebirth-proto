@@ -1,5 +1,5 @@
-import '../data/items.js?v=2.28.87';
-import {RULES} from './levels.js?v=2.28.87';
+import '../data/items.js?v=2.28.88';
+import {RULES} from './levels.js?v=2.28.88';
 export const MATERIALS={...globalThis.DATA.currencies,...Object.fromEntries(globalThis.DATA.items.map(i=>[i.id,{name:i.name,icon:i.icon,source:i.source}]))};
 export function readGoal(value){
   if(typeof value!=='string'||value.length>4000)return null;
@@ -61,7 +61,10 @@ export function applyFirstPayoff(level,payoff,bag=RULES.loot.capacity){
   const cfg=level.number===1&&payoff==='loot_cluster'?RULES.payoff.loot_cluster:null;
   if(!cfg)return 0;
   const want=Math.max(cfg.count,Math.floor(Number(bag)||0));
-  const boxes=level.lootBoxes.filter(b=>!b.key&&!b.collected&&!['medkit','ammo_pack'].includes(b.item));
+  let boxes=level.lootBoxes.filter(b=>!b.key&&!b.collected&&!['medkit','ammo_pack'].includes(b.item));
+  // Depth Raid (default Bunker mode since v2.28.88): one stitched level holds every area's caches, so keep the
+  // payoff in Area 1 (where the player spawns) and in at most three existing caches, like a Node Raid level 1.
+  if(level.depthStarts)boxes=boxes.filter(b=>(b.depthArea??1)===1).slice(0,3);
   if(!boxes.length)return 0;
   for(let i=0;i<want;i++){
     const box=boxes[i%boxes.length];

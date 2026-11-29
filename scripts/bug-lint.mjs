@@ -553,7 +553,7 @@ export const RULES=[
      if(!world.includes('depthExtractOpen')||!world.includes('hatchPoints=level.depth&&(level.extracts??[]).length?level.extracts:[exit]'))out.push('nodspel/world.js: Depth Raid must build a hatch at every area extract and open only the current one');
      if(!game.includes('renderDepthExtractGuide')||!game.includes('EXTRACT · CLEAR THE AREA')||!game.includes("depthExit.x,1.8,depthExit.z"))out.push('nodspel/game.mjs: the current-area hatch must stay labelled and a guide arrow must point at the open extract');
      if(!html.includes('id="depth-extract-guide"'))out.push('nodspel/index.html: #depth-extract-guide marker is missing');
-     if(!data.includes('depth_walk_extract_intro')||!data.includes('depth_loud_terminal_intro')||!data.includes('enemyCountAdd: 2')||!data.includes('enemyCountAdd: 3')||!data.includes('healthMul: 1.25')||!data.includes('healthMul: 1.5')||!data.includes('damageMul: 1.15')||!data.includes('damageMul: 1.3'))out.push('data/raid-depth.js: area 2/3 scale numbers and extract BIT lines must stay in the prototype tuning');
+     if(!data.includes('depth_default_exit_lit')||!data.includes('depth_loud_terminal_intro')||!data.includes('enemyCountAdd: 2')||!data.includes('enemyCountAdd: 4')||!data.includes('healthMul: 1.25')||!data.includes('healthMul: 1.7')||!data.includes('damageMul: 1.15')||!data.includes('damageMul: 1.45'))out.push('data/raid-depth.js: area 2/3 scale numbers and extract BIT lines must stay in the prototype tuning');
      return out;}},
   {id:'depth-extract-pad-trigger',pr:'v2.28.63 depth-extract-trigger',why:"Robert 22 Nov 2026: walked into the lit Depth Raid extract beam and did not extract. The visible pad/fence is 1.45/1.15 m, but the trigger used r=1, and a silent 5s countdown cancelled if you drifted. A gear/equip label over the hatch hid the EXTRACT prompt.",
    check(ctx={}){const data=ctx.raidDepthSrc??read('data/raid-depth.js'),raid=ctx.depthRaidSrc??read('nodspel/depth-raid.js'),depth=ctx.depthLevelSrc??read('nodspel/depth-level.js'),vfx=ctx.beamSrc??read('nodspel/vfx-extract-beam.js'),game=ctx.gameSrc??read('nodspel/game.mjs');const out=[];
@@ -781,6 +781,14 @@ export const RULES=[
      if(/pr-risk-card|gearRiskHtml/.test(app))out.push('app.js: lobbyHtml must not render a pr-risk-card / call gearRiskHtml -- Robert asked for the risk legend to be removed entirely');
      if(/\.riskbar/.test(html))out.push('index.html: .riskbar CSS must be removed along with the risk card (the per-tile .rdot amber dot stays)');
      if(!/\.lslot \.rdot\{/.test(html))out.push('index.html: the per-tile amber-dot rule (.lslot .rdot) must stay even though the risk card is gone');
+     return out;}},
+  {id:'depth-raid-default',pr:'PRB-9 (28 Nov 2026)',why:'Depth Raid is now the default Bunker raid, not an opt-in picked from a prep-screen mode selector. A regression that reintroduces the NODE RAID / DEPTH RAID picker, or that makes a bare Bunker launch fall back to Node Raid, would quietly undo the whole feature.',
+   check(ctx={}){const app=ctx.appSrc??read('app.js'),raid=ctx.depthRaidSrc??read('nodspel/depth-raid.js');const out=[];
+     if(/pr-mode-sel|raidModePickerHtml|setRaidMode|pr\.depthRaid/.test(app))out.push('app.js: the Node/Depth Raid mode picker (pr-mode-sel/raidModePickerHtml/setRaidMode/pr.depthRaid) must stay removed from Raid Preparation');
+     if(!/function depthRaidAvailable\(\)\{\s*return raidArea\(\)\s*===\s*"bunker"\s*&&\s*ftueOver\(\)\s*&&\s*!guidedRaid\(\);\s*\}/.test(app))out.push('app.js: depthRaidAvailable must key a post-FTUE Bunker raid, not a stored opt-in flag');
+     if(!/function depthRaidSelected\(\)\{\s*return depthRaidAvailable\(\)\s*&&\s*depthRaidOverride\(\)\s*!==\s*"0";\s*\}/.test(app))out.push('app.js: depthRaidSelected must default to true for Bunker and only fall back to Node Raid on an explicit ?depth=0 override');
+     if(!raid.includes("return area==='bunker'&&!big;"))out.push("nodspel/depth-raid.js: depthModeEnabled must default a Bunker launch to Depth Raid when no explicit depth param is set");
+     if(!raid.includes("if(depthParam==='0')return false;"))out.push("nodspel/depth-raid.js: depthModeEnabled must still honor an explicit ?depth=0 override back to Node Raid");
      return out;}},
 ];
 

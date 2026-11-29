@@ -10,7 +10,7 @@ import {POWER_PAD_BIT_LINE} from '../pad-intro.js';
 import {SHELF_BIT_LINE} from '../shelf-intro.js';
 import {resultView} from '../result-screen.js';
 import {buildRaidResult} from '../raid-result.js';
-import '../../data/bit-lines.js?v=2.28.87';
+import '../../data/bit-lines.js?v=2.28.88';
 
 function startDepth(seed,now=0,ctx={}){
   const r=createRound(seed,now,undefined,{completedRaids:ctx.completedRaids??0});
@@ -26,19 +26,23 @@ function walkTo(r,now,area){
   return stepDepthRaid(r,now,dest);
 }
 
-test('depth mode: default off (Node Raid unchanged); opt-in via ?depth=1; FTUE/intro always off', () => {
-  assert.equal(depthModeEnabled({area: 'bunker'}), false);
-  assert.equal(depthModeEnabled({area: 'bunker', ftue: true}), false);
-  assert.equal(depthModeEnabled({area: 'bunker', intro: true}), false);
+test('depth mode: default ON for ordinary Bunker; ?depth=0 overrides to Node Raid; FTUE/intro/big untouched', () => {
+  // PRB-9 (28 Nov 2026): Depth Raid is the default Bunker raid now -- no picker, no opt-in.
+  assert.equal(depthModeEnabled({area: 'bunker'}), true);
   assert.equal(depthModeEnabled({area: 'archipelago'}), false);
   assert.equal(depthModeEnabled({area: 'town'}), false);
   assert.equal(depthModeEnabled({area: 'bunker', big: true}), false);
+  // FTUE/intro always stay Node Raid, even with an explicit opt-in override on the URL.
+  assert.equal(depthModeEnabled({area: 'bunker', ftue: true}), false);
+  assert.equal(depthModeEnabled({area: 'bunker', intro: true}), false);
+  assert.equal(depthModeEnabled({area: 'bunker', ftue: true, depthParam: '1'}), false);
+  assert.equal(depthModeEnabled({area: 'bunker', intro: true, depthParam: '1'}), false);
+  // ?depth=0 is the one override: old debug links/tests can still reach Node Raid on Bunker.
   assert.equal(depthModeEnabled({area: 'bunker', depthParam: '0'}), false);
+  // ?depth=1 still forces it on anywhere outside FTUE/intro (unchanged testing override).
   assert.equal(depthModeEnabled({area: 'bunker', depthParam: '1'}), true);
   assert.equal(depthModeEnabled({area: 'archipelago', depthParam: '1'}), true);
   assert.equal(depthModeEnabled({area: 'bunker', big: true, depthParam: '1'}), true);
-  assert.equal(depthModeEnabled({area: 'bunker', ftue: true, depthParam: '1'}), false);
-  assert.equal(depthModeEnabled({area: 'bunker', intro: true, depthParam: '1'}), false);
 });
 
 test('death still loses the carried bag in depth mode', () => {
@@ -110,7 +114,7 @@ test('Depth Raid keeps area 1 at stock difficulty and ramps HP, damage and enemy
   const scale=DEPTH.areaScale;
   assert.deepEqual(scale[0],{enemyCountAdd:0,healthMul:1,damageMul:1});
   assert.equal(scale[1].enemyCountAdd,2);assert.equal(scale[1].healthMul,1.25);assert.equal(scale[1].damageMul,1.15);
-  assert.equal(scale[2].enemyCountAdd,3);assert.equal(scale[2].healthMul,1.5);assert.equal(scale[2].damageMul,1.3);
+  assert.equal(scale[2].enemyCountAdd,4);assert.equal(scale[2].healthMul,1.7);assert.equal(scale[2].damageMul,1.45);
   const seeds=['probe-seed','alpha','bravo','charlie','delta','echo','foxtrot','golf'];
   let extras2=0,extras3=0;
   for(const seed of seeds){
@@ -232,8 +236,9 @@ test('three cleared areas bank the ladder and final bonus',()=>{
   if(zone<3)assert.equal(walkTo(r,now+=100,zone+1),'area-entered');
  }
  stepDepthRaid(r,now+=100,r.level.exit);assert.equal(stepDepthRaid(r,now+800,r.level.exit),'zone3-complete');
- assert.equal(resultView(r).bonus,extractScrapBonus(3)+DEPTH.z3ClearBonusScrap);
- assert.equal(buildRaidResult(r).depthBonus,DEPTH.z3ClearBonusScrap);assert.equal(r.pauseAt,null);
+ const scaledZ3Bonus=Math.round(DEPTH.z3ClearBonusScrap*DEPTH.lootScale[2]);
+ assert.equal(resultView(r).bonus,extractScrapBonus(3)+scaledZ3Bonus);
+ assert.equal(buildRaidResult(r).depthBonus,scaledZ3Bonus);assert.equal(r.pauseAt,null);
 });
 
 test('terminal pads and keycards are reachable off the lane and never collide across seeds/areas',()=>{
@@ -281,7 +286,7 @@ test('beam/hack BIT intros have new stable IDs and unique dry lines',()=>{
  for(const pool of Object.values(globalThis.DATA.bitSummary.pools))for(const line of pool.lines)known.add(line);
  for(const line of lines){assert.ok(line.length>0);assert.ok(!known.has(line));}
  assert.equal(new Set(lines).size,lines.length);
- assert.equal(DEPTH.bitLines.introId,'depth_walk_extract_intro');assert.equal(DEPTH.bitLines.hackId,'depth_loud_terminal_intro');
+ assert.equal(DEPTH.bitLines.introId,'depth_default_exit_lit');assert.equal(DEPTH.bitLines.hackId,'depth_loud_terminal_intro');
 });
 
 test('locked doors reject area crossing; key passage leaves old loot and enemies intact',()=>{

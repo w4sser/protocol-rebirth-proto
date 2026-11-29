@@ -564,7 +564,9 @@ function hardenRaid(){
 async function raidRun([w,h],area){
   const tag=`raid ${area} ${w}x${h}`;console.log(tag);
   const page=await newPage(w,h);
-  await page.goto(`${BASE}/nodspel/?seed=layout&debug=1&q=high&area=${area}&quest=extract%3Acable%3A1%3A3`,{waitUntil:'load'});
+  // PRB-9: this run exercises Node Raid nodes directly (goLevel/openExit below are Node-Raid-only
+  // debug hooks); explicit ?depth=0 keeps it on Node Raid now that Bunker defaults to Depth Raid.
+  await page.goto(`${BASE}/nodspel/?seed=layout&debug=1&q=high&area=${area}&depth=0&quest=extract%3Acable%3A1%3A3`,{waitUntil:'load'});
   await page.waitForSelector('#tutorial-start',{visible:true,timeout:30000});
   await report(page,`${tag} tutorial`);await shot(page,`raid-${area}-${w}x${h}-tutorial`);
   await loaderGone(page);await page.click('#tutorial-start');await page.waitForFunction('window.__NR',{timeout:30000});
@@ -996,8 +998,8 @@ async function extractPopupRun([w,h]){
   await page.evaluate(async()=>{
     window.__NR.backpackDemo(['shotgun_breach','smg_vector']);window.__NR.extractDemo();
     // Stress every known item type, beyond today's nine material drops, using the real presenter.
-    const {createRound}=await import('./round.js?v=2.28.87');
-    const {resultView,renderResult}=await import('./result-screen.js?v=2.28.87');
+    const {createRound}=await import('./round.js?v=2.28.88');
+    const {resultView,renderResult}=await import('./result-screen.js?v=2.28.88');
     const round=createRound('result-layout-stress',0);round.over=true;round.reason='extract';round.levelsCleared=3;
     round.extracted=Object.fromEntries(globalThis.DATA.items.map(i=>[i.id,1]));
     round.equip={weapon:'shotgun_breach',armor:'scout_rig'};round.backpack=['smg_vector','scavenger_vest'];
@@ -1055,6 +1057,43 @@ async function pauseMapRun([w,h]){
   });
   if(map.width<160||map.height<150||!map.inside)fail(tag,'pause map is too small or outside the shared popup');
   await shot(page,`pause-map-${w}x${h}`);await page.close();
+}
+
+// PRB-9 part E (default Depth Raid, 28 Nov 2026): a plain Bunker launch with NO depth param must
+// still default to Depth Raid, with the exit beam lit from area entry and #pause-map (no node/room
+// graph to draw any more) showing the current area's extraction as a lit marker. Hardened like
+// raidRun so sleeping enemies/alarms never interfere with the assertions below.
+async function raidDepthDefaultRun([w,h]){
+  const tag=`raid depth-default ${w}x${h}`;console.log(tag);
+  const page=await newPage(w,h);
+  await page.goto(`${BASE}/nodspel/?seed=depth-default&area=bunker&debug=1&q=high`,{waitUntil:'load'});
+  await page.waitForSelector('#tutorial-start',{visible:true,timeout:30000});
+  await loaderGone(page);await page.click('#tutorial-start');
+  await page.waitForFunction(()=>window.__NR?.round?.()?.depth,{timeout:30000});
+  await page.evaluate(()=>{window.__NR.setRoomClearsEnabled(false);window.__NR.depthDismissIntro?.();});
+  await page.evaluate(hardenRaid);await settle(700);
+  const beam=await page.evaluate(()=>{const el=document.querySelector('.exit-label');return {present:!!el,lit:!!el&&el.classList.contains('done'),text:el?.textContent?.trim()||''};});
+  if(!beam.present||!beam.lit)fail(tag,`extraction beam label is not lit at raid start in default Depth Raid (${JSON.stringify(beam)})`);
+  if(!/EXTRACT/.test(beam.text))fail(tag,`extraction beam label text "${beam.text}" does not read EXTRACT at raid start`);
+  await report(page,tag);
+  await page.evaluate(()=>window.__NR.openSettings());await settle(150);
+  const map=await page.evaluate(()=>{
+    const row=document.querySelector('.depth-pause-area.done'),card=document.querySelector('#pause-map')?.closest('.pop-card');
+    if(!row||!card)return null;
+    const r=row.getBoundingClientRect(),c=card.getBoundingClientRect();
+    return {text:row.querySelector('small')?.textContent||'',icon:row.querySelector('svg')?.dataset.icon||'',
+      inside:r.left>=c.left-1&&r.right<=c.right+1&&r.top>=c.top-1&&r.bottom<=c.bottom+1,width:r.width,height:r.height};
+  });
+  if(!map)fail(tag,'#pause-map has no lit (.depth-pause-area.done) extraction marker in default Depth Raid');
+  else{
+    if(map.icon!=='unlock')fail(tag,`extraction marker icon is "${map.icon}", expected the unlock icon`);
+    if(map.text!=='EXTRACT LIT')fail(tag,`extraction marker label reads "${map.text}", expected EXTRACT LIT`);
+    if(!map.inside||map.width<4||map.height<4)fail(tag,'extraction marker is not fully visible inside the pause popup');
+  }
+  await report(page,`${tag} pause`);
+  await shot(page,`raid-depth-default-${w}x${h}`);
+  await page.evaluate(()=>window.__NR.closeSettings());
+  await page.close();
 }
 
 // PR2 (HUD diet + BIT top-right, v2.28.79): the seed/room-pips/quest-chip reminder moved out of the
@@ -1274,8 +1313,9 @@ try{
     await page.waitForFunction(n=>document.getElementById('round-over').hidden&&window.__NR.round().level.number>n&&!window.__NR.round().over,{timeout:10000},before).catch(()=>fail(tag,'Continue raid did not resume the raid on the next level'));
     await page.close();}
   // Playtest 2026-11-08 item 4: the BUNKER LEVEL card itself (opted in; debug harnesses skip it otherwise).
+  // PRB-9: this run covers the Node Raid "BUNKER LEVEL N" card; Depth Raid (the Bunker default) has its own title.
   for(const [w,h] of VIEWPORTS){const tag=`raid level-intro ${w}x${h}`;console.log(tag);const page=await newPage(w,h);
-    await page.goto(`${BASE}/nodspel/?seed=intro&area=bunker&debug=1&levelIntro=1`,{waitUntil:'load'});
+    await page.goto(`${BASE}/nodspel/?seed=intro&area=bunker&debug=1&levelIntro=1&depth=0`,{waitUntil:'load'});
     await page.waitForSelector('#tutorial-start',{visible:true,timeout:30000});await loaderGone(page);await page.click('#tutorial-start');
     await page.waitForFunction(()=>window.__NR&&window.__NR.round?.()&&!document.getElementById('level-intro').hidden,{timeout:30000});
     const m=await page.evaluate(()=>{const el=document.getElementById('level-intro'),t=document.getElementById('level-intro-text');const r=t.getBoundingClientRect();return {shown:!el.hidden,text:t.textContent,w:r.width,vw:innerWidth,paused:window.__NR.round().pauseAt!=null,card:(()=>{const c=el.getBoundingClientRect();return{l:c.left,t:c.top,r:c.right,b:c.bottom,ih:innerHeight,parent:el.parentElement.tagName,corners:(()=>{const pe=el.style.pointerEvents;el.style.pointerEvents='auto';/* the card is pointer-events:none, which elementFromPoint skips */const hit=[[1,1],[innerWidth-2,1],[1,innerHeight-2],[innerWidth-2,innerHeight-2]].map(([x,y])=>el.contains(document.elementFromPoint(x,y)));el.style.pointerEvents=pe;return hit;})()};})()};});
@@ -1296,7 +1336,7 @@ try{
     for(const vp of VIEWPORTS)await splashReturnFromRaidRun(vp);
     for(const vp of VIEWPORTS)await prepNoRiskCardRun(vp);
   }
-  if(group('raid-bunker')){for(const vp of VIEWPORTS)await raidRun(vp,'bunker');for(const vp of VIEWPORTS)await raidDepthBitTopRightRun(vp);for(const vp of VIEWPORTS)await ftueHintsRun(vp);}
+  if(group('raid-bunker')){for(const vp of VIEWPORTS)await raidRun(vp,'bunker');for(const vp of VIEWPORTS)await raidDepthDefaultRun(vp);for(const vp of VIEWPORTS)await raidDepthBitTopRightRun(vp);for(const vp of VIEWPORTS)await ftueHintsRun(vp);}
   if(layoutGroup==='pause-map')for(const vp of VIEWPORTS)await pauseMapRun(vp);
   if(layoutGroup==='bit-top-right')for(const vp of VIEWPORTS)await raidDepthBitTopRightRun(vp);
   if(layoutGroup==='ftue-hints')for(const vp of VIEWPORTS)await ftueHintsRun(vp);

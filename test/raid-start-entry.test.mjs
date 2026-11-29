@@ -1,6 +1,8 @@
 // Raid entry must not show the fatal "raid view stopped" overlay (v2.28.60).
 // Covers NODE and DEPTH, a fresh profile (0 raids, no pads) and a progressed
 // save (5 raids, pads + shelves), with a real touch tap on Start.
+// PRB-9 (28 Nov 2026): Bunker defaults to Depth Raid with no ?depth= on the URL at all;
+// ?depth=0 is the override back to Node Raid, ?depth=1 still forces Depth Raid explicitly.
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -36,7 +38,7 @@ function serve(){
   return new Promise(r => server.listen(0, "127.0.0.1", () => r(server)));
 }
 
-async function enterRaid(base, { depth = false, raids = 0, depthSave = false } = {}) {
+async function enterRaid(base, { depthParam, raids = 0 } = {}) {
   const browser = await puppeteer.launch({
     headless: true,
     executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome",
@@ -46,20 +48,19 @@ async function enterRaid(base, { depth = false, raids = 0, depthSave = false } =
   await page.setViewport({ width: 844, height: 390, isMobile: true, hasTouch: true, isLandscape: true, deviceScaleFactor: 1 });
   const crash = [];
   page.on("pageerror", e => crash.push(String(e)));
-  await page.evaluateOnNewDocument(s => {
+  await page.evaluateOnNewDocument(() => {
     window.__CRASH = [];
     window.addEventListener("error", e => window.__CRASH.push(e.message || String(e.error || e)));
-    if (s.depthSave) try { localStorage.setItem("pr.depthRaid", "1"); } catch {}
-  }, { depthSave });
+  });
   const qs = new URLSearchParams({
-    seed: depth ? "entry-depth" : "entry-node",
+    seed: `entry-depth${depthParam ?? "default"}-${raids}`,
     raidId: "11111111111111111111111111111111",
     return: "../",
     raids: String(raids),
     area: "bunker",
     q: "high",
   });
-  if (depth) qs.set("depth", "1");
+  if (depthParam != null) qs.set("depth", depthParam);
   await page.goto(`${base}/nodspel/?${qs}`, { waitUntil: "load", timeout: 60000 });
   await page.waitForSelector("#tutorial-start", { visible: true, timeout: 25000 });
   await page.waitForFunction(() => !document.getElementById("boot-loader"), { timeout: 25000 });
@@ -90,10 +91,11 @@ test("NODE and DEPTH raid entry survive a real Start tap on a fresh and a progre
   const base = `http://127.0.0.1:${server.address().port}`;
   t.after(() => new Promise(r => server.close(r)));
   const cases = [
-    { name: "fresh NODE", depth: false, raids: 0, depthSave: false, eyebrow: "NODE RAID" },
-    { name: "fresh DEPTH", depth: true, raids: 0, depthSave: false, eyebrow: "DEPTH RAID" },
-    { name: "progressed NODE (depth save still set)", depth: false, raids: 5, depthSave: true, eyebrow: "NODE RAID" },
-    { name: "progressed DEPTH", depth: true, raids: 5, depthSave: true, eyebrow: "DEPTH RAID" },
+    { name: "fresh default (no ?depth=, Bunker defaults to Depth Raid)", depthParam: undefined, raids: 0, eyebrow: "DEPTH RAID" },
+    { name: "fresh explicit Node Raid override (?depth=0)", depthParam: "0", raids: 0, eyebrow: "NODE RAID" },
+    { name: "fresh explicit Depth Raid override (?depth=1)", depthParam: "1", raids: 0, eyebrow: "DEPTH RAID" },
+    { name: "progressed default (no ?depth=, Bunker defaults to Depth Raid)", depthParam: undefined, raids: 5, eyebrow: "DEPTH RAID" },
+    { name: "progressed explicit Node Raid override (?depth=0)", depthParam: "0", raids: 5, eyebrow: "NODE RAID" },
   ];
   for (const c of cases) {
     const s = await enterRaid(base, c);

@@ -1,22 +1,23 @@
 // Walking choices, always-live current beam and loud hold-to-hack terminals.
-import '../data/raid-depth.js?v=2.28.87';
-import {generateDepthLevel,areaAt,depthDoor,applyAreaCombat,wakeArea,scaleDepthRules,placeDepthCover,combatRoomsWithCover,depthConnectorPaths,LINK_WIDTH,DEPTH_CLEAR_WIDTH,DEPTH_COVER_LANE_HALF,DEPTH_EXTRACT_COVER_CLEAR} from './depth-level.js?v=2.28.87';
-import {timeoutRound,extractDepthZone} from './round.js?v=2.28.87';
-import {rarityOf} from './rarity.js?v=2.28.87';
+import '../data/raid-depth.js?v=2.28.88';
+import {generateDepthLevel,areaAt,depthDoor,applyAreaCombat,wakeArea,scaleDepthRules,placeDepthCover,combatRoomsWithCover,depthConnectorPaths,LINK_WIDTH,DEPTH_CLEAR_WIDTH,DEPTH_COVER_LANE_HALF,DEPTH_EXTRACT_COVER_CLEAR} from './depth-level.js?v=2.28.88';
+import {timeoutRound,extractDepthZone} from './round.js?v=2.28.88';
+import {rarityOf} from './rarity.js?v=2.28.88';
 
 export const DEPTH=globalThis.DATA.raidDepth;
 export {generateDepthLevel,areaAt,depthDoor,applyAreaCombat,wakeArea,scaleDepthRules,placeDepthCover,combatRoomsWithCover,depthConnectorPaths,LINK_WIDTH,DEPTH_CLEAR_WIDTH,DEPTH_COVER_LANE_HALF,DEPTH_EXTRACT_COVER_CLEAR};
 
-// Opt-in game mode. Default OFF: ordinary raids stay Node Raid (the existing loop). The Raid Prep
-// selector (NODE RAID / DEPTH RAID) passes ?depth=1 only when the player picks DEPTH RAID on Bunker
-// after FTUE. ?depth=1 also forces it on for testing (but never during FTUE/intro); ?depth=0 forces
-// it off. Pure predicate: nodspel/game.mjs reads AREA_SEL, launch.ftue/launch.intro, isBigLevelMode()
-// and the depth query and passes them in; no DOM, no URL parsing here.
+// PRB-9 (28 Nov 2026): Depth Raid is the default Bunker raid. Default ON for a normal (non-FTUE,
+// non-intro, non-big-level) Bunker raid; every other area/mode keeps the old Node Raid default.
+// ?depth=0 is the one override, forcing Node Raid through on Bunker for old debug links/tests;
+// ?depth=1 still forces it on anywhere (but never during FTUE/intro, which never read the override
+// either). Pure predicate: nodspel/game.mjs reads AREA_SEL, launch.ftue/launch.intro,
+// isBigLevelMode() and the depth query and passes them in; no DOM, no URL parsing here.
 export function depthModeEnabled({area,ftue,intro,big,depthParam}={}){
   if(ftue||intro)return false;
   if(depthParam==='0')return false;
   if(depthParam==='1')return true;
-  return false;
+  return area==='bunker'&&!big;
 }
 
 export function createDepthState(now){
@@ -94,8 +95,12 @@ export function clearDepthArea(round,now){
   round.nodeInteraction=null;
   if(DEPTH.clearCache.enabled){
     const exit=round.level.exit;
+    // Clear-cache item count scales with the per-area lootScale (data/raid-depth.js) -- at least 1,
+    // more on deeper areas -- on top of the DDA loot multiplier applied per-unit on pickup (round.js
+    // depthLootScale), so a cleared deep area is never a worse haul than a shallower one.
+    const quantity=Math.max(1,Math.round((DEPTH.lootScale?.[d.zone-1]??1)*1));
     const box={id:`depth-clear-cache-${d.zone}`,depthArea:d.zone,x:exit.cacheSpot?.x??exit.x+DEPTH.clearCache.offset,z:exit.cacheSpot?.z??exit.z,
-      item:DEPTH.clearCache.items[d.zone-1],revealed:true,collected:false,clearCache:true};
+      item:DEPTH.clearCache.items[d.zone-1],quantity,revealed:true,collected:false,clearCache:true};
     round.level.lootBoxes.push(box);d.lastClearCache=box;
   }
   return true;
@@ -147,7 +152,9 @@ export function stepDepthRaid(round,now,position){
     if(now-d.extracting.startedAt>=DEPTH.extractCountdownMs){
       const cleared=areaIsCleared(round),complete=d.zone>=3&&cleared;
       d.earlyExtract=!cleared;d.extractCleared=cleared;d.extracting=null;
-      if(complete)d.z3ClearBonus=DEPTH.z3ClearBonusScrap;
+      // Extract scrap bonus scales with the area's lootScale too -- an uncleared extract (earlyExtract)
+      // never reaches here, so the uncleared path still pays no clear bonus (see d.earlyExtract above).
+      if(complete)d.z3ClearBonus=Math.round(DEPTH.z3ClearBonusScrap*(DEPTH.lootScale?.[d.zone-1]??1));
       extractDepthZone(round,now,cleared?d.zone:0,complete);
       return complete?'zone3-complete':'zone-extracted';
     }
