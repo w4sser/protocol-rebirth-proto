@@ -1,4 +1,4 @@
-import {ENEMIES,ENEMY_TUNING} from './enemies.js?v=2.28.90';
+import {ENEMIES,ENEMY_TUNING} from './enemies.js?v=2.28.91';
 
 // Dependency injection keeps failure/timeout/cloning tests independent of WebGL and fetch.
 export function createEnemyModelLoader({load,timeoutMs=ENEMY_TUNING.models.timeoutMs}={}){

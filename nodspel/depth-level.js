@@ -3,9 +3,9 @@
 // into one world, not a hand-authored facility. Player walks through; no loadLevel() swap.
 // v2.28.64: corridors are at least 2.4 m clear with chamfered joints so the capsule does not
 // snag, and every combat room gets 2-4 cover pieces between the entry and the enemies.
-import {generateLevel,placePowerPads,placeSupplyShelves,RULES} from './levels.js?v=2.28.90';
-import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.28.90';
-import '../data/raid-depth.js?v=2.28.90';
+import {generateLevel,placePowerPads,placeSupplyShelves,RULES} from './levels.js?v=2.28.91';
+import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.28.91';
+import '../data/raid-depth.js?v=2.28.91';
 const DEPTH=globalThis.DATA.raidDepth;
 
 const WALL_T=RULES.wallThickness;
@@ -97,6 +97,7 @@ function retagPart(level,area){
   bump(level.boxes);
   bump(level.nodes);
   for(const r of level.rooms??[])r.depthArea=area;
+  for(const f of level.floors??[])f.depthArea=area;
   level.nodes=[];
 }
 
@@ -485,7 +486,8 @@ function depthSpotFree(level,p,r=0.7){
   if(solids.some(o=>Math.abs(p.x-o.x)<(o.w||0)/2+r&&Math.abs(p.z-o.z)<(o.d||0)/2+r))return false;
   const keep=[level.start,level.exit,...(level.lootBoxes??[]),...(level.enemies??[]),...(level.hazards??[]),...(level.nodes??[]),...(level.doors??[])];
   if(keep.some(o=>o&&typeof o.x==='number'&&Math.hypot(p.x-o.x,p.z-o.z)<1.6))return false;
-  return (level.rooms??[]).some(rm=>Math.abs(p.x-rm.x)<=rm.w/2-1.2&&Math.abs(p.z-rm.z)<=rm.d/2-1.2);
+  return (level.rooms??[]).some(rm=>Math.abs(p.x-rm.x)<=rm.w/2-1.2&&Math.abs(p.z-rm.z)<=rm.d/2-1.2)
+    ||!!(level.archipelago&&level.floors?.some(f=>f.isExtractPier&&Math.abs(p.x-f.x)<=f.w/2-r&&Math.abs(p.z-f.z)<=f.d/2-r));
 }
 // v2.28.61: area 1 stays at stock L1 numbers; areas 2 and 3 get extra fillers plus HP/damage
 // scaling on top of the stitched L2/L3 layouts. Runs on each part before retag/offset.
@@ -529,7 +531,7 @@ export function applyDepthAreaScale(part,area,scale){
 export function generateDepthLevel(seed,opts={}){
   const area=opts.area??'bunker',hard=!!opts.hard,completedRaids=opts.completedRaids??0,ftue=!!opts.ftue;
   const isArchipelago=area==='archipelago';
-  const parts=[1,2,3].map(n=>generateLevel(n,seed,area,hard,false));
+  const parts=[1,2,3].map(n=>generateLevel(n,seed,area,hard,false,null,isArchipelago));
   placePowerPads(parts[0],completedRaids,ftue);
   placeSupplyShelves(parts[1],completedRaids,ftue);
   for(let i=0;i<parts.length;i++)applyDepthAreaScale(parts[i],i+1);
@@ -549,7 +551,7 @@ export function generateDepthLevel(seed,opts={}){
   // linkParts(parts[1], parts[2]) offsets parts[2] and adds door/corridor onto parts[1].
   // When we merge, both links come along. Good.
   // But exits/starts snapshots were taken BEFORE offset — must recapture after offset.
-  const depthExits=parts.map((p,i)=>({x:p.exit.x,z:p.exit.z,r:DEPTH.extractRadius,depthArea:i+1}));
+  const depthExits=parts.map((p,i)=>({...p.exit,r:DEPTH.extractRadius,depthArea:i+1}));
   const depthStarts=parts.map((p,i)=>({x:p.start.x,z:p.start.z,depthArea:i+1}));
   const level={
     number:1,seed,title:'Depth Raid',theme:parts[0].theme,depth:true,
@@ -579,7 +581,7 @@ export function generateDepthLevel(seed,opts={}){
   // One hatch per area so EXTRACT in area 3 is visible in area 3, not back at the area-1 pad
   // that buildWorld used to treat as the only exit (Robert, 21 Nov 2026: "jag hittade inte ut").
   level.extracts=depthExits.map(e=>({x:e.x,z:e.z,r:e.r??1,depthArea:e.depthArea}));
-  level.exit={x:depthExits[0].x,z:depthExits[0].z,r:depthExits[0].r,depthArea:1};
+  level.exit={...depthExits[0]};
   level.depthAreaRules=rules;
   for(const exit of level.depthExits){
     const candidates=[];
@@ -598,6 +600,9 @@ export function areaAt(level,pos){
   if(!level||!pos)return null;
   for(const room of level.rooms??[]){
     if(Math.abs(pos.x-room.x)<=room.w/2&&Math.abs(pos.z-room.z)<=room.d/2)return room.depthArea??null;
+  }
+  for(const f of level.floors??[]){
+    if(!f.depthLink&&f.depthArea&&Math.abs(pos.x-f.x)<=f.w/2&&Math.abs(pos.z-f.z)<=f.d/2)return f.depthArea;
   }
   const doorOf=id=>(level.doors??[]).find(d=>d.id===id);
   for(const f of level.floors??[]){

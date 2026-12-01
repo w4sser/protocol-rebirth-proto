@@ -92,3 +92,16 @@ test('never plays behind the first-run tutorial overlay; plays once the overlay 
   vm.runInContext('maybeIntroduceDepth();',ctx);
   assert.equal(ctx.PRBitCard.shown.length,1);
 });
+
+
+test('archipelago intro uses the exact pier line and its own once-only id',()=>{
+  const ctx=introContext();
+  const r=createRound('arch-pier-intro',0);initDepthRound(r,true,0,{area:'archipelago'});ctx.round=r;
+  vm.runInContext('maybeIntroduceDepth();maybeIntroduceDepth();',ctx);
+  assert.equal(ctx.PRBitCard.shown.length,1);
+  assert.equal(ctx.PRBitCard.shown[0].text,"Exit's on the pier. The next bridge is if you want to go deeper.");
+  assert.equal(ctx.PRBitCard.shown[0].id,'depth_archipelago_pier_intro');
+  assert.deepEqual([...r.bitSeen],['depth_archipelago_pier_intro']);
+  const seen=introContext({round:r,depthIntroSeenAtLaunch:true});
+  vm.runInContext('maybeIntroduceDepth();',seen);assert.equal(seen.PRBitCard.shown.length,0);
+});

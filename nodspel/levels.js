@@ -1,14 +1,14 @@
-import {ENEMY_TUNING,ENEMIES} from './enemies.js?v=2.28.90';
-import {generateBigLevel} from './big-level.js?v=2.28.90';
-import '../data/items.js?v=2.28.90';
-import '../data/raid-ftue.js?v=2.28.90';
-import {clearPassageProps} from './archipelago-passages.js?v=2.28.90';
-import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.28.90-bridge1-timber-v2';
-import {townizeLevel} from './town-layout.js?v=2.28.90';
-import {applyEncounters,ensureRearClearance,walkMap} from './encounters.js?v=2.28.90';
-import '../data/raid-combat.js?v=2.28.90';
-import '../data/raid-junction.js?v=2.28.90';
-import '../data/raid-shelf.js?v=2.28.90';
+import {ENEMY_TUNING,ENEMIES} from './enemies.js?v=2.28.91';
+import {generateBigLevel} from './big-level.js?v=2.28.91';
+import '../data/items.js?v=2.28.91';
+import '../data/raid-ftue.js?v=2.28.91';
+import {clearPassageProps} from './archipelago-passages.js?v=2.28.91';
+import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.28.91-bridge1-timber-v2';
+import {townizeLevel} from './town-layout.js?v=2.28.91';
+import {applyEncounters,ensureRearClearance,walkMap} from './encounters.js?v=2.28.91';
+import '../data/raid-combat.js?v=2.28.91';
+import '../data/raid-junction.js?v=2.28.91';
+import '../data/raid-shelf.js?v=2.28.91';
 // Seeded level design: dimensions, connections, cover and placement live here.
 export const RULES=Object.freeze({
   earlyLoot:globalThis.DATA.raidFtue.earlyLoot,
@@ -291,12 +291,37 @@ export function ruleSet(area,hard){const AR=AREA_RULES[area]??AREA_RULES.bunker;
 let BIG_LEVELS=false;
 export function setLevelMode(mode){BIG_LEVELS=mode==='big';}
 export const isBigLevelMode=()=>BIG_LEVELS;
-export function generateLevel(number,roundSeed,area=AREA,hard=HARD,big=BIG_LEVELS,layoutOverride=null){
+// PRB-12 PR2 (1 Dec 2026): Depth Raid's Archipelago islands read ~2x today's Node Raid
+// archipelago rooms (AREA_RULES.archipelago.sizeMul 1.25, ~15-19m) so each connected island is
+// real ground to fight and dress with terrain (granite/pine/bush/military kit), not a courtyard.
+// Used only when generateLevel's depthArchipelago flag is set -- generateDepthLevel
+// (nodspel/depth-level.js) passes it exclusively for area==='archipelago' depth raids. Node Raid
+// archipelago (no depth) and the Bunker both keep the existing AREA_RULES sizeMul path untouched.
+// roomsByLevel re-shapes area 1 (normally 1 room) into two connected islands and area 3 (normally
+// 3 rooms) into one denser island -- area 2 already reads as "two islands" and is left alone.
+export const DEPTH_ARCHIPELAGO_ISLAND=Object.freeze({
+  longSideM:[28,36],shortRatioRange:[.70,.92],shortFloorM:22,
+  bridgeGapM:[8,14],holmeLengthM:[10,18],extractPierLengthM:[8,13],
+  roomsByLevel:{1:2,3:1},
+});
+function depthIslandSize(rng){
+  const [lo,hi]=DEPTH_ARCHIPELAGO_ISLAND.longSideM,long=lo+rng()*(hi-lo);
+  const [rlo,rhi]=DEPTH_ARCHIPELAGO_ISLAND.shortRatioRange;
+  const short=Math.max(DEPTH_ARCHIPELAGO_ISLAND.shortFloorM,long*(rlo+rng()*(rhi-rlo)));
+  const long2=round2(long),short2=round2(short);
+  return rng()<.5?{w:long2,d:short2}:{w:short2,d:long2};
+}
+export function generateLevel(number,roundSeed,area=AREA,hard=HARD,big=BIG_LEVELS,layoutOverride=null,depthArchipelago=false){
   if(big){const level=generateBigLevel(roundSeed,area);applyGuaranteeLoot(level);return level;}
+  depthArchipelago=depthArchipelago&&area==='archipelago';
   const base=RULES.levels[number-1];if(!base)throw new RangeError('Level must be 1, 2 or 3.');
   const AR=ruleSet(area,hard),sm=AR.sizeMul??1;
   if(hard)roundSeed=`hard^${roundSeed}`;
-  const rule=sm===1?base:{...base,size:{w:base.size.w.map(v=>v*sm),d:base.size.d.map(v=>v*sm)}},spacingR=RULES.spacing.map(v=>v*sm);
+  const roomsOverride=depthArchipelago?DEPTH_ARCHIPELAGO_ISLAND.roomsByLevel[number]:null;
+  const rule=(sm===1&&!roomsOverride)?base:{...base,
+    ...(sm!==1?{size:{w:base.size.w.map(v=>v*sm),d:base.size.d.map(v=>v*sm)}}:{}),
+    ...(roomsOverride?{rooms:roomsOverride}:{})};
+  const spacingR=RULES.spacing.map(v=>v*sm);
   const seed=`${roundSeed}:${number}`,rng=randomFromSeed(seed);
   const suffix=String(roundSeed).match(/-(\d+)$/),choiceRng=randomFromSeed(`${roundSeed}:choices`);
   const shortSide=suffix?(Number(suffix[1])%2?-1:1):(choiceRng()<.5?-1:1);
@@ -314,12 +339,20 @@ export function generateLevel(number,roundSeed,area=AREA,hard=HARD,big=BIG_LEVEL
     ? Math.max(BRIDGE_MIN_WIDTH,(SR?SR.closet.width:rule.passage)+.6)
     : (SR?SR.closet.width:rule.passage),closets=[];
   for(let i=0;i<rule.rooms;i++){
-    const ar=lay.rooms?.[i],room={x:between(...RULES.startRoomOffset),z:between(...RULES.startRoomOffset),w:ar?ar.w*sm:between(...rule.size.w),d:ar?ar.d*sm:between(...rule.size.d),name:RULES.roomNames[i],doors:[]};
+    const ar=lay.rooms?.[i],sized=depthArchipelago?depthIslandSize(rng):null;
+    const room={x:between(...RULES.startRoomOffset),z:between(...RULES.startRoomOffset),
+      w:sized?sized.w:(ar?ar.w*sm:between(...rule.size.w)),
+      d:sized?sized.d:(ar?ar.d*sm:between(...rule.size.d)),
+      name:RULES.roomNames[i],doors:[]};
     if(SR&&i===0)Object.assign(room,{x:SR.x,z:SR.z,w:SR.w,d:SR.d,name:SR.name});
     if(i){
       const prev=rooms[i-1];
       const choices=RULES.directions.filter(dir=>!equal(dir,prev.incoming??{x:0,z:1}));
-      const dir=number===2?{x:-shortSide,z:0}:lay.dirs?.[i-1]??pick(choices),spacing=lay.spacing?.[i-1]!=null?lay.spacing[i-1]*sm:between(...spacingR);
+      const dir=number===2?{x:-shortSide,z:0}:lay.dirs?.[i-1]??pick(choices);
+      const [glo,ghi]=DEPTH_ARCHIPELAGO_ISLAND.bridgeGapM;
+      const spacing=depthArchipelago
+        ?(dir.x?prev.w/2+room.w/2:prev.d/2+room.d/2)+glo+rng()*(ghi-glo)
+        :(lay.spacing?.[i-1]!=null?lay.spacing[i-1]*sm:between(...spacingR));
       room.x=prev.x+dir.x*spacing;room.z=prev.z+dir.z*spacing;
       prev.doors.push(dir);room.incoming=opposite(dir);room.doors.push(room.incoming);
       const a={x:prev.x+dir.x*prev.w/2,z:prev.z+dir.z*prev.d/2};
@@ -340,9 +373,28 @@ export function generateLevel(number,roundSeed,area=AREA,hard=HARD,big=BIG_LEVEL
   if(rule.deadEnd||number===2){
     const room=rooms[0],free=d=>d.z===0&&!room.doors.some(p=>equal(p,d)),authored=lay.deadEnd&&free(lay.deadEnd.dir)?lay.deadEnd:null;
     const dir=number===2?{x:shortSide,z:0}:authored?authored.dir:pick(RULES.directions.filter(free));
-    addBranch(room,dir,authored?.length??between(...(number===2?RULES.choices.shortLength:RULES.deadEndLength)),deadEnds);
+    const [hlo,hhi]=DEPTH_ARCHIPELAGO_ISLAND.holmeLengthM;
+    const length=depthArchipelago?hlo+rng()*(hhi-hlo):(authored?.length??between(...(number===2?RULES.choices.shortLength:RULES.deadEndLength)));
+    addBranch(room,dir,length,deadEnds);
   }
   if(SR)addBranch(rooms[0],SR.closet.dir,SR.closet.length,closets);
+  // PRB-12 PR2: the extract sits on its own short pier spur off the room the raid starts in,
+  // opposite the door that leads toward the next (deeper) area when a free side allows it --
+  // "back = home, forward = deeper" (Robert). Reuses addBranch (islandPier rendering/collision
+  // already applies to any branch when area==='archipelago'), not a new bridge system.
+  let extractPier=null;
+  if(depthArchipelago){
+    const room=rooms[0];
+    const used=new Set(room.doors.map(d=>`${d.x},${d.z}`));
+    const primary=room.doors[0]??null,opp=primary?opposite(primary):null;
+    const freeDirs=RULES.directions.filter(d=>!used.has(`${d.x},${d.z}`));
+    const dir=(opp&&freeDirs.some(d=>equal(d,opp)))?opp:freeDirs[0];
+    if(dir){
+      const [elo,ehi]=DEPTH_ARCHIPELAGO_ISLAND.extractPierLengthM;
+      extractPier=addBranch(room,dir,elo+rng()*(ehi-elo),deadEnds);
+      extractPier.isExtractPier=true;
+    }
+  }
   for(const corridor of [...corridors,...deadEnds,...closets]){
     // Overlap the seam slightly: rounded centers and dimensions must never
     // produce a floating-point crack between room and corridor footprints.
@@ -413,6 +465,7 @@ export function generateLevel(number,roundSeed,area=AREA,hard=HARD,big=BIG_LEVEL
   const last=rooms.at(-1),exit={x:last.x,z:last.z+RULES.exit.z,r:RULES.exit.r};
   if(number===1){exit.x=last.x;exit.z=last.z-2.9;}
   if(lay.exit){exit.x=last.x+lay.exit.x;exit.z=last.z+lay.exit.z;}
+  if(extractPier)Object.assign(exit,{x:extractPier.end.x-extractPier.dir.x*1.4,z:extractPier.end.z-extractPier.dir.z*1.4,isExtractPier:true,dir:{...extractPier.dir}});
   const start=rule.deadEnd?{x:rooms[0].x,z:rooms[0].z+.8}:{...RULES.start};
   const lootRng=randomFromSeed(`${seed}:loot`),lootBoxes=[],crateIdx=Math.floor(srRng()*(SR?.crateSpots.length??1)),locked=SR&&srRng()<SR.lockChance;
   // an authored crate spot must be clear of walls, crates, objectives and other pickups
@@ -420,7 +473,8 @@ export function generateLevel(number,roundSeed,area=AREA,hard=HARD,big=BIG_LEVEL
   for(let i=0;i<RULES.loot.counts[number-1];i++){
     const marked=i===0,room=number===2?rooms[i<3?0:1]:rooms[i]??rooms[0];
     let point;
-    if(marked&&deadEnds.length)point={x:deadEnds[0].end.x-deadEnds[0].dir.x*(number===2?.2:0),z:deadEnds[0].end.z-deadEnds[0].dir.z*(number===2?.2:0)};
+    const lootSpur=deadEnds.find(d=>!d.isExtractPier);
+    if(marked&&lootSpur)point={x:lootSpur.end.x-lootSpur.dir.x*(number===2?.2:0),z:lootSpur.end.z-lootSpur.dir.z*(number===2?.2:0)};
     else if(SR&&marked)point={...SR.crateSpots[crateIdx]};
     else if(SR&&i===1)point={x:closets[0].end.x,z:closets[0].end.z};
     else if(marked&&number===1)point={x:room.x+shortSide*RULES.choices.markedX,z:room.z+RULES.choices.markedZ};
