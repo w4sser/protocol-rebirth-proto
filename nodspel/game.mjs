@@ -1749,7 +1749,10 @@ const damageTexts=new Map();function damageText(n){let t=damageTexts.get(n);if(t
 const bitHealTexts=new Map();function bitHealText(rate){let t=bitHealTexts.get(rate);if(t===undefined){t=`BIT · +${rate} HP/s`;bitHealTexts.set(rate,t);}return t;}
 // v2.22.3 perf: skip identical text/attribute writes; each one re-invalidates style for the next layout read.
 const setText=(el,t)=>{if(el.textContent!==t)el.textContent=t;},setAttr=(el,k,v)=>{v=String(v);if(el.getAttribute(k)!==v)el.setAttribute(k,v);};
-function resize(){renderLabels.hudAt=0;viewWidth=stage.clientWidth;viewHeight=stage.clientHeight;renderer.setSize(viewWidth,viewHeight);postFX?.setSize(viewWidth,viewHeight);const h=RAID_CAMERA.halfHeight,aspect=viewWidth/viewHeight;camera.left=-h*aspect;camera.right=h*aspect;camera.top=h;camera.bottom=-h;camera.updateProjectionMatrix();clearInput();}
+// A visualViewport/window resize (Safari/Chrome chrome show-hide, orientation change) only reflows the
+// renderer/camera -- it must never clearInput(), which would drop a stick gesture mid-drag for a finger
+// that is still down (Robert, live v2.28.91: first aim drag after an idle walk was eaten this way).
+function resize(){renderLabels.hudAt=0;viewWidth=stage.clientWidth;viewHeight=stage.clientHeight;renderer.setSize(viewWidth,viewHeight);postFX?.setSize(viewWidth,viewHeight);const h=RAID_CAMERA.halfHeight,aspect=viewWidth/viewHeight;camera.left=-h*aspect;camera.right=h*aspect;camera.top=h;camera.bottom=-h;camera.updateProjectionMatrix();}
 window.addEventListener('resize',resize);new ResizeObserver(resize).observe(stage);resize();
 const invRoot2=1/Math.sqrt(2),labelPoint=new THREE.Vector3();
 function screenToWorld(x,y){return {x:(x+y)*invRoot2,z:(y-x)*invRoot2};}

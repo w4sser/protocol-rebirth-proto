@@ -57,6 +57,45 @@ function buildStick(mode='aim',withPause=false){
     base:el.querySelector('.stick-base'),thumb:el.querySelector('.thumb')};
 }
 
+// Both sticks live at once, plus the real resize()/clearInput(), for the Robert idle-resize report below:
+// setupStick('#move-stick', movement) has no onShot, setupStick('#aim-stick', shooting, fire) does, matching
+// game.mjs's own wiring, so sticks[0] is move and sticks[1] is aim.
+function buildTwoSticks(){
+  const dom=new JSDOM('<canvas id=world></canvas><button id=dash>DASH</button>'+
+    '<div id="move-stick"><div class="stick-base"><div class="thumb"></div></div></div>'+
+    '<div id="aim-stick"><div class="stick-base"><div class="thumb"></div></div></div>');
+  const moveEl=dom.window.document.getElementById('move-stick'),aimEl=dom.window.document.getElementById('aim-stick');
+  for(const el of [moveEl,aimEl]){
+    el.getBoundingClientRect=()=>({left:50,top:50,right:150,bottom:150,width:100,height:100});
+    el.setPointerCapture=()=>{};el.hasPointerCapture=()=>false;el.releasePointerCapture=()=>{};
+  }
+  let wall=0,shots=0,lastAim=null;
+  const movement={x:0,y:0},shooting={x:0,y:0},sticks=[];
+  const context=vm.createContext({
+    $:sel=>sel==='#inventory'?{hidden:true}:sel==='.hud'?{getBoundingClientRect:()=>({bottom:40})}:sel==='#move-stick'?moveEl:aimEl,
+    RULES,beginAim,dragAim,releaseAim,stickOffset,finishGesture,inputPaused,document:dom.window.document,
+    viewport:{getBoundingClientRect:()=>({left:0,top:0,right:844,bottom:390,width:844})},
+    screenToWorld:(x,y)=>({x,z:y}),
+    round:{over:false,pauseAt:null,pausedMs:0},tutorialOpen:false,sticks,movement,shooting,aim:null,
+    pendingShot:null,pendingTool:null,pendingKit:false,keys:new Set(),mouseDown:false,
+    createFireInputGate,fireInputGate:createFireInputGate(),pausePick,resumePick,Date,
+    createAudioSettings:options=>({...options,contains:()=>false}),audio:{},cancelToolDrag(){},hideSwap(){},
+    fire:tap=>{shots++;lastAim={...context.aim};},
+    performance:{now:()=>wall},
+    setTimeout:fn=>fn(),
+    // resize() stand-ins: a plain renderer/camera/stage, so only clearInput's effect on the live sticks is exercised.
+    renderLabels:{hudAt:0},stage:{clientWidth:844,clientHeight:390},
+    renderer:{setSize(){}},postFX:null,RAID_CAMERA:{halfHeight:8.5},
+    camera:{updateProjectionMatrix(){}},viewWidth:844,viewHeight:390,
+  });
+  vm.runInContext(setupStickSrc+extractFn('clearInput')+extractFn('resize')+
+    "\nsetupStick('#move-stick',movement);setupStick('#aim-stick',shooting,fire);",context);
+  const fireEvent=(el,type,props)=>{const e=new dom.window.Event(type,{bubbles:true});Object.assign(e,{clientX:0,clientY:0},props);el.dispatchEvent(e);return e;};
+  return {context,dom,shots:()=>shots,lastAim:()=>lastAim,setWall:w=>wall=w,
+    move:(type,props)=>fireEvent(moveEl,type,props),aim:(type,props)=>fireEvent(aimEl,type,props),
+    resize:()=>vm.runInContext('resize()',context)};
+}
+
 test('a quick tap (pointerdown + pointerup inside the deadzone, under tapMs) fires exactly one auto-target shot, on release, not on pointerdown',()=>{
   const s=buildStick();s.setWall(0);
   s.fireEvent('pointerdown',{clientX:100,clientY:100});
@@ -283,6 +322,29 @@ test('a genuine lostpointercapture (pointer actually gone, setPointerCapture thr
   s.setWall(5050);
   s.fireEvent('pointerup',{clientX:100,clientY:100});
   assert.equal(s.shots(),1,'the next touch must still be able to fire normally');
+});
+
+// Robert's live v2.28.91 phone report: while walking (move stick held), after not firing for a while,
+// the first aim drag did not register a shot. Root cause: `resize()` in game.mjs always ended with
+// clearInput(), and both `window.resize` and the ResizeObserver on #game call resize() -- a Safari/Chrome
+// chrome show/hide (very common when a second finger goes down after the page was idle) fires a resize
+// mid-gesture, and the unconditional clearInput() nulled out both live sticks, dropping the aim drag that
+// was already in flight. resize() must keep updating the renderer/camera without cancelling a held finger.
+test('first aim drag after 5s idle while the move stick is held still fires when resize runs mid-gesture',()=>{
+  const s=buildTwoSticks();
+  s.move('pointerdown',{pointerId:11,clientX:100,clientY:100});
+  assert.equal(s.context.sticks[0].state.pointer,11,'move stick must be armed by the held finger');
+  s.setWall(5000); // 5s idle, walking, full magazine -- then the aim finger goes down
+  s.aim('pointerdown',{pointerId:22,clientX:100,clientY:100});
+  s.aim('pointermove',{pointerId:22,clientX:160,clientY:100}); // 60px, well past the low deadzone
+  s.resize(); // chrome show/hide mid-drag must not cancel either live gesture
+  assert.equal(s.context.sticks[0].state.pointer,11,'resize must not drop the move finger that is still held');
+  assert.equal(s.context.sticks[1].state.pointer,22,'resize must not drop the aim finger mid-drag');
+  s.setWall(5050);
+  s.aim('pointerup',{pointerId:22,clientX:160,clientY:100});
+  assert.equal(s.shots(),1,'the first aim drag after the idle gap must still fire exactly once');
+  assert.deepEqual(s.lastAim(),{x:1,z:0});
+  assert.equal(s.context.sticks[0].state.pointer,11,'move finger remains held once the aim gesture completes');
 });
 
 // Exercise the shipped settings callbacks AND the document capture gate, which previously
