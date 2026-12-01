@@ -582,12 +582,18 @@ assert.ok(by('base-bit-card-clears-rooms').check({cardCssSrc:''}).length,'wide b
 {
  const rule=by('depth-wall-jamb-visual-close');
  assert.equal(rule.check().length,0,'depth wall jamb visual closure holds on real source');
- assert.equal(rule.check({depthLevelSrc:'',bunkerSrc:''}).length,3,'all depth-wall-jamb-visual-close guards fire');
+ assert.equal(rule.check({depthLevelSrc:'',bunkerSrc:'',renderWallsSrc:''}).length,4,'all depth-wall-jamb-visual-close guards fire');
  const depth=fs.readFileSync(new URL('../nodspel/depth-level.js',import.meta.url),'utf8');
  const bunker=fs.readFileSync(new URL('../nodspel/bunker.js',import.meta.url),'utf8');
- assert.equal(rule.check({depthLevelSrc:depth.replace(/\(from\.wallDecor\?\?=\[\]\)\.push\([^;]*\);\n/g,''),bunkerSrc:bunker}).length,1,'dropping the wallDecor push in addLinkSegment fires');
- assert.equal(rule.check({depthLevelSrc:depth.replace("'walls','wallDecor'","'walls'"),bunkerSrc:bunker}).length,1,'dropping wallDecor from MERGE_KEYS fires');
- assert.equal(rule.check({depthLevelSrc:depth,bunkerSrc:bunker.replace('shellMesh(wallSolids([...level.walls,...(level.wallDecor??[])])','shellMesh(wallSolids(level.walls)')}).length,1,'rendering level.walls alone (dropping wallDecor) fires');
+ const renderWalls=fs.readFileSync(new URL('../nodspel/render-walls.js',import.meta.url),'utf8');
+ assert.equal(rule.check({depthLevelSrc:depth.replace(/\(from\.wallDecor\?\?=\[\]\)\.push\([^;]*\);\n/g,''),bunkerSrc:bunker,renderWallsSrc:renderWalls}).length,1,'dropping the wallDecor push in addLinkSegment fires');
+ assert.equal(rule.check({depthLevelSrc:depth.replace("'walls','wallDecor'","'walls'"),bunkerSrc:bunker,renderWallsSrc:renderWalls}).length,1,'dropping wallDecor from MERGE_KEYS fires');
+ const bunkerRegressed=bunker.replace('shellMesh(wallSolids(renderWalls(level))','shellMesh(wallSolids(level.walls)');
+ assert.notEqual(bunkerRegressed,bunker,'the replace actually matched the shipped bunker.js wall-shell call');
+ assert.equal(rule.check({depthLevelSrc:depth,bunkerSrc:bunkerRegressed,renderWallsSrc:renderWalls}).length,1,'rendering level.walls alone in the shell call (bypassing renderWalls) fires');
+ const renderWallsRegressed=renderWalls.replace('const base=[...level.walls,...(level.wallDecor??[]),...doorJambRenderFlanks(level)];','const base=[...level.walls,...doorJambRenderFlanks(level)];');
+ assert.notEqual(renderWallsRegressed,renderWalls,'the replace actually matched the shipped renderWalls base list');
+ assert.equal(rule.check({depthLevelSrc:depth,bunkerSrc:bunker,renderWallsSrc:renderWallsRegressed}).length,1,'dropping wallDecor from renderWalls fires');
 }
 
 {
