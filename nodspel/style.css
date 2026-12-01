@@ -474,3 +474,13 @@ body.raid-paused :is(.hud,.bag-panel,.controls,.level-corner,#dash,#bit-distract
 .ftue-hint-desktop.show{opacity:1}
 @media(pointer:fine){.ftue-hint-desktop{display:block}}
 @media(prefers-reduced-motion:reduce){.ftue-hint,.ftue-hint-desktop{transition:none}#ftue-hint-move .ftue-hint-icon,#ftue-hint-aim .ftue-hint-icon{animation:none}}
+.archipelago-depth-map svg{display:block;width:100%;height:150px;background:var(--ad-night)}
+.archipelago-depth-map small{font-size:9px;color:var(--ad-bone)}
+.archipelago-depth-map .map-island{fill:var(--ad-ink);stroke:var(--ad-bit);stroke-width:.6}
+.archipelago-depth-map .map-bridge{fill:var(--ad-bone);opacity:.45}
+.archipelago-depth-map .map-cleared{stroke:var(--ad-loot);stroke-width:1.2}
+.archipelago-depth-map .map-extract{fill:var(--ad-cyan);stroke:var(--ad-bone);stroke-width:.7}
+.archipelago-depth-map .map-player{fill:var(--ad-bone);stroke:var(--ad-night);stroke-width:.7}
+.archipelago-depth-map .map-locked{fill:var(--ad-danger)}
+.archipelago-depth-map .map-current{stroke:var(--ad-cyan);stroke-width:1.8}
+.archipelago-depth-map text{fill:var(--ad-bone);font:8px sans-serif}

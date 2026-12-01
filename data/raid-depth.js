@@ -35,6 +35,8 @@ RAID_DEPTH_ROOT.DATA.raidDepth = Object.freeze({
     // PRB-9 (28 Nov 2026): new introId so a player who already saw the old opt-in intro line sees
     // this one once too -- it's the BIT intro for the now-default mode (bug-lint
     // bit-introduces-systems-first), not an edit of a line already marked seen.
+    archipelagoIntroId:'depth_archipelago_pier_intro',
+    archipelagoIntro:"Exit's on the pier. The next bridge is if you want to go deeper.",
     introId:'depth_default_exit_lit',
     intro:"Exit's always lit. Whether you live to reach it is your problem.",
     hackId:'depth_loud_terminal_intro',

@@ -1,7 +1,7 @@
 // Pass 3A: rare, curated coastal traces on the non-walkable shore band.
 // This is a visual-only planner; no Three.js, level geometry or colliders.
-import {coastlineProfile} from './coastline.mjs?v=2.28.90-bridge1';
-import {propReservations} from './props-placement.mjs?v=2.28.90';
+import {coastlineProfile} from './coastline.mjs?v=2.28.91-bridge1';
+import {propReservations} from './props-placement.mjs?v=2.28.91';
 import {planProfiledDressing,seededRandom} from './polyfork-profiles.mjs?v=profile-v1';
 
 export const COASTAL_SCENES=Object.freeze([
@@ -41,6 +41,7 @@ function availableSites(level){
   if(islands.length<2)return []; // First island / onboarding stays uncluttered.
   const res=propReservations(level),random=seededRandom(level.seed+':coastal-life-sites-v1'),sites=[];
   for(const [islandIndex,f] of islands.entries()){
+    if(level.depth&&f.depthArea!==2)continue;
     if(Math.min(f.w,f.d)<10)continue;
     const profile=coastlineProfile(f,level.seed,{samples:72}),points=profile?.points??[];
     for(let i=0;i<points.length;i+=2){

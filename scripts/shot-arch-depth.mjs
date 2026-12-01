@@ -1,4 +1,4 @@
-// PRB-12 PR1 (1 Dec 2026): Depth Raid is now playable in the Archipelago via the debug URL
+// PRB-12 PR2 (1 Dec 2026): Depth Raid is now playable in the Archipelago via the debug URL
 // ?area=archipelago&depth=1. Screenshots: (1) area 1 at raid start (islands, water, lit extract),
 // (2) the locked inter-area bridge/door, (3) the pause menu showing the current extract marker.
 // Usage: node scripts/shot-arch-depth.mjs [outdir] [WxH]   (model: scripts/shot-deep-default.mjs)
@@ -9,7 +9,7 @@ import { resolve, extname, sep, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const outDir = resolve(process.argv[2] || "/workspace/prp-arch-depth-shots");
+const outDir = resolve(process.argv[2] || "/workspace/prp-arch-depth-pr2-shots");
 const require = createRequire("/workspace/pptr/package.json");
 let puppeteer;
 try { puppeteer = require("puppeteer"); }
@@ -76,20 +76,19 @@ async function bootArchDepthRaid(w, h) {
     const r = window.__NR.round(); r.health = 100000;
     for (const e of r.level.enemies ?? []) { e.sleeping = true; e.aggro = false; }
   });
-  await settle(300);
+  await page.waitForFunction(() => window.__polyforkPreview?.stats?.ready, {timeout:30000});
   return page;
 }
 
 // (1) Area 1 at raid start: islands, water, the lit extraction beam.
-async function shotArea1(w, h) {
-  const page = await bootArchDepthRaid(w, h);
+async function shotArea1(w, h, page) {
+  await page.evaluate(() => {const e=window.__NR.round().level.depthExits[0];window.__NR.teleport(e.x-e.dir.x*8,e.z-e.dir.z*8);});
+  await settle(400);
   await shot(page, "01-area1-islands-lit-extract", w, h);
-  await page.close();
 }
 
 // (2) The locked inter-area bridge/door between area 1 and area 2.
-async function shotLockedBridge(w, h) {
-  const page = await bootArchDepthRaid(w, h);
+async function shotLockedBridge(w, h, page) {
   await page.evaluate(async () => {
     const depthRaid = await import("./depth-raid.js");
     const r = window.__NR.round();
@@ -98,24 +97,38 @@ async function shotLockedBridge(w, h) {
   });
   await settle(400);
   await shot(page, "02-locked-inter-area-bridge-door", w, h);
-  await page.close();
 }
 
 // (3) Pause menu: #pause-map shows the current area's extraction as a lit marker.
-async function shotPauseMap(w, h) {
-  const page = await bootArchDepthRaid(w, h);
+async function shotPauseMap(w, h, page) {
   await page.evaluate(() => window.__NR.openSettings());
   await settle(200);
+  await page.waitForSelector("#pause-map .map-extract");
   await shot(page, "03-pause-map-extraction-lit", w, h);
   await page.evaluate(() => window.__NR.closeSettings());
-  await page.close();
+}
+
+// Inner island: the existing military architecture dominates the shoreline.
+async function shotArea3(w,h,page){
+  await page.evaluate(()=>{
+    const r=window.__NR.round();
+    for(const d of r.level.doors.filter(d=>d.depth))d.locked=false;
+    const room=r.level.rooms.find(f=>f.depthArea===3);
+    const landmark=window.__polyforkPreview.stats.militaryLandmarks.find(p=>r.level.floors.filter(f=>!f.dir)[p.islandIndex]?.depthArea===3);
+    window.__NR.teleport(landmark?Math.max(room.x-room.w/2+3,Math.min(room.x+room.w/2-3,landmark.center.x)):room.x,
+      landmark?Math.max(room.z-room.d/2+3,Math.min(room.z+room.d/2-3,landmark.center.z)):room.z);
+  });
+  await settle(400);await shot(page,'04-area3-military-remnants',w,h);
 }
 
 try {
   for (const [w, h] of SIZES) {
-    await shotArea1(w, h);
-    await shotLockedBridge(w, h);
-    await shotPauseMap(w, h);
+    const page=await bootArchDepthRaid(w,h);
+    await shotArea1(w,h,page);
+    await shotPauseMap(w,h,page);
+    await shotLockedBridge(w,h,page);
+    await shotArea3(w,h,page);
+    await page.close();
   }
 } finally { await browser.close(); server.close(); }
 if (errors.length) throw new Error(JSON.stringify(errors));

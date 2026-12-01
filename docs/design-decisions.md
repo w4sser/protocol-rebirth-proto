@@ -1998,3 +1998,4 @@ The concise [Core, Meta & Commerce Contract](core-meta-commerce.md) is authorita
 | 2026-11-07 | M19C: First ten successful ordinary extractions with actual-resource Project progress | Detailed design proposal; no scripted loot/reward grants by success count |
 | 2026-11-07 | M19B: Ghost of the Past / No Fear of Tomorrow player nameplates | Owner-supplied names recorded; art and earning rules proposed |
 | 2026-11-06 | D3.3/D3.4: Exact entrance and pickup UI, introductory pacing, BIT follow-up dialogue, tutoring/assistance, and comprehension checks | Open |
+| 2026-12-01 | PRB-12 PR 2: Archipelago Depth option B | APPROVED by Robert: seeded 28–36 m long-side islands, outer sparse granite/pine, mid coastal life and first military traces, denser inner Bungenas remnants, walkable pier extracts and spatial pause map. Existing assets only; Node Raid sizes and bunker geometry unchanged. |

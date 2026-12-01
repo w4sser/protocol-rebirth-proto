@@ -1,9 +1,9 @@
 // Props preview (?props=1): deterministic, visual-only placement for the
 // archipelago asset kits from PRs #184 (ground cover), #185 (shore), #186 (rocks).
 // Pure data: no THREE, no collisions. Gameplay floors/walls/colliders untouched.
-import {coastlineProfile} from './coastline.mjs?v=2.28.90-bridge1';
-import {bridgeClearances} from './bridge-flow.mjs?v=2.28.90-bridge1';
-import {archipelagoPassages} from './archipelago-passages.js?v=2.28.90';
+import {coastlineProfile} from './coastline.mjs?v=2.28.91-bridge1';
+import {bridgeClearances} from './bridge-flow.mjs?v=2.28.91-bridge1';
+import {archipelagoPassages} from './archipelago-passages.js?v=2.28.91';
 
 export const GROUND_KIT=Object.freeze([
   ['grass_tuft_a',5],['grass_tuft_b',5],['grass_tuft_c',4],['moss_clump_a',4],['lichen_patch_a',3],
@@ -24,8 +24,9 @@ const inRect=(x,z,q,pad=0)=>Math.abs(x-q.x)<=q.w/2+pad&&Math.abs(z-q.z)<=q.d/2+p
 // Everything a prop must keep clear of: bridges + landings, doorway passages,
 // objectives/loot/start/exit/enemy spawns.
 export function propReservations(level){
-  const rects=[...bridgeClearances(level),...archipelagoPassages(level)];
-  const pts=[...(level.nodes??[]).map(p=>[p,2.0]),...(level.lootBoxes??[]).map(p=>[p,1.6]),
+  const rects=[...bridgeClearances(level),...archipelagoPassages(level),
+    ...(level.depth&&level.archipelago?level.floors.filter(f=>f.dir):[])];
+  const pts=[...[...(level.depthExits??[]),...(level.depthStarts??[]),...(level.depthTerminals??[])].map(p=>[p,2.8]),...(level.nodes??[]).map(p=>[p,2.0]),...(level.lootBoxes??[]).map(p=>[p,1.6]),
     ...[level.start,level.exit].filter(Boolean).map(p=>[p,2.0]),...(level.enemies??[]).map(p=>[p,.9])];
   return {rects,pts,blocked(x,z,pad=0){
     return rects.some(q=>inRect(x,z,q,pad))||pts.some(([p,r])=>Math.hypot(x-p.x,z-p.z)<r+pad);

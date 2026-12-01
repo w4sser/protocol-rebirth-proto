@@ -190,3 +190,46 @@ test('nodspel/game.mjs passes AREA_SEL into initDepthRound so the debug URL cann
   const src=readFileSync(new URL('../game.mjs',import.meta.url),'utf8');
   assert.match(src,/initDepthRound\(round,DEPTH_MODE,Date\.now\(\),\{area:AREA_SEL\}\)/);
 });
+
+import {generateLevel} from '../levels.js';
+import {planArchipelagoDepthDressing} from '../archipelago-depth-dressing.mjs';
+import {propReservations} from '../props-placement.mjs';
+import {archipelagoDepthMapSVG} from '../archipelago-depth-map.mjs';
+
+test('Depth-only island dimensions, deterministic bounded dressing and clear gameplay space',()=>{
+  for(const seed of SEEDS.slice(0,4)){
+    const l=generateDepthLevel(seed,{area:'archipelago'});
+    assert.deepEqual([1,2,3].map(n=>l.rooms.filter(r=>r.depthArea===n).length),[2,2,1]);
+    for(const f of l.rooms){assert.ok(Math.max(f.w,f.d)>=28&&Math.max(f.w,f.d)<=36);assert.ok(Math.min(f.w,f.d)>=22);}
+    for(const n of [1,2,3]){
+      const node=generateLevel(n,seed,'archipelago',false,false);
+      assert.ok(node.rooms.every(f=>Math.max(f.w,f.d)<28),'Node Raid keeps smaller islands');
+    }
+    const high=planArchipelagoDepthDressing(l),low=planArchipelagoDepthDressing(l,{quality:'low'});
+    assert.deepEqual(high,planArchipelagoDepthDressing(generateDepthLevel(seed,{area:'archipelago'})));
+    assert.ok(low.items.length<=high.items.length);
+    for(const item of low.items)assert.ok(high.items.some(p=>JSON.stringify(p)===JSON.stringify(item)),'LOW is a HIGH subset');
+    assert.ok(high.items.some(p=>p.profile==='coastal-life'),'mid-area coastal scene');
+    const reservations=propReservations(l);
+    for(const p of high.items)assert.equal(reservations.blocked(p.x,p.z,1.3),false);
+    for(const [index,f] of l.floors.filter(f=>!f.dir).entries()){
+      const props=high.items.filter(p=>p.region===index);
+      assert.ok(props.length<=36);
+      for(const p of props)assert.ok(Math.abs(p.x-f.x)>=f.w*.31||Math.abs(p.z-f.z)>=f.d*.31,'central 38% stays clear');
+    }
+    assert.ok(high.architecture.some(p=>l.floors.filter(f=>!f.dir)[p.islandIndex].depthArea===3),'inner military landmark');
+    assert.ok(high.architecture.every(p=>l.floors.filter(f=>!f.dir)[p.islandIndex].depthArea>1),'outer stays natural');
+    for(const exit of l.depthExits){
+      assert.equal(exit.isExtractPier,true);
+      assert.equal(exit.r,1.45);
+      const pier=l.floors.find(f=>f.isExtractPier&&Math.abs(f.x-exit.x)<=f.w/2&&Math.abs(f.z-exit.z)<=f.d/2);
+      assert.ok(pier?.dir,'extract is on timber floor');
+      assert.ok(Math.abs(exit.x-pier.x)<=pier.w/2-exit.r&&Math.abs(exit.z-pier.z)<=pier.d/2-exit.r,'extract circle stays inside pier');
+      assert.ok(Math.hypot(exit.cacheSpot.x-exit.x,exit.cacheSpot.z-exit.z)>1,'cache sits beside extract');
+      for(const box of l.lootBoxes??[])assert.ok(Math.hypot(box.x-exit.x,box.z-exit.z)>exit.r+0.4,'loot stays off the extract pad');
+    }
+    const svg=archipelagoDepthMapSVG(l,{zone:1,clearedZones:[],extractOpen:true},l.start);
+    assert.match(svg,/<svg/);assert.match(svg,/data-extract-area="1"/);assert.match(svg,/map-player/);assert.match(svg,/map-current/);assert.match(svg,/map-locked/);
+    assert.ok((svg.match(/<rect/g)??[]).length>3,'spatial island and bridge footprints');
+  }
+});
