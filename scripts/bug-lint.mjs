@@ -790,6 +790,15 @@ export const RULES=[
      if(!raid.includes("return area==='bunker'&&!big;"))out.push("nodspel/depth-raid.js: depthModeEnabled must default a Bunker launch to Depth Raid when no explicit depth param is set");
      if(!raid.includes("if(depthParam==='0')return false;"))out.push("nodspel/depth-raid.js: depthModeEnabled must still honor an explicit ?depth=0 override back to Node Raid");
      return out;}},
+  {id:'archipelago-depth-not-default',pr:'PRB-12 PR1 (1 Dec 2026)',why:'Depth Raid on the Archipelago is an opt-in playtest reached only via ?area=archipelago&depth=1 -- depthModeEnabled must keep returning false for a bare Archipelago launch (only Bunker defaults to Depth), and the archipelago stitching must use bridge-width timber links, never the bunker LINK_WIDTH hall or the bunker corridor-narrowing pass, so a regression here cannot quietly widen the default or narrow the bridges back into a hallway.',
+   check(ctx={}){const raid=ctx.depthRaidSrc??read('nodspel/depth-raid.js'),lvl=ctx.depthLevelSrc??read('nodspel/depth-level.js');const out=[];
+     if(!/return area==='bunker'&&!big;/.test(raid))out.push("nodspel/depth-raid.js: depthModeEnabled must still default only 'bunker' to Depth Raid -- archipelago stays opt-in via ?depth=1");
+     if(!/function linkArchipelagoParts\(/.test(lvl))out.push('nodspel/depth-level.js: linkArchipelagoParts must exist as the archipelago-specific inter-area link builder');
+     if(!/const link=isArchipelago\?linkArchipelagoParts:linkParts;/.test(lvl))out.push('nodspel/depth-level.js: generateDepthLevel must route archipelago stitching through linkArchipelagoParts, bunker through linkParts, never the same function for both');
+     if(!/export const ARCH_LINK_WIDTH=Math\.max\(BRIDGE_MIN_WIDTH,4\.2\);/.test(lvl))out.push('nodspel/depth-level.js: ARCH_LINK_WIDTH must stay >= BRIDGE_MIN_WIDTH, not the bunker LINK_WIDTH');
+     {const genStart=lvl.indexOf('function generateDepthLevel('),ifStart=lvl.indexOf('if(isArchipelago){',genStart),elseStart=lvl.indexOf('}else{',ifStart),widen=lvl.indexOf('widenDepthPassages(level);',elseStart);
+      if(genStart<0||ifStart<0||elseStart<0||widen<0||widen<elseStart)out.push('nodspel/depth-level.js: widenDepthPassages (the 2.4m bunker clear-width pass) must run only in the bunker (non-archipelago) branch -- it would narrow archipelago timber bridges');}
+     return out;}},
 ];
 
 

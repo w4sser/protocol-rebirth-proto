@@ -3,8 +3,9 @@
 // into one world, not a hand-authored facility. Player walks through; no loadLevel() swap.
 // v2.28.64: corridors are at least 2.4 m clear with chamfered joints so the capsule does not
 // snag, and every combat room gets 2-4 cover pieces between the entry and the enemies.
-import {generateLevel,placePowerPads,placeSupplyShelves,RULES} from './levels.js?v=2.28.88';
-import '../data/raid-depth.js?v=2.28.88';
+import {generateLevel,placePowerPads,placeSupplyShelves,RULES} from './levels.js?v=2.28.89';
+import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.28.89';
+import '../data/raid-depth.js?v=2.28.89';
 const DEPTH=globalThis.DATA.raidDepth;
 
 const WALL_T=RULES.wallThickness;
@@ -16,6 +17,10 @@ export const DEPTH_CHAMFER=0.7;
 export const LINK_WIDTH=DEPTH_CLEAR_WIDTH+2*WALL_T;
 const DOOR_T=RULES.encounters.door.thickness;
 const DOOR_H=RULES.encounters.door.height;
+// Archipelago PRB-12 PR1: the inter-area link between archipelago depth areas is a timber
+// bridge, not a bunker hall -- same minimum width as the intra-level archipelago bridges
+// generateLevel already authors (bridge-flow.mjs BRIDGE_MIN_WIDTH, typically 4.2 m).
+export const ARCH_LINK_WIDTH=Math.max(BRIDGE_MIN_WIDTH,4.2);
 
 const POSE_KEYS=new Set(['end','start','exit','partition']);
 function isPose(o,key){
@@ -238,6 +243,114 @@ function linkParts(from,to,fromArea,toArea,gap=LINK_GAP){
   return {from:fromArea,to:toArea,doorId,x:doorX,z:doorZ,w:doorW,d:8,axis:'z',sign:-1,door};
 }
 
+// --- PRB-12 PR1: Archipelago depth links -----------------------------------------------
+// The archipelago's inter-area connector is a timber bridge over water, not a bunker hall:
+// a wide, flared land-side mouth (bridgeMouthWidth/BRIDGE_LAND_RAIL_RECESS, the same helpers
+// generateLevel already uses for the intra-level archipelago bridges) and a plain bridge-width
+// floor/rail pair for the crossing, dressed by buildArchipelago's existing boulder/pier pass --
+// never the bunker LINK_WIDTH mouth, addLinkSegment's chamfered walls or addBendPad.
+function punchArchipelagoOpening(level,room,dir,walkwayWidth){
+  const isX=dir.x!==0,length=isX?room.d:room.w;
+  const mouth=bridgeMouthWidth(walkwayWidth,length,WALL_T);
+  const edge={x:room.x+dir.x*(room.w/2-WALL_T/2),z:room.z+dir.z*(room.d/2-WALL_T/2)};
+  const onEdge=w=>{
+    if(isX)return Math.abs(w.x-edge.x)<.2&&Math.abs(w.w-WALL_T)<.25&&Math.abs(w.z-room.z)<room.d/2+.2;
+    return Math.abs(w.z-edge.z)<.2&&Math.abs(w.d-WALL_T)<.25&&Math.abs(w.x-room.x)<room.w/2+.2;
+  };
+  level.walls=level.walls.filter(w=>!onEdge(w));
+  for(const sign of [-1,1])level.walls.push({
+    x:edge.x+(isX?0:sign*(length+mouth)/4),
+    z:edge.z+(isX?sign*(length+mouth)/4:0),
+    w:isX?WALL_T:(length-mouth)/2,
+    d:isX?(length-mouth)/2:WALL_T,
+    h:.85,
+  });
+  (room.doors??=[]).push({x:dir.x,z:dir.z});
+  return mouth;
+}
+// Crates authored for the room's own (narrower) interior can land inside a mouth this wide
+// open once it is punched after the fact -- same fix generateBigLevel already applies to its
+// own archipelago room/bridge mouths (levels.js big-level.js).
+function clearArchipelagoLanding(level,room,dir,mouth){
+  const isX=dir.x!==0,along=isX?'x':'z',sign=dir[along];
+  const edge=room[along]+sign*(isX?room.w:room.d)/2,reach=3.6,intoBridge=.5;
+  const rect={
+    x:isX?edge-sign*(reach-intoBridge)/2:room.x,
+    z:isX?room.z:edge-sign*(reach-intoBridge)/2,
+    w:isX?reach+intoBridge:mouth+2.8,
+    d:isX?mouth+2.8:reach+intoBridge,
+  };
+  const overlaps=b=>Math.abs(b.x-rect.x)<(b.w+rect.w)/2&&Math.abs(b.z-rect.z)<(b.d+rect.d)/2;
+  level.boxes=(level.boxes??[]).filter(b=>!overlaps(b));
+}
+// A straight bridge-width floor/rail segment between two points, in the same style as
+// generateLevel's own islandPier corridor (levels.js): a plank floor tagged with `dir` so
+// buildArchipelago renders a timber pier, and rail walls recessed BRIDGE_LAND_RAIL_RECESS off
+// each end so buildArchipelago's boulder pass never seals the walkway.
+function addArchipelagoBridgeSegment(from,x1,z1,x2,z2,fromArea,toArea,doorId,width){
+  const alongX=Math.abs(x2-x1)>=Math.abs(z2-z1);
+  const x=(x1+x2)/2,z=(z1+z2)/2,length=alongX?Math.abs(x2-x1):Math.abs(z2-z1);
+  const dir=alongX?{x:Math.sign(x2-x1)||1,z:0}:{x:0,z:Math.sign(z2-z1)||1};
+  const w=alongX?length:width,d=alongX?width:length;
+  const floor={x,z,w:w+(dir.x?.08:0),d:d+(dir.z?.08:0),width,dir,
+    depthLink:true,depthAreaFrom:fromArea,depthAreaTo:toArea,doorId};
+  from.floors.push(floor);
+  (from.corridors??=[]).push({x,z,w,d,width,dir,depthLink:true,depthAreaFrom:fromArea,depthAreaTo:toArea,doorId});
+  const cross=alongX?d:w,shortened=Math.max(.3,length-2*BRIDGE_LAND_RAIL_RECESS);
+  for(const sign of [-1,1])from.walls.push({
+    x:x+(dir.z?sign*(cross/2+WALL_T/2):0),
+    z:z+(dir.x?sign*(cross/2+WALL_T/2):0),
+    w:dir.x?shortened:WALL_T,
+    d:dir.z?shortened:WALL_T,h:.85});
+  return floor;
+}
+// Same shape as linkParts (offset `to` south of `from`, align on the exit/start room, prefer a
+// straight connector and fall back to an L-shaped one around `to`'s own footprint) but built
+// entirely from bridge-width segments and archipelago mouths instead of bunker corridors.
+function linkArchipelagoParts(from,to,fromArea,toArea,gap=LINK_GAP){
+  const roomA=roomOf(from,from.exit)??from.rooms.at(-1);
+  const roomB=roomOf(to,to.start)??to.rooms[0];
+  const ba=boundsOf(from),bb0=boundsOf(to);
+  offsetLevel(to,0,(ba.minZ-gap)-bb0.maxZ);
+  offsetLevel(to,roomA.x-roomB.x,0);
+  const width=ARCH_LINK_WIDTH;
+  const aSouth=roomA.z-roomA.d/2,bNorth=roomB.z+roomB.d/2;
+  const rooms=allRooms(from,to);
+  const straightRect={x:roomA.x,z:(aSouth+bNorth)/2,w:width,d:Math.abs(aSouth-bNorth)};
+  const straight=!rectBlocked(straightRect,rooms,[roomA,roomB])&&!roomHasDir(roomA,{x:0,z:-1})&&!roomHasDir(roomB,{x:0,z:1});
+  const doorId=`depth-door-${fromArea}`;
+  let doorX=roomA.x,doorZ=aSouth-1.2,doorW=width;
+  if(straight){
+    const mouthA=punchArchipelagoOpening(from,roomA,{x:0,z:-1},width);
+    const mouthB=punchArchipelagoOpening(to,roomB,{x:0,z:1},width);
+    clearArchipelagoLanding(from,roomA,{x:0,z:-1},mouthA);
+    clearArchipelagoLanding(to,roomB,{x:0,z:1},mouthB);
+    addArchipelagoBridgeSegment(from,roomA.x,aSouth,roomA.x,bNorth,fromArea,toArea,doorId,width);
+    doorW=Math.max(mouthA,width);
+  }else{
+    // Walk around `to`'s bounding box, same aisle-finding the bunker bend uses, but joined
+    // with bridge-width segments/mouths so the detour still reads as a pier, not a hallway.
+    const bb=boundsOf(to),clearZ=ba.minZ-gap/2;
+    const eastFree=!roomHasDir(roomB,{x:1,z:0}),westFree=!roomHasDir(roomB,{x:-1,z:0});
+    const side=(eastFree&&!westFree)?1:(westFree&&!eastFree)?-1:(Math.abs((bb.maxX+2)-roomA.x)<=Math.abs((bb.minX-2)-roomA.x)?1:-1);
+    const aisleX=side>0?bb.maxX+2:bb.minX-2;
+    const arriveX=roomB.x+side*(roomB.w/2),arriveZ=roomB.z;
+    const mouthA=punchArchipelagoOpening(from,roomA,{x:0,z:-1},width);
+    const mouthB=punchArchipelagoOpening(to,roomB,{x:side,z:0},width);
+    clearArchipelagoLanding(from,roomA,{x:0,z:-1},mouthA);
+    clearArchipelagoLanding(to,roomB,{x:side,z:0},mouthB);
+    addArchipelagoBridgeSegment(from,roomA.x,aSouth,roomA.x,clearZ,fromArea,toArea,doorId,width);
+    if(Math.abs(aisleX-roomA.x)>0.05)addArchipelagoBridgeSegment(from,roomA.x,clearZ,aisleX,clearZ,fromArea,toArea,doorId,width);
+    addArchipelagoBridgeSegment(from,aisleX,clearZ,aisleX,arriveZ,fromArea,toArea,doorId,width);
+    if(Math.abs(arriveX-aisleX)>0.05)addArchipelagoBridgeSegment(from,aisleX,arriveZ,arriveX,arriveZ,fromArea,toArea,doorId,width);
+    doorX=roomA.x;doorZ=Math.min(aSouth-1.2,clearZ+1);
+    doorW=Math.max(mouthA,width);
+  }
+  const door={id:doorId,x:doorX,z:doorZ,w:doorW,d:DOOR_T,h:DOOR_H,locked:true,depth:true,depthAreaFrom:fromArea,depthAreaTo:toArea};
+  (from.doors??=[]).push(door);
+  return {from:fromArea,to:toArea,doorId,x:doorX,z:doorZ,w:doorW,d:8,axis:'z',sign:-1,door};
+}
+
 
 // v2.28.64: L2/L3 bunker passages are authored at 1.8–2.2 m (≈1.0–1.4 m clear once
 // side walls sit on the floor). Depth Raid widens every corridor, doorway and
@@ -415,6 +528,7 @@ export function applyDepthAreaScale(part,area,scale){
 
 export function generateDepthLevel(seed,opts={}){
   const area=opts.area??'bunker',hard=!!opts.hard,completedRaids=opts.completedRaids??0,ftue=!!opts.ftue;
+  const isArchipelago=area==='archipelago';
   const parts=[1,2,3].map(n=>generateLevel(n,seed,area,hard,false));
   placePowerPads(parts[0],completedRaids,ftue);
   placeSupplyShelves(parts[1],completedRaids,ftue);
@@ -424,9 +538,12 @@ export function generateDepthLevel(seed,opts={}){
   const starts=parts.map(p=>({x:p.start.x,z:p.start.z,depthArea:p.number}));
   for(let i=0;i<parts.length;i++)retagPart(parts[i],i+1);
   // retag does not move exits/starts; they stay on the part objects and will be offset with the part.
+  // Archipelago links are timber bridges (linkArchipelagoParts); every other area keeps the
+  // existing bunker corridor/chamfer path (linkParts) bit-identical.
+  const link=isArchipelago?linkArchipelagoParts:linkParts;
   const links=[];
-  links.push(linkParts(parts[0],parts[1],1,2));
-  links.push(linkParts(parts[1],parts[2],2,3));
+  links.push(link(parts[0],parts[1],1,2));
+  links.push(link(parts[1],parts[2],2,3));
   // After the second link, parts[1] (and its already-placed door into parts[0]?) wait:
   // linkParts(parts[0], parts[1]) offsets parts[1] and adds door/corridor onto parts[0].
   // linkParts(parts[1], parts[2]) offsets parts[2] and adds door/corridor onto parts[1].
@@ -448,7 +565,16 @@ export function generateDepthLevel(seed,opts={}){
   level.depthExits=depthExits;
   level.depthStarts=depthStarts;
   level.depthLinks=links.map(({from,to,doorId,x,z,w,d,axis,sign})=>({from,to,doorId,x,z,w,d,axis,sign}));
-  widenDepthPassages(level);
+  if(isArchipelago){
+    // mergeInto's fresh `level` object never inherits the parts' own archipelago/area flags --
+    // buildWorld (world.js) reads level.archipelago to pick buildArchipelago over the bunker
+    // renderer, so the stitched result must carry them too.
+    level.archipelago=true;level.area='archipelago';
+  }else{
+    // Bunker-only: retargets every corridor/doorway to the 2.4 m Depth clear width. Running
+    // this on an archipelago level would narrow its already-wide timber bridges.
+    widenDepthPassages(level);
+  }
   placeDepthCover(level);
   // One hatch per area so EXTRACT in area 3 is visible in area 3, not back at the area-1 pad
   // that buildWorld used to treat as the only exit (Robert, 21 Nov 2026: "jag hittade inte ut").

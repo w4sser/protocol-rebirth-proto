@@ -1,11 +1,11 @@
 // Walking choices, always-live current beam and loud hold-to-hack terminals.
-import '../data/raid-depth.js?v=2.28.88';
-import {generateDepthLevel,areaAt,depthDoor,applyAreaCombat,wakeArea,scaleDepthRules,placeDepthCover,combatRoomsWithCover,depthConnectorPaths,LINK_WIDTH,DEPTH_CLEAR_WIDTH,DEPTH_COVER_LANE_HALF,DEPTH_EXTRACT_COVER_CLEAR} from './depth-level.js?v=2.28.88';
-import {timeoutRound,extractDepthZone} from './round.js?v=2.28.88';
-import {rarityOf} from './rarity.js?v=2.28.88';
+import '../data/raid-depth.js?v=2.28.89';
+import {generateDepthLevel,areaAt,depthDoor,applyAreaCombat,wakeArea,scaleDepthRules,placeDepthCover,combatRoomsWithCover,depthConnectorPaths,LINK_WIDTH,DEPTH_CLEAR_WIDTH,DEPTH_COVER_LANE_HALF,DEPTH_EXTRACT_COVER_CLEAR,ARCH_LINK_WIDTH} from './depth-level.js?v=2.28.89';
+import {timeoutRound,extractDepthZone} from './round.js?v=2.28.89';
+import {rarityOf} from './rarity.js?v=2.28.89';
 
 export const DEPTH=globalThis.DATA.raidDepth;
-export {generateDepthLevel,areaAt,depthDoor,applyAreaCombat,wakeArea,scaleDepthRules,placeDepthCover,combatRoomsWithCover,depthConnectorPaths,LINK_WIDTH,DEPTH_CLEAR_WIDTH,DEPTH_COVER_LANE_HALF,DEPTH_EXTRACT_COVER_CLEAR};
+export {generateDepthLevel,areaAt,depthDoor,applyAreaCombat,wakeArea,scaleDepthRules,placeDepthCover,combatRoomsWithCover,depthConnectorPaths,LINK_WIDTH,DEPTH_CLEAR_WIDTH,DEPTH_COVER_LANE_HALF,DEPTH_EXTRACT_COVER_CLEAR,ARCH_LINK_WIDTH};
 
 // PRB-9 (28 Nov 2026): Depth Raid is the default Bunker raid. Default ON for a normal (non-FTUE,
 // non-intro, non-big-level) Bunker raid; every other area/mode keeps the old Node Raid default.
@@ -30,7 +30,11 @@ export function createDepthState(now){
 // Replaces the L1-only map with the stitched 3-area bunker so GO DEEPER never calls loadLevel().
 export function initDepthRound(round,enabled,now,opts={}){
   if(!enabled){round.depth=null;return null;}
-  const level=generateDepthLevel(round.seed,{area:opts.area,hard:opts.hard??round.hard,completedRaids:round.completedRaids,ftue:!!round.ftue});
+  // Prefer the explicit area (nodspel/game.mjs passes AREA_SEL). Fall back to the L1 map
+  // createRound already built via setArea(), so ?area=archipelago&depth=1 cannot silently
+  // restitch a bunker Depth Raid when the caller forgets opts.area (PRB-12 PR1 follow-up).
+  const area=opts.area??round.level?.area??(round.level?.archipelago?'archipelago':'bunker');
+  const level=generateDepthLevel(round.seed,{area,hard:opts.hard??round.hard,completedRaids:round.completedRaids,ftue:!!round.ftue});
   round.level=level;
   round.depth=createDepthState(now);
   round.pauseAt=null;

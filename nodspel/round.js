@@ -1,16 +1,16 @@
 // @hot stepShelves
-import {applyFtueLevel} from './ftue.js?v=2.28.88-ftue-opening-v1';
-import {rusherBackBonus,patrolGruntBackBonus} from './enemies.js?v=2.28.88';
-import {extractAvailable} from './big-level.js?v=2.28.88';
-import {rarityOf} from './rarity.js?v=2.28.88';
-import {audioEvent} from './audio.js?v=2.28.88';
-import {PERKS,perkState,hasPerk,logCombat,roomKey,ownRooms,updateClears,autoPickPerks,resetPerks} from './perks.js?v=2.28.88';
-import {generateLevel,RULES,isHard,placePowerPads,placeSupplyShelves,hazardState} from './levels.js?v=2.28.88';
-// import {DEFAULT_ORDER,readOrder} from './raid.js?v=2.28.88';
-import {emptyBag,bagItems} from './raid.js?v=2.28.88';
-import {traceTargets,movePlayer} from './physics.mjs?v=2.28.88';
-import {shieldBlocks,weakSide} from './encounters.js?v=2.28.88';
-import {createStakesState,heal} from './stakes.js?v=2.28.88-ftue-opening-v1';
+import {applyFtueLevel} from './ftue.js?v=2.28.89-ftue-opening-v1';
+import {rusherBackBonus,patrolGruntBackBonus} from './enemies.js?v=2.28.89';
+import {extractAvailable} from './big-level.js?v=2.28.89';
+import {rarityOf} from './rarity.js?v=2.28.89';
+import {audioEvent} from './audio.js?v=2.28.89';
+import {PERKS,perkState,hasPerk,logCombat,roomKey,ownRooms,updateClears,autoPickPerks,resetPerks} from './perks.js?v=2.28.89';
+import {generateLevel,RULES,isHard,placePowerPads,placeSupplyShelves,hazardState} from './levels.js?v=2.28.89';
+// import {DEFAULT_ORDER,readOrder} from './raid.js?v=2.28.89';
+import {emptyBag,bagItems} from './raid.js?v=2.28.89';
+import {traceTargets,movePlayer} from './physics.mjs?v=2.28.89';
+import {shieldBlocks,weakSide} from './encounters.js?v=2.28.89';
+import {createStakesState,heal} from './stakes.js?v=2.28.89-ftue-opening-v1';
 
 export const ROUND_DURATION_MS=8*60*1000;
 // Order integration is paused; keep the old input path for later.

@@ -1,6 +1,6 @@
-import {RULES} from './levels.js?v=2.28.88';
-import {traceTargets} from './physics.mjs?v=2.28.88';
-import {tickRound} from './round.js?v=2.28.88';
+import {RULES} from './levels.js?v=2.28.89';
+import {traceTargets} from './physics.mjs?v=2.28.89';
+import {tickRound} from './round.js?v=2.28.89';
 export function stepScavenging(weapon,round,position,now,obstacles,{moving=false,hit=false}={}){
   tickRound(round,now);
   const rule=RULES.resources,hold=weapon.scavenging;
