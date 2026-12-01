@@ -515,3 +515,34 @@ defaulting a plain Bunker launch to Depth Raid or drops the `?depth=0` override.
 raid start (no per-floor choice popup, no extra tap needed), and opening the pause
 panel shows the current area's extraction as a lit `.depth-pause-area.done` marker
 (unlock icon, "EXTRACT LIT" label) inside `#pause-map`, at all three phone sizes.
+
+### Depth Raid on the Archipelago is opt-in only (PRB-12 PR1, v2.28.89, 1 December 2026)
+
+Owner-approved (Robert): Depth Raid in the Archipelago is a playtest reachable only
+through the debug URL `?area=archipelago&depth=1` -- `depthModeEnabled()` keeps
+defaulting only Bunker (`area==='bunker'&&!big`) to Depth Raid, so a bare Archipelago
+launch stays on Node Raid. The two inter-area connections `generateDepthLevel` builds
+for an archipelago layout are timber bridges, built by the new
+`linkArchipelagoParts()` (`nodspel/depth-level.js`) instead of the bunker `linkParts()`:
+bridge-width floor/rail segments (`ARCH_LINK_WIDTH`, `Math.max(BRIDGE_MIN_WIDTH,4.2)`),
+island mouths punched with the existing `bridgeMouthWidth`/`BRIDGE_LAND_RAIL_RECESS`
+helpers, and a locked depth door on the bridge/landing using the same hack/clear
+contract as bunker depth doors. `widenDepthPassages()` (the pass that narrows every
+corridor to the 2.4 m bunker clear width) now runs only in the bunker branch of
+`generateDepthLevel` -- running it on an archipelago level would narrow the bridges
+right back into a bunker hall.
+
+`archipelago-depth-not-default` fails if `depthModeEnabled` stops defaulting only
+`'bunker'`, if `linkArchipelagoParts` disappears or `generateDepthLevel` stops routing
+archipelago through it (falling back to the shared `linkParts`), if `ARCH_LINK_WIDTH`
+drops below `BRIDGE_MIN_WIDTH`, or if `widenDepthPassages(level)` moves out of the
+bunker-only branch.
+
+`nodspel/tests/archipelago-depth.test.mjs` covers the rest: deterministic layouts per
+seed, `level.archipelago`/`level.area` stamped on the stitched result, two locked
+inter-area doors with bridge-width (`>= BRIDGE_MIN_WIDTH`, strictly wider than the
+bunker `LINK_WIDTH`) dir-tagged floors, existing intra-area L2/L3 bridges staying wide
+and unlocked, no crate/cover overlapping a bridge mouth, each area walkable from its
+own start to its own extract with the next area sealed until its door unlocks, and a
+`generateDepthLevel({area:'bunker'})` regression check that the bunker path is
+untouched.
