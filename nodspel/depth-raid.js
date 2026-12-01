@@ -30,7 +30,11 @@ export function createDepthState(now){
 // Replaces the L1-only map with the stitched 3-area bunker so GO DEEPER never calls loadLevel().
 export function initDepthRound(round,enabled,now,opts={}){
   if(!enabled){round.depth=null;return null;}
-  const level=generateDepthLevel(round.seed,{area:opts.area,hard:opts.hard??round.hard,completedRaids:round.completedRaids,ftue:!!round.ftue});
+  // Prefer the explicit area (nodspel/game.mjs passes AREA_SEL). Fall back to the L1 map
+  // createRound already built via setArea(), so ?area=archipelago&depth=1 cannot silently
+  // restitch a bunker Depth Raid when the caller forgets opts.area (PRB-12 PR1 follow-up).
+  const area=opts.area??round.level?.area??(round.level?.archipelago?'archipelago':'bunker');
+  const level=generateDepthLevel(round.seed,{area,hard:opts.hard??round.hard,completedRaids:round.completedRaids,ftue:!!round.ftue});
   round.level=level;
   round.depth=createDepthState(now);
   round.pauseAt=null;

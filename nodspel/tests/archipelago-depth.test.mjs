@@ -4,6 +4,7 @@
 // at the archipelago-specific link geometry this PR adds.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {walkMap} from '../encounters.js';
 import {RULES} from '../levels.js';
 import {BRIDGE_MIN_WIDTH} from '../bridge-flow.mjs';
@@ -170,4 +171,22 @@ test('generateDepthLevel({area:"bunker"}) regression: still bunker links, three 
     initDepthRound(round,true,0,{area:'bunker'});
     assert.equal(round.depth.extractOpen,true,seed);
   }
+});
+
+
+test('initDepthRound without opts.area follows the existing L1 map biome so a missed argument cannot restitch a bunker', () => {
+  const round=createRound('arch-live-path',0);
+  round.level.area='archipelago';
+  round.level.archipelago=true;
+  initDepthRound(round,true,0); // no opts.area — game.mjs used to call it this way
+  assert.equal(round.level.archipelago,true);
+  assert.equal(round.level.area,'archipelago');
+  const links=(round.level.floors??[]).filter(f=>f.depthLink&&f.dir);
+  assert.ok(links.length>=2,'expected inter-area bridges');
+  for(const f of links)assert.ok(crossWidth(f)+1e-6>=BRIDGE_MIN_WIDTH,`live-path bridge too narrow: ${crossWidth(f)}`);
+});
+
+test('nodspel/game.mjs passes AREA_SEL into initDepthRound so the debug URL cannot drop the biome', () => {
+  const src=readFileSync(new URL('../game.mjs',import.meta.url),'utf8');
+  assert.match(src,/initDepthRound\(round,DEPTH_MODE,Date\.now\(\),\{area:AREA_SEL\}\)/);
 });
