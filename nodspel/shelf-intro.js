@@ -1,7 +1,7 @@
 // @hot shelfBitLine
 // Same profile ledger and calm first-sight rule as the power-pad introduction.
-import {RULES} from './levels.js?v=2.28.88';
-import {traceTargets} from './physics.mjs?v=2.28.88';
+import {RULES} from './levels.js?v=2.28.89';
+import {traceTargets} from './physics.mjs?v=2.28.89';
 export const SHELF_BIT_LINE='Gravity: still free, still rude.';
 const EMPTY=Object.freeze([]);
 export function shelfBitLine(round,position,alreadySeen,solids=round.level.walls){
