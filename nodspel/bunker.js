@@ -3,6 +3,7 @@
 // (parallel limit, timeouts, retries, per-asset box stand-in); null if most of the kit fails.
 import * as THREE from './vendor/three.module.js';
 import {shellMesh,wallSolids} from './structure-shell.js?v=2.28.89';
+import {renderWalls} from './render-walls.js?v=2.28.89';
 import {loadKit,instance} from './town.js?v=2.28.89';
 import {rngFrom} from './art.js?v=2.28.89';
 import {fitStructure,groundPatchParts} from './environment-look.js?v=2.28.89';
@@ -205,7 +206,9 @@ export function buildBunker(level,group,assets,Q){
   planWalls(level,rng);
   // level.wallDecor (Depth link jambs) are render-only: the same notch that keeps the collider
   // open for a snag-free capsule (v2.28.66) otherwise reads as a missing wall corner (v2.28.75).
-  const wallShell=shellMesh(wallSolids([...level.walls,...(level.wallDecor??[])]),['#303c50','#354858','#69718a','#39545d']);
+  // renderWalls() closes the Depth doorway stub and clips mismatched-height L/T overlaps
+  // (PRB-11) -- render-only, collision (level.walls) never changes.
+  const wallShell=shellMesh(wallSolids(renderWalls(level)),['#303c50','#354858','#69718a','#39545d']);
   wallShell.name='bunker-wall-shell';wallShell.castShadow=!low;group.add(wallShell);
   // cover: kit piece fitted to the collision footprint so what you see is what blocks
   level.boxes.forEach(b=>{const k=COVER_KINDS[Math.floor(rng()*COVER_KINDS.length)];add(k,{x:b.x,z:b.z,ry:0,...fit(k,b.w,b.h,b.d)});});
