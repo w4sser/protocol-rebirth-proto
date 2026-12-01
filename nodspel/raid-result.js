@@ -1,9 +1,9 @@
 // RaidResult v1: the contract core (Node Raid) hands back to meta (base).
 // Pure and DOM-free so it can be tested headless. See docs/meta-core-integration.md.
-import {bagItems} from './raid.js?v=2.28.91';
-import {RULES} from './levels.js?v=2.28.91';
-import {bagCap,equippedGear} from './round.js?v=2.28.91';
-import {readGoal,readVestGuarantee} from './progression-goal.js?v=2.28.91';
+import {bagItems} from './raid.js?v=2.28.92';
+import {RULES} from './levels.js?v=2.28.92';
+import {bagCap,equippedGear} from './round.js?v=2.28.92';
+import {readGoal,readVestGuarantee} from './progression-goal.js?v=2.28.92';
 export const RAID_RESULT_KEY='pr_raid_result_v1';
 export const RAID_RESULT_SCHEMA='protocol-rebirth/raid-result';
 export const RAID_RESULT_VERSION=1;
