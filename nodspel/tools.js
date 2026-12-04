@@ -1,8 +1,8 @@
 // Toolkit (grenade / EMP / decoy): pure logic on round + level state, no DOM. Config lives in RULES.tools (levels.js).
 // One tool per raid (?tool=id:n). Throws land instantly (no bounce); the grenade then waits out its fuse.
-import {RULES} from './levels.js?v=2.28.93';
-import {aimEndpoint} from './physics.mjs?v=2.28.93';
-import {hitEnemy} from './round.js?v=2.28.93';
+import {RULES} from './levels.js?v=2.28.94';
+import {aimEndpoint} from './physics.mjs?v=2.28.94';
+import {hitEnemy} from './round.js?v=2.28.94';
 
 const PULSE_SHOW_MS=600;
 const alive=e=>e.health>0&&e.active!==false;
