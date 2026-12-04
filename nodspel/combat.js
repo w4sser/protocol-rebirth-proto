@@ -1,15 +1,15 @@
 // @hot stepCombat stepHazards
-import {ENEMY_TUNING,isShieldTurret,rusherLungeSpeed} from './enemies.js?v=2.28.93';
-import {audioEvent} from './audio.js?v=2.28.93';
-import {ownRooms} from './perks.js?v=2.28.93';
-import {RULES,hazardState} from './levels.js?v=2.28.93';
-import {traceTargets,movePlayer,moveWithActors,aimEndpoint,shotContact} from './physics.mjs?v=2.28.93';
-import {takeDamage,tickRound,hitEnemy,detonateDrum,igniteDrums,stepShelves} from './round.js?v=2.28.93-ftue-opening-v1';
-import {houseWaypoint} from './house.js?v=2.28.93';
-import {angleDiff,angleTo,turnToward,encounterDamage,inSightCone,sightRange} from './encounters.js?v=2.28.93';
-import {detectionMultiplier} from './stakes.js?v=2.28.93';
-import {dashInvulnerable} from './dash.js?v=2.28.93';
-import {bridgeWaypoint} from './bridge-flow.mjs?v=2.28.93-bridge1';
+import {ENEMY_TUNING,isShieldTurret,rusherLungeSpeed} from './enemies.js?v=2.28.94';
+import {audioEvent} from './audio.js?v=2.28.94';
+import {ownRooms} from './perks.js?v=2.28.94';
+import {RULES,hazardState} from './levels.js?v=2.28.94';
+import {traceTargets,movePlayer,moveWithActors,aimEndpoint,shotContact} from './physics.mjs?v=2.28.94';
+import {takeDamage,tickRound,hitEnemy,detonateDrum,igniteDrums,stepShelves} from './round.js?v=2.28.94-ftue-opening-v1';
+import {houseWaypoint} from './house.js?v=2.28.94';
+import {angleDiff,angleTo,turnToward,encounterDamage,inSightCone,sightRange} from './encounters.js?v=2.28.94';
+import {detectionMultiplier} from './stakes.js?v=2.28.94';
+import {dashInvulnerable} from './dash.js?v=2.28.94';
+import {bridgeWaypoint} from './bridge-flow.mjs?v=2.28.94-bridge1';
 
 export function createCombat(level,now){
   ownRooms(level);
@@ -68,8 +68,9 @@ ld,obstacles,player,dt);
     // Patrol: unaware until the sight cone catches the player (a 1 s "!" first) or it is shot.
     if(enemy.patrol&&!enemy.introGuard&&!enemy.aggro&&enemy.health>0)patrolSight(round,enemy,player,now,obstacles,target);
     // Detection: stealth shrinks the range at which an enemy notices you, a full bag grows it (bag weight, data/raid-stakes.js). Once noticed (or shot) it stays aggro.
-    const seen=!enemy.patrol&&Math.hypot(player.x-enemy.x,player.z-enemy.z)<=(enemy.ftueNoticeRadius??rule.detectRange)*(1-(round.stats?.stealth??0))*detectionMultiplier(round)*(round.level?.aggroMul??1);
-    if(seen||enemy.lastHitAt!=null||enemy.nearMissAt!=null)enemy.aggro=true;
+    // PRB-14: infiltrate guards (enemy.stealth) are woken only by nodspel/stealth.js, never by proximity or a hit here.
+    const seen=!enemy.patrol&&!enemy.stealth&&Math.hypot(player.x-enemy.x,player.z-enemy.z)<=(enemy.ftueNoticeRadius??rule.detectRange)*(1-(round.stats?.stealth??0))*detectionMultiplier(round)*(round.level?.aggroMul??1);
+    if(seen||!enemy.stealth&&(enemy.lastHitAt!=null||enemy.nearMissAt!=null))enemy.aggro=true;
     if(!enemy.aggro){enemy.windupAt=null;continue;}
     if(enemy.introGuard||enemy.encounter==='guard'||enemy.encounter==='turret'||isShieldTurret(enemy)){stepGuard(round,enemy,combat,player,now,dt,obstacles,target);continue;}
     if(enemy.type==='rusher'&&!enemy.swarm){stepCharger(round,enemy,combat,player,now,dt,obstacles,dash);continue;}

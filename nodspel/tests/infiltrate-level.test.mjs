@@ -43,13 +43,13 @@ test('infiltrate floor: both the quiet duct and the loud control route reach the
 test('infiltrate floor: guards stand on the floor, never on cover, and the dock guard does not see the spawn',()=>{
   const level=buildInfiltrateLevel(),solids=[...level.walls,...level.boxes];
   for(const e of level.enemies){
-    for(const p of e.patrol?.points??[{x:e.x,z:e.z}]){
+    for(const p of e.route??[{x:e.x,z:e.z}]){
       assert.ok(level.floors.some(f=>Math.abs(p.x-f.x)<f.w/2-.5&&Math.abs(p.z-f.z)<f.d/2-.5),`${e.id} on floor`);
       assert.ok(!solids.some(o=>Math.abs(p.x-o.x)<o.w/2+.5&&Math.abs(p.z-o.z)<o.d/2+.5),`${e.id} clear of solids`);
     }
   }
   const dock=level.enemies.find(e=>e.id==='infil-dock');
-  assert.ok(!inSightCone(dock,INFIL_START,sightRange(null),RULES.encounters.patrol.coneHalfAngleDeg),'spawn outside the dock cone');
+  assert.ok(!inSightCone(dock,INFIL_START,6,38),'spawn outside the dock cone');
 });
 
 test('infiltrate objective: keycard -> gate -> extract, and the guide path reaches the objective',()=>{

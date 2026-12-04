@@ -5,7 +5,7 @@
 //
 // Plan view (x right, z toward the camera). Routes: Dock -> Hall -> Barracks (keycard) -> Hall ->
 // QUIET duct or LOUD Control -> Airlock gate -> Hangar extract. Vault (greedy) is off Control.
-import {RULES} from './levels.js?v=2.28.93';
+import {RULES} from './levels.js?v=2.28.94';
 
 export const INFIL_T=RULES.wallThickness; // 0.4
 export const INFIL_CLEAR=2.4;              // corridor clear width (= Depth clear width)
@@ -73,25 +73,31 @@ export const INFIL_AREAS=[
 // BIT introduces every system once (bug-lint bit-introduces-systems-first); ids are persisted as seen.
 export const INFIL_LINES=Object.freeze({
   introId:'infil_intro',intro:"One floor. One keycard. Several robots who'd rather you weren't here.",
+  coneId:'infil_cone',cone:"Coral is where they look. Standing in it is a decision. A short one.",
+  noiseId:'infil_noise',noise:"Loud things make rings. Anything inside the ring comes to look. Walk softly.",
+  sleeperId:'infil_sleeper',sleeper:"Powered down on its dock. Run near it and it reboots grumpy.",
+  radioId:'infil_radio',radio:"It's calling home. You have two and a half seconds to disagree.",
+  alarmId:'infil_alarm',alarm:"Well. That was the quiet part. Sixty seconds to the hangar.",
+  takedownId:'infil_takedown',takedown:"From behind, they never see it coming. Stand there and let it happen.",
 });
 export const INFIL_START={x:-2,z:2.6};
 export const INFIL_EXIT={x:21,z:7.5};
 export const INFIL_SLEEPER={x:-6.2,z:-29.6};
 
-// Guards (PR1: today's patrol brain; PR2 swaps in stealth.js). `post` guards stand and turn.
+// Guards: every one is driven by nodspel/stealth.js (route = patrol loop; one point = a post that holds postFacing).
 const PATROL=RULES.encounters.patrol;
 function guard(id,room,pts,extra={}){
   const a=pts[0],b=pts[1]??pts[0];
   return {id,kind:'enemy',type:'grunt',encounter:'patrol',x:a.x,z:a.z,r:.48,health:PATROL.health,speed:1,rangeMul:1,cooldownMul:1,standoff:3.5,
-    facing:Math.atan2(b.x-a.x,b.z-a.z),windupMs:PATROL.windupMs,aggro:false,active:true,depthArea:1,infilRoom:room,
-    patrol:{points:pts.map(p=>({...p})),i:pts.length>1?1:0,speed:PATROL.walkSpeed,turn:PATROL.turnRadPerSec},...extra};
+    facing:pts.length>1?Math.atan2(b.x-a.x,b.z-a.z):(extra.postFacing??0),windupMs:PATROL.windupMs,aggro:false,active:true,depthArea:1,infilRoom:room,infilGuard:true,
+    route:pts.map(p=>({...p})),...extra};
 }
 export function infiltrateEnemies(){
   return [
     guard('infil-dock',  'dock',   [{x:-6.4,z:-2.4},{x:2,z:-2.4}]),
     guard('infil-hall',  'hall',   [{x:-5.5,z:-16.6},{x:4.5,z:-16.6},{x:4.5,z:-11.4},{x:-5.5,z:-11.4}]),
-    guard('infil-sleeper','barracks',[{...INFIL_SLEEPER}],{facing:0,infilSleeper:true,sleeping:true,patrol:null}),
-    guard('infil-monitor','control',[{x:12,z:-17.2},{x:15,z:-17.2}],{infilPost:true}),
+    guard('infil-sleeper','barracks',[{...INFIL_SLEEPER}],{postFacing:0,infilSleeper:true}),
+    guard('infil-monitor','control',[{x:13,z:-17.4}],{postFacing:Math.PI,infilPost:true}),
     guard('infil-ctrl',  'control',[{x:12,z:-11.2},{x:20.4,z:-11.2}]),
     guard('infil-hangar','hangar', [{x:13.6,z:3.4},{x:22.6,z:3.4},{x:22.6,z:9},{x:13.6,z:9}]),
   ];
