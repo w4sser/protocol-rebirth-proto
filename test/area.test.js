@@ -67,5 +67,5 @@ function boot(save){
   for(const a of w.DATA.worldMap.areas){ const L = a.lockedLabel; if(!a.requires) continue; assert(L && L.anchor, a.id + " has an anchored locked label");
     const R = a.region; assert(!(L.x > R.x && L.x < R.x + R.w && L.y > R.y && L.y < R.y + R.h), a.id + " locked label anchor sits outside its region"); } }
 // core honours the URL param (it wins over the remembered localStorage choice)
-{ const g = fs.readFileSync(path + "/nodspel/game.mjs", "utf8"); assert(/AREA_PARAM\|\|/.test(g) && /Town failed to load/.test(g), "core reads area and shows a fallback notice"); }
+{ const g = fs.readFileSync(path + "/nodspel/game.mjs", "utf8"); assert(/resolveInfiltrateArea/.test(g) && /AREA_PARAM/.test(g) && /Town failed to load/.test(g), "core reads area and shows a fallback notice"); }
 console.log("WORLD MAP / AREA TEST PASSED");

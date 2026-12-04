@@ -453,3 +453,8 @@ body #app.s-prep{
   #app.s-prep .pr-cinematic .pr-gear-strip>.lslot[data-slot="c1"]>b{top:18%}
   #app.s-prep .pr-cinematic .pr-gear-strip>.lslot[data-slot="c1"] .qty{bottom:12%}
 }
+
+#app.s-prep .pr-cinematic .pr-infil-note{
+  margin:6px 0 0;padding:0;font:600 clamp(8px,.8vw,11px) "IBM Plex Mono",monospace;
+  letter-spacing:.08em;color:color-mix(in srgb,var(--ad-bit) 70%,var(--ad-bone));line-height:1.35;
+}
