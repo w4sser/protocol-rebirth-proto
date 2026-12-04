@@ -3,12 +3,12 @@
 // powered-down sleeper, takedowns and the one-way alarm (60 s hangar lockdown, bulkheads, reinforcements).
 // combat.js still does the shooting for a guard while `aggro` is true; this module decides when that is.
 // Noise is VISUAL: every noise is a ring on the floor sized to its radius (most phone players play muted).
-import {RULES} from './levels.js?v=2.28.95';
-import {movePlayer,traceTargets} from './physics.mjs?v=2.28.95';
-import {angleDiff,angleTo,turnToward,inSightCone} from './encounters.js?v=2.28.95';
-import {detectionMultiplier} from './stakes.js?v=2.28.95';
-import {doorSolids} from './round.js?v=2.28.95';
-import {infilGuidePath,infilAreaAt,INFIL_KEY} from './infiltrate-level.js?v=2.28.95';
+import {RULES} from './levels.js?v=2.28.96';
+import {movePlayer,traceTargets} from './physics.mjs?v=2.28.96';
+import {angleDiff,angleTo,turnToward,inSightCone} from './encounters.js?v=2.28.96';
+import {detectionMultiplier} from './stakes.js?v=2.28.96';
+import {doorSolids} from './round.js?v=2.28.96';
+import {infilGuidePath,infilAreaAt,INFIL_KEY} from './infiltrate-level.js?v=2.28.96';
 
 export const STEALTH=Object.freeze({
   coneRange:6,coneHalfDeg:38,bumpRadius:.9,

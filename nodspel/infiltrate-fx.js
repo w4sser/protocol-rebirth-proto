@@ -5,11 +5,11 @@
 //  - a suspicion arc at each guard's feet + "?" / "!" glyphs; a radio ring while an alerted guard calls it in
 //  - noise rings sized to the noise radius (footsteps / dash in bone white, gunshots in coral)
 //  - a detection arc at the player's feet, a takedown ring, the powered-down sleeper's charging dock
-import {infilObjective,infilGuidePath,samplePath,INFIL_SLEEPER} from './infiltrate-level.js?v=2.28.95';
-import {aimConePoints} from './physics.mjs?v=2.28.95';
-import {STEALTH,coneRangeOf} from './stealth.js?v=2.28.95';
-import {GADGETS,laserOn,laserWarn} from './infiltrate-gadgets.js?v=2.28.95';
-import {INFIL_SIGNS} from './infiltrate-level.js?v=2.28.95';
+import {infilObjective,infilGuidePath,samplePath,INFIL_SLEEPER} from './infiltrate-level.js?v=2.28.96';
+import {aimConePoints} from './physics.mjs?v=2.28.96';
+import {STEALTH,coneRangeOf} from './stealth.js?v=2.28.96';
+import {GADGETS,laserOn,laserWarn} from './infiltrate-gadgets.js?v=2.28.96';
+import {INFIL_SIGNS} from './infiltrate-level.js?v=2.28.96';
 
 const GUIDE='#3FE0D0',DANGER='#E4705F',BONE='#F2E6C8',JAM='#3FE0D0';
 const CHEVRONS=4,CONE_CAP=220,RING_SEG=48,NOISE_POOL=14;

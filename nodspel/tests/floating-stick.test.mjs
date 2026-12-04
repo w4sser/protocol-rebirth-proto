@@ -10,9 +10,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {JSDOM} from 'jsdom';
-import {beginAim,dragAim,releaseAim,stickOffset,finishGesture,createFireInputGate} from '../controls.js?v=2.28.95';
-import {RULES} from '../levels.js?v=2.28.95';
-import {inputPaused,pausePick,resumePick,hitstop,advanceHitstop} from '../perks.js?v=2.28.95';
+import {beginAim,dragAim,releaseAim,stickOffset,finishGesture,createFireInputGate} from '../controls.js?v=2.28.96';
+import {RULES} from '../levels.js?v=2.28.96';
+import {inputPaused,pausePick,resumePick,hitstop,advanceHitstop} from '../perks.js?v=2.28.96';
 
 const source=readFileSync(new URL('../game.mjs',import.meta.url),'utf8');
 function extractFn(name){
