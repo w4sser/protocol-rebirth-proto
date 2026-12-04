@@ -19,15 +19,17 @@ function walkable(level,extraSolids=[]){
   return p=>{for(let di=-3;di<=3;di++)for(let dj=-3;dj<=3;dj++)if(seen.has(key(Math.round(p.x/step)+di,Math.round(p.z/step)+dj)))return true;return false;};
 }
 
-test('infiltrate floor: start is free, every room is reachable except the hangar behind the locked gate',()=>{
+test('infiltrate floor: start is free, every room is reachable except the hangar (keycard gate) and the vault (vault door)',()=>{
   const level=buildInfiltrateLevel();
   const reach=walkable(level);
   assert.ok(reach(INFIL_START),'start reachable');
-  for(const r of level.rooms.filter(r=>r.id!=='hangar'))assert.ok(reach(r),`room ${r.id} reachable`);
+  for(const r of level.rooms.filter(r=>r.id!=='hangar'&&r.id!=='vault'))assert.ok(reach(r),`room ${r.id} reachable`);
   assert.ok(reach(INFIL_SLEEPER)||reach({x:INFIL_SLEEPER.x+1.3,z:INFIL_SLEEPER.z}),'keycard reachable');
   assert.ok(!reach(INFIL_EXIT),'hangar is sealed until the gate opens');
   const gate=level.doors.find(d=>d.infilGate);gate.locked=false;
   assert.ok(walkable(level)(INFIL_EXIT),'gate open: extract reachable');
+  const vaultRoom=level.rooms.find(r=>r.id==='vault');assert.ok(!walkable(level)(vaultRoom),'vault sealed until JACK/hack');
+  level.doors.find(d=>d.infilVaultDoor).locked=false;assert.ok(walkable(level)(vaultRoom),'vault door open: vault reachable');
 });
 
 test('infiltrate floor: both the quiet duct and the loud control route reach the gate on their own',()=>{

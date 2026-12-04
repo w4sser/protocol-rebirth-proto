@@ -5,7 +5,7 @@
 //
 // Plan view (x right, z toward the camera). Routes: Dock -> Hall -> Barracks (keycard) -> Hall ->
 // QUIET duct or LOUD Control -> Airlock gate -> Hangar extract. Vault (greedy) is off Control.
-import {RULES} from './levels.js?v=2.28.94';
+import {RULES} from './levels.js?v=2.28.95';
 
 export const INFIL_T=RULES.wallThickness; // 0.4
 export const INFIL_CLEAR=2.4;              // corridor clear width (= Depth clear width)
@@ -79,7 +79,17 @@ export const INFIL_LINES=Object.freeze({
   radioId:'infil_radio',radio:"It's calling home. You have two and a half seconds to disagree.",
   alarmId:'infil_alarm',alarm:"Well. That was the quiet part. Sixty seconds to the hangar.",
   takedownId:'infil_takedown',takedown:"From behind, they never see it coming. Stand there and let it happen.",
+  cameraId:'infil_camera',camera:"Cameras sweep. Let the bar fill and everyone gets a postcard of you.",
+  laserId:'infil_laser',laser:"Red line, very loud if touched. The duct ones blink. Count.",
+  jackId:'infil_jack',jack:"Tap JACK near a laser, a camera, a lock or a guard. I'll be rude to it for a few seconds.",
+  vaultId:'infil_vault',vault:"Vault door. I open it quietly with JACK, or you stand here and open it loudly.",
+  wardenId:'infil_warden',warden:"That's the Warden. Shield in front, no sense of humour. Go around, or go behind.",
 });
+// Floor signs at the Hall's two exits once the keycard is out (QUIET = duct, LOUD = Control).
+export const INFIL_SIGNS=Object.freeze([
+  {id:'sign-quiet',text:'QUIET · DUCT',x:4.4,z:-10.9,tone:'quiet'},
+  {id:'sign-loud',text:'LOUD · CONTROL',x:5.4,z:-14.2,tone:'loud'},
+]);
 export const INFIL_START={x:-2,z:2.6};
 export const INFIL_EXIT={x:21,z:7.5};
 export const INFIL_SLEEPER={x:-6.2,z:-29.6};
@@ -99,7 +109,8 @@ export function infiltrateEnemies(){
     guard('infil-sleeper','barracks',[{...INFIL_SLEEPER}],{postFacing:0,infilSleeper:true}),
     guard('infil-monitor','control',[{x:13,z:-17.4}],{postFacing:Math.PI,infilPost:true}),
     guard('infil-ctrl',  'control',[{x:12,z:-11.2},{x:20.4,z:-11.2}]),
-    guard('infil-hangar','hangar', [{x:13.6,z:3.4},{x:22.6,z:3.4},{x:22.6,z:9},{x:13.6,z:9}]),
+    // the Warden: heavy, front shield, longer cone, no takedown -- go around it or behind it
+    guard('infil-warden','hangar', [{x:13.6,z:3.2},{x:20,z:3.2},{x:20,z:9.4},{x:13.6,z:9.4}],{infilHeavy:true,health:14,coneMul:8/6,frontShield:70}),
   ];
 }
 const crate=(x,z)=>({x,z,w:1.1,d:1.1,h:1.1});
@@ -108,7 +119,7 @@ export const INFIL_COVER=[
   crate(-2.6,-13.8),crate(2.8,-13.8),crate(-6.6,-17.6),crate(6.4,-17.4), // hall
   crate(-1.2,-27.2),crate(-7.6,-26),                 // barracks lockers
   crate(14.6,-13.6),crate(18.6,-14.4),crate(20.6,-17.6), // control
-  crate(15.6,6.4),crate(19.4,5.4),crate(23.4,4.6),   // hangar
+  crate(15.6,6.4),crate(18.2,5.8),crate(23.4,4.6),   // hangar
 ];
 let lootId=0;
 const loot=(x,z,item,extra={})=>({id:`infil-loot-${++lootId}`,x,z,item,collected:false,revealed:false,depthArea:1,...extra});
@@ -126,6 +137,8 @@ export function buildInfiltrateLevel(seed='infiltrate'){
     {id:'infil-bh-dock',x:-2,z:-4.7,w:INFIL_LW,d:.3,h:1.6,locked:false,infilBulkhead:'dock'},
     {id:'infil-bh-barracks',x:-4,z:-23.8,w:INFIL_LW,d:.3,h:1.6,locked:false,infilBulkhead:'barracks'},
     {id:'infil-bh-vault',x:18,z:-22.8,w:INFIL_LW,d:.3,h:1.6,locked:false,infilBulkhead:'vault'},
+    // vault door: BIT JACK opens it quietly; holding at it hacks it open loudly (nodspel/infiltrate-gadgets.js)
+    {id:'infil-vault-door',x:18,z:-20.6,w:INFIL_LW,d:.3,h:1.6,locked:true,infilVaultDoor:true},
   ];
   const lootBoxes=[
     loot(-6.8,3.2,'ammo_pack'),

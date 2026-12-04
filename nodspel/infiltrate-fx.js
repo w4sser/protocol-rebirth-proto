@@ -5,9 +5,11 @@
 //  - a suspicion arc at each guard's feet + "?" / "!" glyphs; a radio ring while an alerted guard calls it in
 //  - noise rings sized to the noise radius (footsteps / dash in bone white, gunshots in coral)
 //  - a detection arc at the player's feet, a takedown ring, the powered-down sleeper's charging dock
-import {infilObjective,infilGuidePath,samplePath,INFIL_SLEEPER} from './infiltrate-level.js?v=2.28.94';
-import {aimConePoints} from './physics.mjs?v=2.28.94';
-import {STEALTH,coneRangeOf} from './stealth.js?v=2.28.94';
+import {infilObjective,infilGuidePath,samplePath,INFIL_SLEEPER} from './infiltrate-level.js?v=2.28.95';
+import {aimConePoints} from './physics.mjs?v=2.28.95';
+import {STEALTH,coneRangeOf} from './stealth.js?v=2.28.95';
+import {GADGETS,laserOn,laserWarn} from './infiltrate-gadgets.js?v=2.28.95';
+import {INFIL_SIGNS} from './infiltrate-level.js?v=2.28.95';
 
 const GUIDE='#3FE0D0',DANGER='#E4705F',BONE='#F2E6C8',JAM='#3FE0D0';
 const CHEVRONS=4,CONE_CAP=220,RING_SEG=48,NOISE_POOL=14;
@@ -50,7 +52,7 @@ export function createInfiltrateFx(THREE,scene){
   for(let i=0;i<CHEVRONS;i++){const m=new THREE.Mesh(chevGeo,keep(basic(THREE,GUIDE,.6)));m.renderOrder=4;m.visible=false;group.add(m);chevrons.push(m);}
   // ---- shared textures ----
   const tex={q:keep(glyphTexture(THREE,'?',BONE)),bang:keep(glyphTexture(THREE,'!',DANGER)),z:keep(glyphTexture(THREE,'z',GUIDE)),
-    takedown:keep(labelTexture(THREE,'TAKEDOWN · STAY',GUIDE)),off:keep(labelTexture(THREE,'POWERED DOWN',GUIDE)),radio:keep(labelTexture(THREE,'RADIOING',DANGER))};
+    takedown:keep(labelTexture(THREE,'TAKEDOWN · STAY',GUIDE)),off:keep(labelTexture(THREE,'POWERED DOWN',GUIDE)),radio:keep(labelTexture(THREE,'RADIOING',DANGER)),jammed:keep(labelTexture(THREE,'JAMMED',GUIDE)),hacking:keep(labelTexture(THREE,'HACKING · LOUD',DANGER))};
   const sprite=(t,w,h)=>{const s=new THREE.Sprite(keep(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false,depthWrite:false,toneMapped:false,fog:false})));s.scale.set(w,h,1);s.renderOrder=9;s.visible=false;group.add(s);return s;};
   const arcGeo=keep(arcGeometry(THREE,.6,.84)),radioGeo=keep(arcGeometry(THREE,.9,1.04)),playerArcGeo=keep(arcGeometry(THREE,.78,1.0)),tdGeo=keep(arcGeometry(THREE,.9,1.04));
   // ---- per guard visuals (lazily created) ----
@@ -81,6 +83,46 @@ export function createInfiltrateFx(THREE,scene){
   for(const sx of [-.72,.72]){const post=new THREE.Mesh(keep(new THREE.BoxGeometry(.14,1.1,.14)),keep(new THREE.MeshStandardMaterial({color:'#3a4650',roughness:.7,metalness:.3})));post.position.set(sx,.55,-.74);dock.add(post);
     const lamp=new THREE.Mesh(keep(new THREE.BoxGeometry(.16,.1,.16)),keep(basic(THREE,GUIDE,.9)));lamp.position.set(sx,1.12,-.74);dock.add(lamp);}
   const zSprite=sprite(tex.z,.6,.6);
+
+  // ---- gadgets (PR3): cameras on posts with a sweeping floor cone, laser beams, route signs, JACK zap, hack ring ----
+  const camFx=new Map();
+  const postMat=keep(new THREE.MeshStandardMaterial({color:'#3a4650',roughness:.7,metalness:.3}));
+  const postGeo=keep(new THREE.BoxGeometry(.12,1.7,.12)),headGeo=keep(new THREE.BoxGeometry(.34,.24,.46)),camArcGeo=keep(arcGeometry(THREE,.42,.6));
+  function cameraFx(c){
+    let f=camFx.get(c.id);if(f)return f;
+    const g=new THREE.Group();g.position.set(c.x,0,c.z);group.add(g);
+    const post=new THREE.Mesh(postGeo,postMat);post.position.y=.85;g.add(post);
+    const head=new THREE.Mesh(headGeo,keep(basic(THREE,'#1d252c',1)));head.position.y=1.75;g.add(head);
+    const lens=new THREE.Mesh(keep(new THREE.BoxGeometry(.2,.12,.06)),keep(basic(THREE,DANGER,1)));lens.position.set(0,1.75,.25);head.add(lens);lens.position.set(0,0,.25);
+    const coneGeo=new THREE.BufferGeometry();coneGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(CONE_CAP*9),3));keep(coneGeo);
+    const fill=new THREE.Mesh(coneGeo,keep(basic(THREE,DANGER,.2)));fill.renderOrder=2;fill.frustumCulled=false;group.add(fill);
+    const meter=new THREE.Mesh(camArcGeo.clone(),keep(basic(THREE,DANGER,.95)));keep(meter.geometry);meter.renderOrder=5;meter.position.set(c.x,.07,c.z);group.add(meter);
+    const tag=sprite(tex.jammed,1.6,.4);
+    f={g,head,lens,fill,meter,tag};camFx.set(c.id,f);return f;
+  }
+  const laserFx=new Map();const beamGeo=keep(new THREE.BoxGeometry(1,.08,.08)),emitGeo=keep(new THREE.BoxGeometry(.22,1.1,.22));
+  function laserFxOf(l){
+    let f=laserFx.get(l.id);if(f)return f;
+    const len=Math.hypot(l.b.x-l.a.x,l.b.z-l.a.z),ang=Math.atan2(l.b.x-l.a.x,l.b.z-l.a.z)-Math.PI/2,mx=(l.a.x+l.b.x)/2,mz=(l.a.z+l.b.z)/2;
+    const beams=[];for(const y of l.grid?[.3,.6,.9]:[.55]){const b=new THREE.Mesh(beamGeo,keep(basic(THREE,DANGER,.95)));b.scale.set(len,1,1);b.position.set(mx,y,mz);b.rotation.y=ang;b.renderOrder=6;group.add(b);beams.push(b);}
+    const floor=new THREE.Mesh(beamGeo,keep(basic(THREE,DANGER,.35)));floor.scale.set(len,.25,5);floor.position.set(mx,.05,mz);floor.rotation.y=ang;group.add(floor);
+    const emit=[l.a,l.b].map(p=>{const m=new THREE.Mesh(emitGeo,keep(basic(THREE,'#2a1f22',1)));m.position.set(p.x,.55,p.z);group.add(m);return m;});
+    f={beams,floor,emit,mat:emit.map(m=>m.material)};laserFx.set(l.id,f);return f;
+  }
+  for(const sg of INFIL_SIGNS){
+    const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d'),col=sg.tone==='quiet'?GUIDE:DANGER;
+    x.font='900 54px system-ui, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='rgba(10,14,18,.55)';x.fillRect(0,8,512,80);
+    x.strokeStyle=col;x.lineWidth=5;x.strokeRect(4,10,504,76);x.fillStyle=col;x.fillText(sg.text,256,50);
+    const t=keep(new THREE.CanvasTexture(c));t.colorSpace=THREE.SRGBColorSpace;
+    const holder=new THREE.Group();holder.position.set(sg.x,.06,sg.z);holder.rotation.y=Math.PI/4;
+    const m=new THREE.Mesh(keep(new THREE.PlaneGeometry(3.8,.72)),keep(new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false,fog:false})));m.rotation.x=-Math.PI/2;m.renderOrder=4;holder.add(m);group.add(holder);
+    sg.mesh=holder;
+  }
+  const signMeshes=INFIL_SIGNS.map(sg=>sg.mesh);
+  const zapGeo=new THREE.BufferGeometry();zapGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));keep(zapGeo);
+  const zap=new THREE.Line(zapGeo,keep(new THREE.LineBasicMaterial({color:GUIDE,transparent:true,opacity:1,toneMapped:false,fog:false})));zap.frustumCulled=false;zap.renderOrder=8;group.add(zap);
+  const hackRing=new THREE.Mesh(keep(arcGeometry(THREE,1.0,1.18)),keep(basic(THREE,DANGER,.95)));hackRing.renderOrder=6;group.add(hackRing);
+  const hackTag=sprite(tex.hacking,2.1,.52);
 
   let cachedKey='',cachedPath=null;
   function update(round,position,clock,{solids=[],takedown=null}={}){
@@ -141,10 +183,40 @@ export function createInfiltrateFx(THREE,scene){
       const n=noises[i],age=clock-n.at;if(age<0||age>STEALTH.noiseShowMs)continue;
       const m=rings[r++],t=age/STEALTH.noiseShowMs,grow=Math.min(1,age/320);
       m.visible=true;m.position.set(n.x,.07,n.z);m.scale.setScalar(Math.max(.3,n.r*(.35+.65*grow)));
-      m.material.color.set(n.kind==='shot'?DANGER:BONE);
+      m.material.color.set(n.kind==='shot'||n.kind==='hack'?DANGER:BONE);
       m.material.opacity=(n.kind==='shot'?.95:n.kind==='takedown'?.35:.7)*(1-t*t);
     }
     for(;r<NOISE_POOL;r++)rings[r].visible=false;
+    // gadgets
+    const gd=round.gadgets;
+    if(gd){
+      const keyOut=!!round.keys?.length||!round.level.lootBoxes.some(b=>b.infilCard&&!b.collected);
+      for(const m of signMeshes)m.visible=keyOut&&!over;
+      const camObs=[...round.level.walls,...round.level.doors.filter(d=>d.locked)];
+      for(const c of gd.cameras){
+        const f=cameraFx(c),blind=clock<c.blindUntil;f.head.rotation.y=c.facing;f.g.visible=true;
+        const range=GADGETS.camRange,half=GADGETS.camHalfDeg*Math.PI/180,origin={x:c.x+Math.sin(c.facing)*.3,z:c.z+Math.cos(c.facing)*.3};
+        const near=camObs.filter(o=>Math.abs(o.x-c.x)<range+o.w/2+.5&&Math.abs(o.z-c.z)<range+o.d/2+.5);
+        const fan=aimConePoints(origin,{x:Math.sin(c.facing),z:Math.cos(c.facing)},range,half,near);
+        const n=Math.min(fan.length-1,CONE_CAP),fp=f.fill.geometry.attributes.position.array;let k=0;
+        for(let i=1;i<n;i++){fp[k++]=fan[0].x;fp[k++]=.035;fp[k++]=fan[0].z;fp[k++]=fan[i].x;fp[k++]=.035;fp[k++]=fan[i].z;fp[k++]=fan[i+1].x;fp[k++]=.035;fp[k++]=fan[i+1].z;}
+        f.fill.geometry.setDrawRange(0,(n-1)*3);f.fill.geometry.attributes.position.needsUpdate=true;
+        f.fill.visible=!over&&!st?.alarm;f.fill.material.color.set(blind?JAM:DANGER);f.fill.material.opacity=blind?.1:Math.min(.6,.16+.44*c.meter);
+        f.lens.material.color.set(blind?JAM:DANGER);setArc(f.meter,over||blind?0:c.meter);
+        f.tag.visible=blind&&!over;if(f.tag.visible)f.tag.position.set(c.x,2.45,c.z);
+      }
+      for(const l of gd.lasers){
+        const f=laserFxOf(l),on=laserOn(l,clock),jam=clock<l.offUntil,warn=laserWarn(l,clock),blink=!on&&warn<GADGETS.laserWarnMs&&Math.floor(clock/70)%2===0;
+        for(const b of f.beams){b.visible=(on||blink)&&!over;b.material.opacity=on?.95:.45;}
+        f.floor.visible=!over&&(on||blink||!jam);f.floor.material.opacity=on?.55:.18;
+        for(const m of f.mat)m.color.set(jam?JAM:on?DANGER:'#5a3a36');
+      }
+      const lj=gd.lastJack,za=lj?clock-lj.at:Infinity;zap.visible=za<450&&!over;
+      if(zap.visible){const a=zap.geometry.attributes.position.array;a[0]=position.x;a[1]=1.2;a[2]=position.z;a[3]=lj.x;a[4]=1.0;a[5]=lj.z;zap.geometry.attributes.position.needsUpdate=true;zap.material.opacity=1-za/450;}
+      const vd=round.level.doors.find(d=>d.infilVaultDoor),hk=gd.hack;
+      hackRing.visible=hackTag.visible=!!(vd?.locked&&hk.progress>0&&!over);
+      if(hackRing.visible){hackRing.position.set(vd.x,.09,vd.z);setArc(hackRing,hk.progress);hackTag.visible=hk.active;hackTag.position.set(vd.x,2.4,vd.z);}
+    }
     // player detection arc
     playerArc.position.set(position.x,.08,position.z);
     setArc(playerArc,over?0:Math.min(1,st?.maxSuspicion??0));
