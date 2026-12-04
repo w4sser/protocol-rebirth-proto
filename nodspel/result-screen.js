@@ -1,11 +1,11 @@
 // Read-only result presentation. The existing raid handoff still owns all rewards.
-import '../data/bit.js?v=2.28.94';
-import {resultReaction} from './result-bit.js?v=2.28.94';
-import {bitAccompaniesRaid} from './bit-presence.js?v=2.28.94';
-import {goalProgress,MATERIALS} from './progression-goal.js?v=2.28.94';
-import {extractScrapBonus} from './levels.js?v=2.28.94';
-import {ROUND_DURATION_MS} from './round.js?v=2.28.94';
-import {svgIcon,setIconText} from './svg-icons.js?v=2.28.94';
+import '../data/bit.js?v=2.28.95';
+import {resultReaction} from './result-bit.js?v=2.28.95';
+import {bitAccompaniesRaid} from './bit-presence.js?v=2.28.95';
+import {goalProgress,MATERIALS} from './progression-goal.js?v=2.28.95';
+import {extractScrapBonus} from './levels.js?v=2.28.95';
+import {ROUND_DURATION_MS} from './round.js?v=2.28.95';
+import {svgIcon,setIconText} from './svg-icons.js?v=2.28.95';
 
 const item=id=>globalThis.DATA.items.find(i=>i.id===id);
 const count=bag=>Object.entries(bag??{}).filter(([,n])=>n>0).map(([id,n])=>({id,n,name:MATERIALS[id]?.name??id,icon:MATERIALS[id]?.icon??'pickup'}));
