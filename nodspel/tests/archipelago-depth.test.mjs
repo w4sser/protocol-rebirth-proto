@@ -188,7 +188,7 @@ test('initDepthRound without opts.area follows the existing L1 map biome so a mi
 
 test('nodspel/game.mjs passes AREA_SEL into initDepthRound so the debug URL cannot drop the biome', () => {
   const src=readFileSync(new URL('../game.mjs',import.meta.url),'utf8');
-  assert.match(src,/initDepthRound\(round,DEPTH_MODE,Date\.now\(\),\{area:AREA_SEL\}\)/);
+  assert.match(src,/initDepthRound\(round,DEPTH_MODE,Date\.now\(\),\{area:AREA_SEL[,}]/);
 });
 
 import {generateLevel} from '../levels.js';

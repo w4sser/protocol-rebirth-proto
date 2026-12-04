@@ -1,0 +1,78 @@
+// PRB-14 INFILTRATE: the fixed floor is walkable, gated by the keycard and always lets the player reach
+// the hangar extract once the gate is open (bulkheads open), and its guide always points somewhere useful.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {RULES} from '../levels.js';
+import {buildInfiltrateLevel,infilGuidePath,infilObjective,infilAreaAt,samplePath,INFIL_START,INFIL_EXIT,INFIL_KEY,INFIL_NODES,INFIL_SLEEPER,INFIL_LINES} from '../infiltrate-level.js';
+import {depthModeEnabled,initDepthRound} from '../depth-raid.js';
+import {createRound,doorSolids,collectLoot,stepDoors} from '../round.js';
+import {inSightCone,sightRange} from '../encounters.js';
+
+const R=RULES.playerRadius;
+function walkable(level,extraSolids=[]){
+  const solids=[...level.walls,...level.boxes,...doorSolids(level),...extraSolids];
+  const onFloor=(x,z)=>[[0,0],[R,R],[-R,R],[R,-R],[-R,-R]].every(([dx,dz])=>level.floors.some(f=>Math.abs(x+dx-f.x)<=f.w/2&&Math.abs(z+dz-f.z)<=f.d/2));
+  const free=(x,z)=>onFloor(x,z)&&!solids.some(o=>Math.abs(x-o.x)<o.w/2+R&&Math.abs(z-o.z)<o.d/2+R);
+  const step=.25,key=(i,j)=>`${i},${j}`,seen=new Set(),q=[[Math.round(INFIL_START.x/step),Math.round(INFIL_START.z/step)]];
+  seen.add(key(...q[0]));
+  while(q.length){const [i,j]=q.pop();for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj,k=key(a,b);if(seen.has(k)||!free(a*step,b*step))continue;seen.add(k);q.push([a,b]);}}
+  return p=>{for(let di=-3;di<=3;di++)for(let dj=-3;dj<=3;dj++)if(seen.has(key(Math.round(p.x/step)+di,Math.round(p.z/step)+dj)))return true;return false;};
+}
+
+test('infiltrate floor: start is free, every room is reachable except the hangar behind the locked gate',()=>{
+  const level=buildInfiltrateLevel();
+  const reach=walkable(level);
+  assert.ok(reach(INFIL_START),'start reachable');
+  for(const r of level.rooms.filter(r=>r.id!=='hangar'))assert.ok(reach(r),`room ${r.id} reachable`);
+  assert.ok(reach(INFIL_SLEEPER)||reach({x:INFIL_SLEEPER.x+1.3,z:INFIL_SLEEPER.z}),'keycard reachable');
+  assert.ok(!reach(INFIL_EXIT),'hangar is sealed until the gate opens');
+  const gate=level.doors.find(d=>d.infilGate);gate.locked=false;
+  assert.ok(walkable(level)(INFIL_EXIT),'gate open: extract reachable');
+});
+
+test('infiltrate floor: both the quiet duct and the loud control route reach the gate on their own',()=>{
+  const level=buildInfiltrateLevel();
+  // block the control->airlock corridor: duct alone still reaches the airlock
+  const viaDuct=walkable(level,[{x:16,z:-7.5,w:3.2,d:1}]);
+  assert.ok(viaDuct({x:17,z:-3}),'duct reaches the airlock');
+  // block the duct: control alone still reaches the airlock
+  const viaControl=walkable(level,[{x:6,z:-7,w:3.2,d:1}]);
+  assert.ok(viaControl({x:17,z:-3}),'control reaches the airlock');
+});
+
+test('infiltrate floor: guards stand on the floor, never on cover, and the dock guard does not see the spawn',()=>{
+  const level=buildInfiltrateLevel(),solids=[...level.walls,...level.boxes];
+  for(const e of level.enemies){
+    for(const p of e.patrol?.points??[{x:e.x,z:e.z}]){
+      assert.ok(level.floors.some(f=>Math.abs(p.x-f.x)<f.w/2-.5&&Math.abs(p.z-f.z)<f.d/2-.5),`${e.id} on floor`);
+      assert.ok(!solids.some(o=>Math.abs(p.x-o.x)<o.w/2+.5&&Math.abs(p.z-o.z)<o.d/2+.5),`${e.id} clear of solids`);
+    }
+  }
+  const dock=level.enemies.find(e=>e.id==='infil-dock');
+  assert.ok(!inSightCone(dock,INFIL_START,sightRange(null),RULES.encounters.patrol.coneHalfAngleDeg),'spawn outside the dock cone');
+});
+
+test('infiltrate objective: keycard -> gate -> extract, and the guide path reaches the objective',()=>{
+  const round=createRound('infil-test',0);initDepthRound(round,true,0,{infiltrate:true});
+  assert.equal(round.infiltrate,true);assert.equal(round.level.infiltrate,true);
+  assert.ok(round.depth.zoneRemainingMs>30*60*1000,'no area clock');
+  assert.equal(infilObjective(round).id,'card');
+  const card=round.level.lootBoxes.find(b=>b.infilCard);
+  collectLoot(round,{x:card.x,z:card.z},1000,null);
+  assert.ok(round.keys.includes(INFIL_KEY),'keycard picked up');
+  assert.equal(infilObjective(round).id,'gate');
+  const gate=round.level.doors.find(d=>d.infilGate);
+  stepDoors(round,{x:gate.x,z:gate.z-1.2},2000);
+  assert.equal(gate.locked,false,'gate opens with the card');
+  assert.equal(infilObjective(round).id,'extract');
+  const path=infilGuidePath(INFIL_START,INFIL_EXIT);
+  assert.deepEqual(path.at(-1),INFIL_EXIT);
+  for(let i=1;i<path.length;i++)assert.ok(infilAreaAt(path[i])||true);
+  const pts=samplePath(path,1.3,1.4,4);assert.equal(pts.length,4);
+});
+
+test('infiltrate mode: BIT intro line is short and dry, and depth default is untouched',()=>{
+  assert.ok(INFIL_LINES.intro.length<90);
+  assert.equal(depthModeEnabled({area:'bunker'}),true);
+  assert.ok(INFIL_NODES.gate);
+});

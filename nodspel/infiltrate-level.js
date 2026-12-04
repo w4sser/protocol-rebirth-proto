@@ -1,0 +1,190 @@
+// PRB-14 INFILTRATE (?mode=infiltrate): one fixed, hand-authored bunker floor for direction B
+// ("tactical exploration"). Pure data + geometry -- no DOM, no three. The level object has the same
+// shape as a one-area Depth Raid (nodspel/depth-level.js generateDepthLevel), so depth-raid.js's walk-in
+// extraction, HUD and result flow work unchanged; stealth/alarm live in nodspel/stealth.js.
+//
+// Plan view (x right, z toward the camera). Routes: Dock -> Hall -> Barracks (keycard) -> Hall ->
+// QUIET duct or LOUD Control -> Airlock gate -> Hangar extract. Vault (greedy) is off Control.
+import {RULES} from './levels.js?v=2.28.93';
+
+export const INFIL_T=RULES.wallThickness; // 0.4
+export const INFIL_CLEAR=2.4;              // corridor clear width (= Depth clear width)
+export const INFIL_LW=INFIL_CLEAR+2*INFIL_T; // 3.2 corridor slab incl. its side walls
+export const INFIL_KEY='infil-gate-key';
+const HIGH=1.15,LOW=.65; // camera-facing (+z) walls stay low, like levels.js
+
+// Rooms: x0..x1, z0..z1. open: openings (centre coordinate along that side, width INFIL_LW).
+export const INFIL_ROOMS=[
+  {id:'dock',name:'LOADING DOCK',x0:-8,x1:4,z0:-4.5,z1:4.5,open:{n:[-2]}},
+  {id:'hall',name:'HALL',x0:-8,x1:8,z0:-19,z1:-9,open:{s:[-2,6],n:[-4],e:[-14]}},
+  {id:'barracks',name:'BARRACKS',x0:-9,x1:1,z0:-32,z1:-24,open:{s:[-4]}},
+  {id:'control',name:'CONTROL',x0:10,x1:22,z0:-19,z1:-9,open:{w:[-14],n:[18],s:[16]}},
+  {id:'vault',name:'VAULT',x0:14,x1:22,z0:-31,z1:-23,open:{s:[18]}},
+  {id:'airlock',name:'AIRLOCK',x0:13,x1:21,z0:-6,z1:-1,open:{n:[16],w:[-3],s:[17]}},
+  {id:'hangar',name:'HANGAR',x0:11,x1:25,z0:1,z1:11,open:{n:[17]}},
+];
+// Corridors: floor rect + explicit side walls (each wall: [x0,z0,x1,z1]).
+const h=INFIL_LW/2,t=INFIL_T;
+export const INFIL_CORRIDORS=[
+  {id:'c-dock',x0:-2-h,x1:-2+h,z0:-9,z1:-4.5,walls:[[-2-h,-9,-2-h+t,-4.5],[-2+h-t,-9,-2+h,-4.5]]},
+  {id:'c-barracks',x0:-4-h,x1:-4+h,z0:-24,z1:-19,walls:[[-4-h,-24,-4-h+t,-19],[-4+h-t,-24,-4+h,-19]]},
+  {id:'c-control',x0:8,x1:10,z0:-14-h,z1:-14+h,walls:[[8,-14-h,10,-14-h+t],[8,-14+h-t,10,-14+h]]},
+  {id:'c-vault',x0:18-h,x1:18+h,z0:-23,z1:-19,walls:[[18-h,-23,18-h+t,-19],[18+h-t,-23,18+h,-19]]},
+  {id:'c-airlock',x0:16-h,x1:16+h,z0:-9,z1:-6,walls:[[16-h,-9,16-h+t,-6],[16+h-t,-9,16+h,-6]]},
+  {id:'c-hangar',x0:17-h,x1:17+h,z0:-1,z1:1,walls:[[17-h,-1,17-h+t,1],[17+h-t,-1,17+h,1]]},
+  // Service duct: an L from the Hall's south-east door down and east into the Airlock.
+  {id:'duct',name:'SERVICE DUCT',x0:6-h,x1:6+h,z0:-9,z1:-3+h,quiet:true,
+    walls:[[6-h,-9,6-h+t,-3+h],[6+h-t,-9,6+h,-3-h],[6-h,-3+h-t,13,-3+h],[6+h-t,-3-h,13,-3-h+t]]},
+  {id:'duct-east',x0:6+h,x1:13,z0:-3-h,z1:-3+h,quiet:true,walls:[]},
+];
+
+function box(x0,z0,x1,z1,hgt){return {x:(x0+x1)/2,z:(z0+z1)/2,w:Math.abs(x1-x0),d:Math.abs(z1-z0),h:hgt};}
+// Split a straight wall run [a,b] by openings (centres) of width INFIL_LW.
+function runs(a,b,opens){
+  const cuts=[...opens].sort((p,q)=>p-q).map(c=>[c-h,c+h]),out=[];let s=a;
+  for(const [lo,hi] of cuts){if(lo>s+1e-6)out.push([s,lo]);s=Math.max(s,hi);}
+  if(b>s+1e-6)out.push([s,b]);return out;
+}
+export function roomWalls(r){
+  const o=r.open??{},w=[];
+  for(const [a,b] of runs(r.x0,r.x1,o.n??[]))w.push(box(a,r.z0,b,r.z0+t,HIGH));
+  for(const [a,b] of runs(r.x0,r.x1,o.s??[]))w.push(box(a,r.z1-t,b,r.z1,LOW));
+  for(const [a,b] of runs(r.z0+t,r.z1-t,o.w??[]))w.push(box(r.x0,a,r.x0+t,b,HIGH));
+  for(const [a,b] of runs(r.z0+t,r.z1-t,o.e??[]))w.push(box(r.x1-t,a,r.x1,b,HIGH));
+  return w;
+}
+const rect=r=>({x:(r.x0+r.x1)/2,z:(r.z0+r.z1)/2,w:r.x1-r.x0,d:r.z1-r.z0});
+
+// Doorway nodes for the objective guide (floor chevrons). Each area lists the doorway nodes on its rim.
+export const INFIL_NODES={
+  dDock:{x:-2,z:-4.5},dHallS:{x:-2,z:-9},dHallN:{x:-4,z:-19},dHallE:{x:8,z:-14},dDuct:{x:6,z:-9},
+  dBarr:{x:-4,z:-24},dCtrlW:{x:10,z:-14},dCtrlN:{x:18,z:-19},dCtrlS:{x:16,z:-9},dVault:{x:18,z:-23},
+  dAirN:{x:16,z:-6},ductBend:{x:6,z:-3},dAirW:{x:13,z:-3},gate:{x:17,z:-1},dHangar:{x:17,z:1},
+};
+export const INFIL_AREAS=[
+  {id:'dock',nodes:['dDock']},{id:'c-dock',nodes:['dDock','dHallS']},
+  {id:'hall',nodes:['dHallS','dHallN','dHallE','dDuct']},{id:'c-barracks',nodes:['dHallN','dBarr']},
+  {id:'barracks',nodes:['dBarr']},{id:'c-control',nodes:['dHallE','dCtrlW']},
+  {id:'control',nodes:['dCtrlW','dCtrlN','dCtrlS']},{id:'c-vault',nodes:['dCtrlN','dVault']},{id:'vault',nodes:['dVault']},
+  {id:'c-airlock',nodes:['dCtrlS','dAirN']},{id:'duct',nodes:['dDuct','ductBend'],chain:true},{id:'duct-east',nodes:['ductBend','dAirW']},
+  {id:'airlock',nodes:['dAirN','dAirW','gate']},{id:'c-hangar',nodes:['gate','dHangar']},{id:'hangar',nodes:['dHangar']},
+];
+
+// BIT introduces every system once (bug-lint bit-introduces-systems-first); ids are persisted as seen.
+export const INFIL_LINES=Object.freeze({
+  introId:'infil_intro',intro:"One floor. One keycard. Several robots who'd rather you weren't here.",
+});
+export const INFIL_START={x:-2,z:2.6};
+export const INFIL_EXIT={x:21,z:7.5};
+export const INFIL_SLEEPER={x:-6.2,z:-29.6};
+
+// Guards (PR1: today's patrol brain; PR2 swaps in stealth.js). `post` guards stand and turn.
+const PATROL=RULES.encounters.patrol;
+function guard(id,room,pts,extra={}){
+  const a=pts[0],b=pts[1]??pts[0];
+  return {id,kind:'enemy',type:'grunt',encounter:'patrol',x:a.x,z:a.z,r:.48,health:PATROL.health,speed:1,rangeMul:1,cooldownMul:1,standoff:3.5,
+    facing:Math.atan2(b.x-a.x,b.z-a.z),windupMs:PATROL.windupMs,aggro:false,active:true,depthArea:1,infilRoom:room,
+    patrol:{points:pts.map(p=>({...p})),i:pts.length>1?1:0,speed:PATROL.walkSpeed,turn:PATROL.turnRadPerSec},...extra};
+}
+export function infiltrateEnemies(){
+  return [
+    guard('infil-dock',  'dock',   [{x:-6.4,z:-2.4},{x:2,z:-2.4}]),
+    guard('infil-hall',  'hall',   [{x:-5.5,z:-16.6},{x:4.5,z:-16.6},{x:4.5,z:-11.4},{x:-5.5,z:-11.4}]),
+    guard('infil-sleeper','barracks',[{...INFIL_SLEEPER}],{facing:0,infilSleeper:true,sleeping:true,patrol:null}),
+    guard('infil-monitor','control',[{x:12,z:-17.2},{x:15,z:-17.2}],{infilPost:true}),
+    guard('infil-ctrl',  'control',[{x:12,z:-11.2},{x:20.4,z:-11.2}]),
+    guard('infil-hangar','hangar', [{x:13.6,z:3.4},{x:22.6,z:3.4},{x:22.6,z:9},{x:13.6,z:9}]),
+  ];
+}
+const crate=(x,z)=>({x,z,w:1.1,d:1.1,h:1.1});
+export const INFIL_COVER=[
+  crate(-5.6,1.2),crate(1.6,.2),                    // dock
+  crate(-2.6,-13.8),crate(2.8,-13.8),crate(-6.6,-17.6),crate(6.4,-17.4), // hall
+  crate(-1.2,-27.2),crate(-7.6,-26),                 // barracks lockers
+  crate(14.6,-13.6),crate(18.6,-14.4),crate(20.6,-17.6), // control
+  crate(15.6,6.4),crate(19.4,5.4),crate(23.4,4.6),   // hangar
+];
+let lootId=0;
+const loot=(x,z,item,extra={})=>({id:`infil-loot-${++lootId}`,x,z,item,collected:false,revealed:false,depthArea:1,...extra});
+
+export function buildInfiltrateLevel(seed='infiltrate'){
+  lootId=0;
+  const rooms=INFIL_ROOMS.map(r=>({...rect(r),id:r.id,name:r.name,doors:[],depthArea:1}));
+  const floors=[...INFIL_ROOMS.map(r=>({...rect(r),name:r.name,depthArea:1})),
+    ...INFIL_CORRIDORS.map(c=>({...rect(c),name:c.name??'CORRIDOR',depthArea:1}))];
+  const walls=[...INFIL_ROOMS.flatMap(roomWalls),...INFIL_CORRIDORS.flatMap(c=>c.walls.map(([a,b,c2,d])=>box(a,b,c2,d,HIGH)))];
+  const corridors=INFIL_CORRIDORS.map(c=>({...rect(c),id:c.id,width:INFIL_LW,depthArea:1}));
+  // Doors: the keycard gate is always locked; bulkheads start open and seal on the alarm (stealth.js).
+  const doors=[
+    {id:'infil-gate',x:17,z:-1.2,w:INFIL_LW,d:.3,h:1.6,locked:true,key:INFIL_KEY,infilGate:true},
+    {id:'infil-bh-dock',x:-2,z:-4.7,w:INFIL_LW,d:.3,h:1.6,locked:false,infilBulkhead:'dock'},
+    {id:'infil-bh-barracks',x:-4,z:-23.8,w:INFIL_LW,d:.3,h:1.6,locked:false,infilBulkhead:'barracks'},
+    {id:'infil-bh-vault',x:18,z:-22.8,w:INFIL_LW,d:.3,h:1.6,locked:false,infilBulkhead:'vault'},
+  ];
+  const lootBoxes=[
+    loot(-6.8,3.2,'ammo_pack'),
+    loot(-7,-10.2,'cable'),loot(7,-18.2,'power_cell'),
+    loot(INFIL_SLEEPER.x+1.3,INFIL_SLEEPER.z+.2,'keycard',{key:INFIL_KEY,revealed:true,source:'KEYCARD · OPENS THE AIRLOCK GATE',infilCard:true}),
+    loot(-.4,-30.6,'memory_module'),
+    loot(21,-10.4,'data_core'),loot(11,-18,'medkit'),
+    loot(15.4,-29.6,'encrypted_drive',{marked:true,infilVault:true}),loot(20.6,-29.6,'power_relay',{infilVault:true}),loot(18,-30.2,'rifle_marksman',{infilVault:true}),
+    loot(24,10,'transmitter'),
+  ];
+  const exit={...INFIL_EXIT,r:1.45,depthArea:1};
+  const rules={number:1,title:'Infiltrate',enemyDamage:12,dmgMul:1,enemyCooldownMs:2000,enemyWindupMs:600,firstGraceMs:0};
+  return {
+    number:1,seed:String(seed),title:'Infiltrate',theme:{floor:'#444f59',trim:'#6c7882'},depth:true,infiltrate:true,
+    enemyDamage:rules.enemyDamage,dmgMul:1,enemyCooldownMs:rules.enemyCooldownMs,enemyWindupMs:rules.enemyWindupMs,firstGraceMs:0,
+    rooms,floors,walls,boxes:INFIL_COVER.map(b=>({...b})),lootBoxes,enemies:infiltrateEnemies(),corridors,deadEnds:[],doors,
+    hazards:[],barrels:[],encounters:[],routeChoices:[],nodes:[],spawners:[],
+    start:{...INFIL_START},exit,depthExits:[{...exit,cacheSpot:{x:exit.x-2,z:exit.z}}],depthStarts:[{...INFIL_START,depthArea:1}],
+    depthLinks:[],extracts:[{...exit}],depthAreaRules:[rules],depthTerminals:[],
+  };
+}
+
+// ---- objective guide ----
+export function infilAreaAt(p){
+  for(const r of INFIL_ROOMS)if(p.x>=r.x0&&p.x<=r.x1&&p.z>=r.z0&&p.z<=r.z1)return r.id;
+  for(const c of INFIL_CORRIDORS)if(p.x>=c.x0&&p.x<=c.x1&&p.z>=c.z0&&p.z<=c.z1)return c.id;
+  return null;
+}
+// Current objective: keycard -> gate -> extract.
+export function infilObjective(round){
+  const gate=round?.level?.doors?.find(d=>d.infilGate);
+  if(gate&&!gate.locked)return {id:'extract',label:'EXTRACT',hint:'HANGAR',point:INFIL_EXIT};
+  if(round?.keys?.includes(INFIL_KEY))return {id:'gate',label:'GATE',hint:'KEYCARD IN HAND',point:INFIL_NODES.gate};
+  const card=round?.level?.lootBoxes?.find(b=>b.infilCard&&!b.collected);
+  return {id:'card',label:'KEYCARD',hint:'BARRACKS',point:card?{x:card.x,z:card.z}:INFIL_SLEEPER};
+}
+// Shortest doorway path from p to the goal point (Dijkstra over the doorway graph). Returns [p,...,goal].
+export function infilGuidePath(p,goal){
+  const start=infilAreaAt(p),end=infilAreaAt(goal);
+  if(!start||!end)return [p,goal];
+  if(start===end)return [p,goal];
+  const N=INFIL_NODES,adj=new Map(),add=(a,b)=>{const d=Math.hypot(N[a].x-N[b].x,N[a].z-N[b].z);(adj.get(a)??adj.set(a,[]).get(a)).push([b,d]);};
+  for(const area of INFIL_AREAS){const n=area.nodes;for(let i=0;i<n.length;i++)for(let j=i+1;j<n.length;j++){add(n[i],n[j]);add(n[j],n[i]);}}
+  const nodesOf=id=>INFIL_AREAS.find(a=>a.id===id)?.nodes??[];
+  const dist=new Map(),prev=new Map(),todo=new Set(Object.keys(N));
+  for(const n of nodesOf(start))dist.set(n,Math.hypot(N[n].x-p.x,N[n].z-p.z));
+  const goals=new Set(nodesOf(end));
+  while(todo.size){
+    let u=null,best=Infinity;for(const n of todo){const d=dist.get(n)??Infinity;if(d<best){best=d;u=n;}}
+    if(u==null)break;todo.delete(u);
+    for(const [v,w] of adj.get(u)??[]){const nd=best+w;if(nd<(dist.get(v)??Infinity)){dist.set(v,nd);prev.set(v,u);}}
+  }
+  let last=null,bestEnd=Infinity;
+  for(const g of goals){const d=(dist.get(g)??Infinity)+Math.hypot(N[g].x-goal.x,N[g].z-goal.z);if(d<bestEnd){bestEnd=d;last=g;}}
+  if(!last)return [p,goal];
+  const chain=[];for(let n=last;n;n=prev.get(n))chain.unshift(N[n]);
+  return [p,...chain,goal];
+}
+// Points every `step` metres along a path, starting `from` metres in, for at most `count` points.
+export function samplePath(path,from=1.2,step=1.5,count=4){
+  const out=[];let walked=0,next=from;
+  for(let i=1;i<path.length&&out.length<count;i++){
+    const a=path[i-1],b=path[i],len=Math.hypot(b.x-a.x,b.z-a.z);if(len<1e-6)continue;
+    while(next<=walked+len&&out.length<count){const f=(next-walked)/len;out.push({x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,angle:Math.atan2(b.x-a.x,b.z-a.z)});next+=step;}
+    walked+=len;
+  }
+  return out;
+}
