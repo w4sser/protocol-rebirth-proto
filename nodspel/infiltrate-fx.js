@@ -2,17 +2,16 @@
 // Render-only; reads round/stealth state, never mutates gameplay.
 //  - floor chevrons toward the next objective (cyan = system)
 //  - guard vision cones clipped by walls/cover, brightening with suspicion (coral = danger)
-//  - a suspicion arc at each guard's feet + "?" / "!" glyphs; a radio ring while an alerted guard calls it in
-//  - noise rings sized to the noise radius (footsteps / dash in bone white, gunshots in coral)
-//  - a detection arc at the player's feet, a takedown ring, the powered-down sleeper's charging dock
-import {infilObjective,infilGuidePath,samplePath,doorRequirement,DOOR_COLORS,INFIL_SLEEPER} from './infiltrate-level.js?v=2.28.97';
-import {aimConePoints} from './physics.mjs?v=2.28.97';
-import {STEALTH,coneRangeOf} from './stealth.js?v=2.28.97';
-import {GADGETS,laserOn,laserWarn} from './infiltrate-gadgets.js?v=2.28.97';
-import {INFIL_SIGNS} from './infiltrate-level.js?v=2.28.97';
+//  - a suspicion arc at each guard's feet + yellow "?" / red "!" glyphs; a radio ring while an alerted guard calls it in
+//  - a takedown ring, the powered-down sleeper's charging dock, a hangar-seal countdown on the door itself
+import {infilObjective,infilGuidePath,samplePath,doorRequirement,DOOR_COLORS,INFIL_SLEEPER,hangarPhase} from './infiltrate-level.js?v=2.28.98';
+import {aimConePoints} from './physics.mjs?v=2.28.98';
+import {STEALTH,coneRangeOf} from './stealth.js?v=2.28.98';
+import {GADGETS,laserOn,laserWarn} from './infiltrate-gadgets.js?v=2.28.98';
+import {INFIL_SIGNS} from './infiltrate-level.js?v=2.28.98';
 
 const GUIDE='#3FE0D0',DANGER='#E4705F',BONE='#F2E6C8',JAM='#3FE0D0',GOLD='#F2C14E';
-const CHEVRONS=4,CONE_CAP=220,RING_SEG=48,NOISE_POOL=14;
+const CHEVRONS=4,CONE_CAP=220,RING_SEG=48;
 
 function glyphTexture(THREE,text,color,size=128){
   const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');
@@ -51,10 +50,10 @@ export function createInfiltrateFx(THREE,scene){
   const chevrons=[];
   for(let i=0;i<CHEVRONS;i++){const m=new THREE.Mesh(chevGeo,keep(basic(THREE,GUIDE,.6)));m.renderOrder=4;m.visible=false;group.add(m);chevrons.push(m);}
   // ---- shared textures ----
-  const tex={q:keep(glyphTexture(THREE,'?',BONE)),bang:keep(glyphTexture(THREE,'!',DANGER)),z:keep(glyphTexture(THREE,'z',GUIDE)),
-    takedown:keep(labelTexture(THREE,'TAKEDOWN · STAY',GUIDE)),off:keep(labelTexture(THREE,'POWERED DOWN',GUIDE)),radio:keep(labelTexture(THREE,'RADIOING',DANGER)),jammed:keep(labelTexture(THREE,'JAMMED',GUIDE)),hacking:keep(labelTexture(THREE,'HACKING · LOUD',DANGER)),keycard:keep(labelTexture(THREE,'KEYCARD',GOLD)),incoming:keep(labelTexture(THREE,'INCOMING',DANGER)),shield:keep(labelTexture(THREE,'SHIELD',GUIDE))};
+  const tex={q:keep(glyphTexture(THREE,'?',GOLD)),qBone:keep(glyphTexture(THREE,'?',BONE)),bang:keep(glyphTexture(THREE,'!',DANGER)),z:keep(glyphTexture(THREE,'z',GUIDE)),
+    takedown:keep(labelTexture(THREE,'TAKEDOWN · STAY',GUIDE)),off:keep(labelTexture(THREE,'POWERED DOWN',GUIDE)),radio:keep(labelTexture(THREE,'RADIOING',DANGER)),jammed:keep(labelTexture(THREE,'JAMMED',GUIDE)),hacking:keep(labelTexture(THREE,'HACKING · LOUD',DANGER)),opens:keep(labelTexture(THREE,'OPENS IN 0:00',DANGER)),seals:keep(labelTexture(THREE,'SEALS IN 0:00',GOLD)),keycard:keep(labelTexture(THREE,'KEYCARD',GOLD)),incoming:keep(labelTexture(THREE,'INCOMING',DANGER)),shield:keep(labelTexture(THREE,'SHIELD',GUIDE))};
   const sprite=(t,w,h)=>{const s=new THREE.Sprite(keep(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false,depthWrite:false,toneMapped:false,fog:false})));s.scale.set(w,h,1);s.renderOrder=9;s.visible=false;group.add(s);return s;};
-  const arcGeo=keep(arcGeometry(THREE,.6,.84)),radioGeo=keep(arcGeometry(THREE,.9,1.04)),playerArcGeo=keep(arcGeometry(THREE,.78,1.0)),tdGeo=keep(arcGeometry(THREE,.9,1.04));
+  const arcGeo=keep(arcGeometry(THREE,.6,.84)),radioGeo=keep(arcGeometry(THREE,.9,1.04)),tdGeo=keep(arcGeometry(THREE,.9,1.04));
   // ---- per guard visuals (lazily created) ----
   const guards=new Map();
   function guardFx(e){
@@ -68,11 +67,7 @@ export function createInfiltrateFx(THREE,scene){
     group.add(fill,edge,arc,radio);
     g={fill,edge,arc,radio,glyph:sprite(tex.q,.95,.95),tag:sprite(tex.off,1.9,.48)};guards.set(e.id,g);return g;
   }
-  // ---- noise rings ----
-  const ringGeo=keep(new THREE.RingGeometry(.955,1,64));ringGeo.rotateX(-Math.PI/2);
-  const rings=[];for(let i=0;i<NOISE_POOL;i++){const m=new THREE.Mesh(ringGeo,keep(basic(THREE,BONE,.6)));m.renderOrder=6;m.visible=false;group.add(m);rings.push(m);}
-  // ---- player arc + takedown ring ----
-  const playerArc=new THREE.Mesh(playerArcGeo,keep(basic(THREE,DANGER,.95)));playerArc.renderOrder=6;group.add(playerArc);
+  // ---- takedown ring (no player detection ring, no noise rings) ----
   const tdRing=new THREE.Mesh(tdGeo,keep(basic(THREE,GUIDE,.95)));tdRing.renderOrder=6;group.add(tdRing);
   const tdOutline=new THREE.Mesh(keep(arcGeometry(THREE,.9,1.04)),keep(basic(THREE,GUIDE,.3)));tdOutline.renderOrder=5;group.add(tdOutline);
   const tdTag=sprite(tex.takedown,2.1,.52);
@@ -141,6 +136,16 @@ export function createInfiltrateFx(THREE,scene){
   const wedgeGeo=new THREE.BufferGeometry();wedgeGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(24*9),3));keep(wedgeGeo);
   const wedge=new THREE.Mesh(wedgeGeo,keep(basic(THREE,GUIDE,.32)));wedge.renderOrder=3;wedge.frustumCulled=false;wedge.visible=false;group.add(wedge);
   const shieldTag=sprite(tex.shield,1.3,.34);
+  // hangar-seal countdown: a large world-space label on the door itself (not a decluttered DOM label)
+  const sealTag=sprite(tex.opens,2.6,.64);let sealKey='';
+  const sealCanvas=document.createElement('canvas');sealCanvas.width=512;sealCanvas.height=96;
+  const sealTex=keep(new THREE.CanvasTexture(sealCanvas));sealTex.colorSpace=THREE.SRGBColorSpace;sealTag.material.map=sealTex;
+  function paintSeal(text,color){
+    const g=sealCanvas.getContext('2d');g.clearRect(0,0,512,96);
+    g.font='800 48px system-ui, sans-serif';g.textAlign='center';g.textBaseline='middle';
+    g.fillStyle='rgba(10,14,18,.88)';g.fillRect(8,8,496,80);g.strokeStyle=color;g.lineWidth=5;g.strokeRect(8,8,496,80);
+    g.fillStyle=color;g.fillText(text,256,52);sealTex.needsUpdate=true;
+  }
 
   // HUD markers (read by game.mjs): the next doorway toward the objective, and where reinforcements are about to arrive
   const markers={obj:{on:false,x:0,z:0,label:''},inc:{on:false,x:0,z:0,label:''}};
@@ -178,9 +183,11 @@ export function createInfiltrateFx(THREE,scene){
         let j=0;ep[j++]=fan[0].x;ep[j++]=y+.005;ep[j++]=fan[0].z;for(let i=1;i<=n;i++){ep[j++]=fan[i].x;ep[j++]=y+.005;ep[j++]=fan[i].z;}ep[j++]=fan[0].x;ep[j++]=y+.005;ep[j++]=fan[0].z;
         g.edge.geometry.setDrawRange(0,n+2);g.edge.geometry.attributes.position.needsUpdate=true;
         const searching=s.state==='search'||s.state==='investigate',pulse=searching?.08*Math.sin(clock/140):0;
-        g.fill.material.opacity=Math.min(.6,.13+.37*s.sus+pulse+(searching?.06:0));
-        g.edge.material.opacity=Math.min(1,.5+.5*s.sus);
-        g.fill.material.color.set(e.coneJammed?JAM:DANGER);g.edge.material.color.set(e.coneJammed?JAM:DANGER);
+        const hot=Math.max(s.sus,searching?.45:0);
+        g.fill.material.opacity=Math.min(.62,.22+.4*hot+pulse);
+        g.edge.material.opacity=Math.min(1,.65+.35*hot);
+        const col=e.coneJammed?JAM:(hot>.55?DANGER:GOLD);
+        g.fill.material.color.set(col);g.edge.material.color.set(col);
       }
       // suspicion arc at the feet, radio ring while calling it in
       g.arc.position.set(e.x,.06,e.z);g.radio.position.set(e.x,.065,e.z);
@@ -191,7 +198,7 @@ export function createInfiltrateFx(THREE,scene){
       // glyph above the head
       const head=(e.labelY??1.7)+.5;
       let glyph=null;
-      if(alive){if(aware)glyph=tex.bang;else if(groggy||s.state==='investigate'||s.state==='search'||(s.state==='suspicious'&&s.sus>.08))glyph=tex.q;}
+      if(alive){if(aware)glyph=tex.bang;else if(s.state==='suspicious'&&s.sus>.05)glyph=tex.q;else if(groggy||s.state==='investigate'||s.state==='search')glyph=tex.qBone;}
       g.glyph.visible=!!glyph;if(glyph){g.glyph.material.map=glyph;const pop=1+.18*Math.max(0,Math.sin(clock/110));g.glyph.scale.set(.95*pop,.95*pop,1);g.glyph.position.set(e.x,head,e.z);}
       // tag: POWERED DOWN on the dock / RADIOING while calling
       const tagTex=alive&&asleep?tex.off:radioing?tex.radio:null;
@@ -199,16 +206,6 @@ export function createInfiltrateFx(THREE,scene){
       if(e.infilSleeper){zSprite.visible=alive&&asleep;if(zSprite.visible){const t=(clock/900)%1;zSprite.position.set(e.x+.35+t*.25,1.25+t*.6,e.z);zSprite.material.opacity=1-t;}}
     }
     for(const [id,g] of guards)if(!live.has(id)){for(const o of [g.fill,g.edge,g.arc,g.radio,g.glyph,g.tag])o.visible=false;}
-    // noise rings
-    const noises=st?.noises??[];let r=0;
-    for(let i=noises.length-1;i>=0&&r<NOISE_POOL;i--){
-      const n=noises[i],age=clock-n.at;if(age<0||age>STEALTH.noiseShowMs)continue;
-      const m=rings[r++],t=age/STEALTH.noiseShowMs,grow=Math.min(1,age/320);
-      m.visible=true;m.position.set(n.x,.07,n.z);m.scale.setScalar(Math.max(.3,n.r*(.35+.65*grow)));
-      m.material.color.set(n.kind==='shot'||n.kind==='hack'?DANGER:BONE);
-      m.material.opacity=(n.kind==='shot'?.95:n.kind==='takedown'?.35:.7)*(1-t*t);
-    }
-    for(;r<NOISE_POOL;r++)rings[r].visible=false;
     // gadgets
     const gd=round.gadgets;
     if(gd){
@@ -262,9 +259,12 @@ export function createInfiltrateFx(THREE,scene){
         for(let i=0;i<N;i++){const a0=f-half+2*half*i/N,a1=f-half+2*half*(i+1)/N;
           pa[k++]=w.x;pa[k++]=.045;pa[k++]=w.z;pa[k++]=w.x+Math.sin(a0)*1.9;pa[k++]=.045;pa[k++]=w.z+Math.cos(a0)*1.9;pa[k++]=w.x+Math.sin(a1)*1.9;pa[k++]=.045;pa[k++]=w.z+Math.cos(a1)*1.9;}
         wedgeGeo.attributes.position.needsUpdate=true;shieldTag.position.set(w.x+Math.sin(f)*1.3,1.5,w.z+Math.cos(f)*1.3);}}
-    // player detection arc
-    playerArc.position.set(position.x,.08,position.z);
-    setArc(playerArc,over?0:Math.min(1,st?.maxSuspicion??0));
+    // hangar door countdown (big, always-on while the lock is counting)
+    {const seal=hangarPhase(round,clock),d=seal.door,show=!over&&d&&(seal.phase==='sealed'||seal.phase==='sealing');
+      sealTag.visible=!!show;
+      if(show){const key=seal.phase+':'+seal.text+(seal.phase==='sealed'?' · JACK -10 s':' · GET OUT');
+        if(sealKey!==key){sealKey=key;paintSeal(key,seal.phase==='sealed'?DANGER:GOLD);}
+        sealTag.position.set(d.x,2.15,d.z);}}
     // takedown
     const td=takedown&&!over?takedown:null;
     tdRing.visible=tdOutline.visible=tdTag.visible=!!td;

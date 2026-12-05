@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRound,hitEnemy} from '../round.js';
 import {initDepthRound,inDepthExtract} from '../depth-raid.js';
-import {STEALTH,stepStealth,emitNoise,hears,guardSees,suspicionRate,triggerAlarm,takedownCandidate,stealthObstacles,reinforcementSpawns,guardUnaware} from '../stealth.js';
+import {STEALTH,stepStealth,queueAlert,alertFromPoint,guardSees,suspicionRate,triggerAlarm,takedownCandidate,stealthObstacles,reinforcementSpawns,guardUnaware,cutHangarSeal,hangarSealState,fmtClock} from '../stealth.js';
 import {INFIL_KEY} from '../infiltrate-level.js';
 
 function setup(){
@@ -17,12 +17,14 @@ const front=(e,d)=>({x:e.x+Math.sin(e.facing)*d,z:e.z+Math.cos(e.facing)*d});
 const behind=(e,d)=>({x:e.x-Math.sin(e.facing)*d,z:e.z-Math.cos(e.facing)*d});
 
 test('suspicion fills faster up close, moving fast and with a full bag; sneaking is slower',()=>{
-  const near=suspicionRate(1,6),far=suspicionRate(5.5,6);
-  assert.ok(near>far*1.8,'close is much faster');
-  assert.ok(suspicionRate(3,6,{running:true})>suspicionRate(3,6,{moving:true}));
-  assert.ok(suspicionRate(3,6,{moving:true})>suspicionRate(3,6,{}));
-  assert.ok(suspicionRate(3,6,{bag:1.5})>suspicionRate(3,6,{bag:1}));
-  assert.ok(Math.abs(1/suspicionRate(0,6,{moving:true})-STEALTH.fillNearS)<1e-9);
+  const near=suspicionRate(0,STEALTH.coneRange,{moving:true}),far=suspicionRate(STEALTH.coneRange,STEALTH.coneRange,{moving:true});
+  assert.ok(near>far,'close is faster');
+  assert.ok(Math.abs(1/near-STEALTH.fillNearS)<1e-9);
+  assert.ok(Math.abs(1/far-STEALTH.fillFarS)<1e-9);
+  assert.ok(STEALTH.fillFarS<=1.2&&STEALTH.fillNearS>=.8);
+  assert.ok(suspicionRate(3,STEALTH.coneRange,{running:true})>suspicionRate(3,STEALTH.coneRange,{moving:true}));
+  assert.ok(suspicionRate(3,STEALTH.coneRange,{moving:true})>suspicionRate(3,STEALTH.coneRange,{}));
+  assert.ok(suspicionRate(3,STEALTH.coneRange,{bag:1.5})>suspicionRate(3,STEALTH.coneRange,{bag:1}));
 });
 
 test('a guard sees the player in its cone with a clear line, not behind it and not through a wall',()=>{
@@ -72,26 +74,30 @@ test('an unaware guard shot in the back drops in one hit; an alerted one takes n
   assert.ok(f.health>0,'alerted guard survives one shot');
 });
 
-test('noise is visual and local: guards inside the ring investigate, walls halve the radius',()=>{
-  const {round,st,obs,g}=setup(),e=g('infil-dock');
-  const n=emitNoise(st,e.x+3,e.z+3,'run',0);
-  assert.equal(n.r,STEALTH.noise.run);assert.ok(st.noises.includes(n),'kept for the ring');
-  assert.ok(hears(e,{x:e.x+2,z:e.z,r:3.5},obs));
-  assert.ok(!hears(e,{x:e.x+5,z:e.z,r:3.5},obs),'outside the ring');
-  // the hall guard behind the dock's north wall hears a shot only within half the radius
-  const hall=g('infil-hall');const shot={x:hall.x,z:-3,r:12};
-  assert.equal(hears(hall,shot,obs),Math.hypot(hall.x-shot.x,hall.z-shot.z)<=6);
-  emitNoise(st,e.x+2,e.z,'shot',100);stepStealth(round,st,{x:-6,z:-30},116,.016,{});
-  assert.equal(e.stealth.state,'investigate');assert.ok(e.stealth.sus>0);
+test('shots alert only guards who can see the shooter or stand within a small radius; running makes no sound',()=>{
+  const {round,st,obs,g}=setup(),e=g('infil-dock'),far=g('infil-sleeper');
+  // running next to an awake guard does not wake the floor
+  run(round,st,{x:e.x+4,z:e.z+4},0,800,{moving:true,running:true});
+  assert.ok(!['alert','hunt'].includes(e.stealth.state),'running is quiet');
+  assert.equal(far.stealth.state,'asleep');
+  // a shot beside the dock guard alerts it; a sleeper two rooms away stays down
+  st.events=[];alertFromPoint(round,st,{x:e.x+1,z:e.z},200,{kind:'shot',player:{x:e.x+1,z:e.z},obstacles:obs});
+  assert.equal(e.stealth.state,'alert');
+  assert.equal(far.stealth.state,'asleep','far sleeper does not hear a shot');
+  // a shot behind a wall, outside the near radius, does not alert through LOS
+  const {round:r2,st:s2,obs:o2,g:g2}=setup(),hall=g2('infil-hall');
+  const behindWall={x:hall.x,z:-3}; // dock side of the hall's north wall, typically > shotNearR and no LOS
+  const d=Math.hypot(hall.x-behindWall.x,hall.z-behindWall.z);
+  if(d>STEALTH.shotNearR){alertFromPoint(r2,s2,behindWall,0,{kind:'shot',player:behindWall,obstacles:o2});assert.notEqual(hall.stealth.state,'alert');}
 });
 
-test('the powered-down sleeper ignores sight, wakes on running or a shot nearby, and can be taken down',()=>{
-  const {round,st,g}=setup(),e=g('infil-sleeper');
+test('the powered-down sleeper ignores sight, stays down if you walk or run past, wakes on a nearby shot, and can be taken down',()=>{
+  const {round,st,obs,g}=setup(),e=g('infil-sleeper');
   assert.equal(e.stealth.state,'asleep');
-  run(round,st,front(e,2),0,3000,{moving:true});
-  assert.equal(e.stealth.state,'asleep','walking past is fine');
+  run(round,st,front(e,2),0,3000,{moving:true,running:true});
+  assert.equal(e.stealth.state,'asleep','walking or running past is fine');
   assert.equal(takedownCandidate(round,{x:e.x+.8,z:e.z})?.id,e.id,'sleeper can be taken down from any side');
-  run(round,st,{x:e.x+2.5,z:e.z},3000,500,{moving:true,running:true});
+  alertFromPoint(round,st,{x:e.x+1.2,z:e.z},4000,{kind:'shot',player:{x:e.x+1.2,z:e.z},obstacles:obs});
   assert.ok(['groggy','investigate'].includes(e.stealth.state),e.stealth.state);
 });
 
@@ -117,9 +123,11 @@ test('alarm: 60 s lockdown seals the hangar for a while then reopens; bulkheads 
   assert.ok(round.level.enemies.some(e=>e.infilReinforcement),'first wave');
   t=run(round,st,{x:17,z:-3},t,STEALTH.alarm.lockdownMs-t+100);
   assert.equal(st.alarm.sealed,true);assert.equal(round.depth.extractOpen,false);
+  assert.equal(door('infil-hangar-seal').locked,true,'hangar door seals at lockdown');
   round.health=1e6;
   t=run(round,st,{x:17,z:-3},t,STEALTH.alarm.sealMs+100);
   assert.equal(st.alarm.sealed,false);assert.equal(round.depth.extractOpen,true);
+  assert.equal(door('infil-hangar-seal').locked,false,'hangar door opens itself');
   assert.deepEqual(round.bag,{scrap_alloy:3},'the alarm never touches the bag');
   assert.equal(round.over,false);
 });
@@ -160,4 +168,25 @@ test('PR5: reinforcements are about half of before, warned ahead, from a named d
   assert.ok(warns[0].t<=STEALTH.alarm.waves[0].at-STEALTH.alarm.warnMs+40,'announced '+STEALTH.alarm.warnMs+' ms ahead');
   assert.equal(spawnAt.length,total,'one guard per spawn');
   assert.ok(spawnAt[1]-spawnAt[0]>=STEALTH.alarm.staggerMs-40,'staggered, not dumped together');
+});
+
+
+test('PR6: hangar door locks at lockdown, JACK cuts 10 s, and it opens at zero',()=>{
+  const {round,st}=setup(),player={x:16,z:-3},door=()=>round.level.doors.find(d=>d.infilHangarSeal);
+  triggerAlarm(round,st,'test',0,player);
+  assert.equal(door().locked,false,'still open during the 60 s warning');
+  assert.equal(hangarSealState(round,1000).phase,'sealing');
+  assert.match(hangarSealState(round,1000).text,/SEALS IN 0:59|SEALS IN 1:00/);
+  let t=run(round,st,player,0,STEALTH.alarm.lockdownMs+100);
+  assert.equal(st.alarm.sealed,true);assert.equal(door().locked,true);
+  assert.equal(hangarSealState(round,t).phase,'sealed');
+  assert.match(hangarSealState(round,t).text,/OPENS IN/);
+  const left=st.alarm.reopenAt-t;
+  const after=cutHangarSeal(round,st,t);
+  assert.ok(Math.abs(after-(left-STEALTH.alarm.jackCutMs))<40,'JACK shaves 10 s');
+  assert.equal(door().locked,true,'does not pop open from one JACK');
+  // jump to the new zero
+  t=run(round,st,player,t,after+50);
+  assert.equal(st.alarm.sealed,false);assert.equal(door().locked,false);
+  assert.equal(fmtClock(0),'0:00');assert.equal(fmtClock(26000),'0:26');
 });
