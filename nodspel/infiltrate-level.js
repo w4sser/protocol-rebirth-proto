@@ -5,7 +5,7 @@
 //
 // Plan view (x right, z toward the camera). Routes: Dock -> Hall -> Barracks (keycard) -> Hall ->
 // QUIET duct or LOUD Control -> Airlock gate -> Hangar extract. Vault (greedy) is off Control.
-import {RULES} from './levels.js?v=2.28.97';
+import {RULES} from './levels.js?v=2.28.98';
 
 export const INFIL_T=RULES.wallThickness; // 0.4
 export const INFIL_CLEAR=2.4;              // corridor clear width (= Depth clear width)
@@ -72,11 +72,12 @@ export const INFIL_AREAS=[
 
 // BIT introduces every system once (bug-lint bit-introduces-systems-first); ids are persisted as seen.
 export const INFIL_LINES=Object.freeze({
-  // raid-start intro: two short cards (goal, then what the rings on the floor mean)
+  // raid-start intro: two short cards (goal, then what the coral cones mean)
   introId:'infil_goal',intro:"Get the keycard from Barracks. The vault is optional and shiny. Then walk out through the hangar. Seen or unseen is your call.",
-  ringsId:'infil_rings',rings:"Rings on the floor are noise. Running, shooting and hacking make them, and anything inside a ring comes to look.",
+  conesId:'infil_cones2',cones:"The coral fan is what they see. Stay out of it. The meter fills if you don't.",
   coneId:'infil_cone',cone:"Coral is where they look. Standing in it is a decision. A short one.",
-  noiseId:'infil_noise',noise:"Loud things make rings. Anything inside the ring comes to look. Walk softly.",
+  sealedId:'infil_sealed',warn:'#F2C14E',sealed:"Hangar's sealed. It opens itself. Count, or JACK it to cut ten seconds.",
+  reopenedId:'infil_reopened',reopened:"Hangar's open. Walk out.",
   sleeperId:'infil_sleeper',sleeper:"Powered down on its dock. Run near it and it reboots grumpy.",
   radioId:'infil_radio',radio:"It's calling home. You have two and a half seconds to disagree.",
   alarmId:'infil_alarm',alarm:"Well. That was the quiet part. Sixty seconds to the hangar.",
@@ -138,6 +139,7 @@ export function buildInfiltrateLevel(seed='infiltrate'){
   // Doors: the keycard gate is always locked; bulkheads start open and seal on the alarm (stealth.js).
   const doors=[
     {id:'infil-gate',x:17,z:-1.2,w:INFIL_LW,d:.3,h:1.6,locked:true,key:INFIL_KEY,infilGate:true},
+    {id:'infil-hangar-seal',x:17,z:.95,w:INFIL_LW,d:.3,h:1.6,locked:false,infilHangarSeal:true},
     {id:'infil-bh-dock',x:-2,z:-4.7,w:INFIL_LW,d:.3,h:1.6,locked:false,infilBulkhead:'dock'},
     {id:'infil-bh-barracks',x:-4,z:-23.8,w:INFIL_LW,d:.3,h:1.6,locked:false,infilBulkhead:'barracks'},
     {id:'infil-bh-vault',x:18,z:-22.8,w:INFIL_LW,d:.3,h:1.6,locked:false,infilBulkhead:'vault'},
@@ -176,11 +178,24 @@ export const INFIL_AIRLOCK_POINT={x:16,z:-3.4};
 // Current objective, step by step: keycard -> reach the airlock (duct = quiet / Control = loud) -> use the card on the
 // gate -> extract. `text` is the always-visible HUD line, `short` the on-map marker label. The vault is an optional
 // side goal (`optional`), never required to leave. Without `position` the route step stands in for "reach the airlock".
-export function infilObjective(round,position){
+export function fmtInfilClock(ms){const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+export function hangarPhase(round,now=round?.gameNow??0){
+  const a=round?.stealth?.alarm;
+  if(!a)return {phase:'open',left:0,text:''};
+  if(a.sealed){const left=Math.max(0,(a.reopenAt??now)-now);return {phase:'sealed',left,text:'OPENS IN '+fmtInfilClock(left)};}
+  if(a.reopenAt!=null)return {phase:'reopened',left:0,text:'OPEN'};
+  const left=Math.max(0,a.lockdownAt-now);return {phase:'sealing',left,text:'SEALS IN '+fmtInfilClock(left)};
+}
+export function infilObjective(round,position,now=round?.gameNow??0){
   const gate=round?.level?.doors?.find(d=>d.infilGate);
   const vaultLooted=!!round?.level?.lootBoxes?.some(b=>b.infilVault&&b.marked&&b.collected);
   const vault=vaultLooted||round?.stealth?.alarm?null:{text:'OPTIONAL · VAULT LOOT NORTH OF CONTROL · JACK OR HACK THE DOOR',short:'VAULT'};
-  if(gate&&!gate.locked)return {id:'extract',step:4,label:'EXTRACT',short:'HANGAR',text:'EXTRACT AT THE HANGAR',hint:'HANGAR',point:INFIL_EXIT,optional:null};
+  if(gate&&!gate.locked){
+    const seal=hangarPhase(round,now),hangarDoor=round?.level?.doors?.find(d=>d.infilHangarSeal);
+    if(seal.phase==='sealed')return {id:'extract',step:4,label:'SEALED',short:seal.text,text:'HANGAR SEALED · '+seal.text+' · HIDE OR HOLD',hint:'HIDE OR HOLD',point:hangarDoor??INFIL_EXIT,optional:null};
+    if(seal.phase==='sealing')return {id:'extract',step:4,label:'GET OUT',short:seal.text,text:'GET OUT · HANGAR '+seal.text,hint:'GET OUT',point:INFIL_EXIT,optional:null};
+    return {id:'extract',step:4,label:'EXTRACT',short:'HANGAR',text:'EXTRACT AT THE HANGAR',hint:'HANGAR',point:INFIL_EXIT,optional:null};
+  }
   if(round?.keys?.includes(INFIL_KEY)){
     const here=position?infilAreaAt(position):null;
     if(here==='airlock'||here==='c-hangar')return {id:'gate',step:3,label:'GATE',short:'GATE',text:'USE THE KEYCARD ON THE GATE',hint:'KEYCARD IN HAND',point:INFIL_NODES.gate,optional:vault};
@@ -190,8 +205,17 @@ export function infilObjective(round,position){
   return {id:'card',step:1,label:'KEYCARD',short:'KEYCARD',text:'FIND THE KEYCARD · BARRACKS',hint:'BARRACKS',point:card?{x:card.x,z:card.z}:INFIL_SLEEPER,optional:vault};
 }
 // What a locked door needs, in words: shown on the door label and in the bump toast. Pure; `jack` = BIT can JACK this raid.
-export const DOOR_COLORS=Object.freeze({keycard:'#F2C14E',jack:'#3FE0D0',sealed:'#E4705F'});
-export function doorRequirement(round,door,{jack=true}={}){
+export const DOOR_COLORS=Object.freeze({keycard:'#F2C14E',jack:'#3FE0D0',warn:'#F2C14E',sealed:'#E4705F'});
+export function doorRequirement(round,door,{jack=true,now}={}){
+  const at=now??round?.gameNow??0;
+  if(door?.infilHangarSeal){
+    const seal=hangarPhase(round,at);
+    if(seal.phase==='sealed')return {kind:'sealed',have:false,label:'HANGAR · '+seal.text+(jack?' · JACK -10 s':''),short:seal.text,
+      toast:jack?`Hangar is sealed. It opens in ${fmtInfilClock(seal.left)}. Hide or hold. JACK cuts 10 s.`:`Hangar is sealed. It opens in ${fmtInfilClock(seal.left)}. Hide or hold.`};
+    if(seal.phase==='sealing')return {kind:'warn',have:true,label:'HANGAR · '+seal.text+' · GET OUT',short:seal.text,
+      toast:`Hangar is still open. It seals in ${fmtInfilClock(seal.left)}. Get out.`};
+    return null;
+  }
   if(!door||!door.locked)return null;
   if(door.infilGate){
     const have=!!round?.keys?.includes(door.key);
@@ -199,9 +223,9 @@ export function doorRequirement(round,door,{jack=true}={}){
       :{kind:'keycard',have:false,label:'GATE · KEYCARD FROM BARRACKS',short:'KEYCARD',toast:'Needs the keycard. It is in Barracks, next to the sleeping robot.'};
   }
   if(door.infilVaultDoor)return jack
-    ?{kind:'jack',label:'VAULT · JACK OR HACK (LOUD)',short:'JACK / HACK',toast:'Vault door. Tap JACK next to it, or stand still 4 s to hack it. Hacking is loud.'}
-    :{kind:'jack',label:'VAULT · HOLD STILL TO HACK (LOUD)',short:'HACK',toast:'Vault door. Stand still next to it for 4 s to hack it. Hacking is loud.'};
-  if(door.infilBulkhead)return {kind:'sealed',label:'SEALED BY THE ALARM',short:'SEALED',toast:'Sealed by the alarm. Another way round.'};
+    ?{kind:'jack',label:'VAULT · JACK OR HACK (LOUD)',short:'JACK / HACK',toast:'Vault door. Tap JACK next to it, or stand still 4 s to hack it. Hacking is loud — nearby guards will notice.'}
+    :{kind:'jack',label:'VAULT · HOLD STILL TO HACK (LOUD)',short:'HACK',toast:'Vault door. Stand still next to it for 4 s to hack it. Hacking is loud — nearby guards will notice.'};
+  if(door.infilBulkhead)return {kind:'sealed',label:'SEALED BY THE ALARM',short:'SEALED',toast:'That room is sealed by the alarm. You do not need it — go to the hangar.'};
   return {kind:'keycard',label:'LOCKED',short:'LOCKED',toast:'Locked.'};
 }
 // Shortest doorway path from p to the goal point (Dijkstra over the doorway graph). Returns [p,...,goal].

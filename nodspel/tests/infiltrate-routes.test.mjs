@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRound,hitEnemy,doorSolids,stepDoors} from '../round.js';
 import {initDepthRound,inDepthExtract} from '../depth-raid.js';
-import {stepStealth,takedownCandidate,emitNoise,coneRangeOf,STEALTH,guardUnaware} from '../stealth.js';
+import {stepStealth,takedownCandidate,queueAlert,coneRangeOf,STEALTH,guardUnaware} from '../stealth.js';
 import {stepGadgets,tryJack,laserOn,laserWarn,cameraFacing,GADGETS} from '../infiltrate-gadgets.js';
 import {movePlayer,traceTargets} from '../physics.mjs';
 import {inSightCone,angleDiff,angleTo} from '../encounters.js';
@@ -23,7 +23,7 @@ export const LOUD=[{x:-2,z:-4.5},{x:-2,z:-9},{x:-3.6,z:-15},{x:-4,z:-19},{x:-4,z
 export function play(route,loud){
   const round=createRound(`routes-${loud?'loud':'quiet'}`,0);initDepthRound(round,true,0,{infiltrate:true});
   const level=round.level,st=round.stealth,g=round.gadgets;round.bag??={};
-  const p={...INFIL_START};let t=0,i=0,waited=0,td=null,lastShot=-1e9,tripped=null,jacks=0,kills=0,takedowns=0;
+  const p={...INFIL_START};let t=0,i=0,waited=0,td=null,lastShot=-1e9,tripped=null,jacks=0,kills=0,takedowns=0,detected=0;
   const solids=()=>[...level.walls,...level.boxes,...doorSolids(level)];
   const walls=()=>[...level.walls,...doorSolids(level)];
   const clear=(a,b,obs)=>!traceTargets(a,b,obs,[]);
@@ -45,7 +45,7 @@ export function play(route,loud){
     const goal=route[Math.min(i,route.length-1)];
     let moving=false,running=false;
     const cand=takedownCandidate(round,p);
-    if(!loud&&cand){td=td?.id===cand.id?td:{id:cand.id,at:t};if(t-td.at>=STEALTH.takedownMs){const n=emitNoise(st,cand.x,cand.z,'takedown',t);n.target=cand.id;hitEnemy(round,cand.id,t,99,p);takedowns++;td=null;}}
+    if(!loud&&cand){td=td?.id===cand.id?td:{id:cand.id,at:t};if(t-td.at>=STEALTH.takedownMs){hitEnemy(round,cand.id,t,99,p);takedowns++;td=null;}}
     else{
       td=null;
       const dx=goal.x-p.x,dz=goal.z-p.z,d=Math.hypot(dx,dz);
@@ -59,13 +59,14 @@ export function play(route,loud){
     // LOUD: shoot any guard that is onto us
     if(loud&&t-lastShot>300)for(const e of level.enemies){if(!e.stealth||!(e.health>0)||e.stealth.state==='asleep')continue;
       if(Math.hypot(e.x-p.x,e.z-p.z)<8&&clear(p,e,walls())&&(!guardUnaware(e)||inSightCone(e,p,coneRangeOf(e,round),STEALTH.coneHalfDeg))){
-        lastShot=t;emitNoise(st,p.x,p.z,'shot',t);if(hitEnemy(round,e.id,t,e.infilHeavy?1:2,p)&&!(e.health>0))kills++;break;}}
-    stepStealth(round,st,p,t,DT,{moving,running});
+        lastShot=t;queueAlert(st,p,t,'shot');if(hitEnemy(round,e.id,t,e.infilHeavy?1:2,p)&&!(e.health>0))kills++;break;}}
+    round.gameNow=t;stepStealth(round,st,p,t,DT,{moving,running});
     stepGadgets(round,g,st,p,t,DT,{moving,running});
+    if(!loud&&!detected)for(const e of level.enemies)if(e.health>0&&e.stealth&&['alert','hunt'].includes(e.stealth.state))detected=e.id;
     if(st.alarm&&!tripped)tripped={reason:st.alarm.reason,at:t,where:{...p},wp:i};
   }
   return {extracted:inDepthExtract(round,p),t,alarm:st.alarm,tripped,bag:{...round.bag},keysUsed:!level.doors.find(d=>d.infilGate).locked,
-    vaultOpen:!level.doors.find(d=>d.infilVaultDoor).locked,jacks,kills,takedowns,wp:i,p:{...p}};
+    vaultOpen:!level.doors.find(d=>d.infilVaultDoor).locked,jacks,kills,takedowns,detected,wp:i,p:{...p}};
 }
 function segD(p,a,b){const vx=b.x-a.x,vz=b.z-a.z,l2=vx*vx+vz*vz||1,u=Math.max(0,Math.min(1,((p.x-a.x)*vx+(p.z-a.z)*vz)/l2));return Math.hypot(p.x-a.x-vx*u,p.z-a.z-vz*u);}
 
@@ -75,6 +76,7 @@ test('QUIET route: keycard, duct, gate, hangar -- extracts with no alarm',()=>{
   assert.ok(r.keysUsed,'keycard opened the gate');
   assert.ok(r.extracted,`extracted: ${JSON.stringify(r)}`);
   assert.ok(r.t<240000,'well inside the sim cap');
+  assert.equal(r.detected,0,'quiet route: zero detections');
 });
 test('LOUD route: Control, hacked vault, alarm -- still extracts and keeps the bag',()=>{
   const r=play(LOUD,true);

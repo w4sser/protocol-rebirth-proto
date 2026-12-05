@@ -1,27 +1,30 @@
 // PRB-14 INFILTRATE stealth brain (pure: no DOM, no three). Owns every guard tagged `stealth` on the
-// infiltrate floor: patrol -> suspicious -> alert (radio) -> search -> return, noise investigation, the
+// infiltrate floor: patrol -> suspicious -> alert (radio) -> search -> return, the
 // powered-down sleeper, takedowns and the one-way alarm (60 s hangar lockdown, bulkheads, reinforcements).
 // combat.js still does the shooting for a guard while `aggro` is true; this module decides when that is.
-// Noise is VISUAL: every noise is a ring on the floor sized to its radius (most phone players play muted).
-import {RULES} from './levels.js?v=2.28.97';
-import {movePlayer,traceTargets} from './physics.mjs?v=2.28.97';
-import {angleDiff,angleTo,turnToward,inSightCone} from './encounters.js?v=2.28.97';
-import {detectionMultiplier} from './stakes.js?v=2.28.97';
-import {doorSolids} from './round.js?v=2.28.97';
-import {infilGuidePath,infilAreaAt,INFIL_KEY} from './infiltrate-level.js?v=2.28.97';
+// Detection is Commandos-style vision cones only. Shots (and a loud vault hack) alert guards who can see
+// the source, or who stand within a small fixed radius -- no noise rings, no per-frame ring cost.
+import {RULES} from './levels.js?v=2.28.98';
+import {movePlayer,traceTargets} from './physics.mjs?v=2.28.98';
+import {angleDiff,angleTo,turnToward,inSightCone} from './encounters.js?v=2.28.98';
+import {detectionMultiplier} from './stakes.js?v=2.28.98';
+import {doorSolids} from './round.js?v=2.28.98';
+import {infilGuidePath,infilAreaAt,INFIL_KEY} from './infiltrate-level.js?v=2.28.98';
 
 export const STEALTH=Object.freeze({
-  coneRange:6,coneHalfDeg:38,bumpRadius:.9,
-  fillNearS:.8,fillFarS:2.2,decayPerS:.45,           // seconds to fill the meter at 0 m / at full range
+  coneRange:5,coneHalfDeg:38,bumpRadius:.9,
+  fillNearS:.8,fillFarS:1.2,decayPerS:.45,           // seconds to fill the meter at 0 m / at full range
   sneakMul:.75,runMul:1.35,searchConeMul:1.25,
-  alertSightRange:9,lostSightMs:3000,radioMs:2500,
+  alertSightRange:8,lostSightMs:3000,radioMs:2500,
   investigateLookMs:3200,searchLookMs:7000,suspiciousStopS:.35,
   walkSpeed:1.1,investigateSpeed:1.6,searchSpeed:2.0,huntSpeed:2.4,turnRadPerS:4,
-  noise:Object.freeze({shot:12,run:3.5,dash:5,takedown:1.8}),noiseWallMul:.5,noiseShowMs:1300,runNoiseEveryMs:420,
-  noiseSuspicion:.3,bodySuspicion:.6,
+  patrolPauseMs:2000,patrolLookDeg:28,
+  shotNearR:3.2,hackNearR:5,
+  bodySuspicion:.6,
   takedownReach:1.15,takedownMs:900,
-  // Reinforcements: 5 guards in three small, staggered waves (was 9), each announced warnMs ahead with where it arrives from.
-  alarm:Object.freeze({lockdownMs:60000,sealMs:30000,waves:Object.freeze([Object.freeze({at:14000,count:2}),Object.freeze({at:42000,count:2}),Object.freeze({at:60000,count:1})]),warnMs:3500,staggerMs:1700}),
+  // Reinforcements: 5 guards in three small, staggered waves, each announced warnMs ahead with where it arrives from.
+  // Hangar seals at lockdownMs, stays shut sealMs, JACK on the sealed door cuts jackCutMs.
+  alarm:Object.freeze({lockdownMs:60000,sealMs:30000,jackCutMs:10000,waves:Object.freeze([Object.freeze({at:14000,count:2}),Object.freeze({at:42000,count:2}),Object.freeze({at:60000,count:1})]),warnMs:3500,staggerMs:1700}),
   sleeperGroggyMs:1400,
 });
 const S=STEALTH,DEG=Math.PI/180;
@@ -31,7 +34,7 @@ export const guardUnaware=e=>!!e?.stealth&&!AWARE.has(e.stealth.state);
 
 export function createStealth(level,now=0){
   for(const e of level.enemies)if(e.infilGuard)initGuard(e,now);
-  return {status:'calm',noises:[],alarm:null,events:[],lastRunNoiseAt:-Infinity,takedown:null,spawnSerial:0,maxSuspicion:0,bodiesSeen:new Set()};
+  return {status:'calm',alarm:null,events:[],pendingAlerts:[],takedown:null,spawnSerial:0,maxSuspicion:0,bodiesSeen:new Set()};
 }
 function initGuard(e,now){
   const route=(e.route??[{x:e.x,z:e.z}]).map(p=>({...p}));
@@ -68,18 +71,39 @@ export function suspicionRate(d,range,{moving=false,running=false,bag=1}={}){
   return move*bag/seconds;
 }
 
-// ---- noise ----
-// A noise reaches a guard within its radius; through a wall (no clear line) only within radius*noiseWallMul.
-export function emitNoise(st,x,z,kind,now,radius=S.noise[kind]){
-  const n={x,z,r:radius,kind,at:now};st.noises.push(n);
-  if(st.noises.length>24)st.noises.splice(0,st.noises.length-24);
-  st.pendingNoises??=[];st.pendingNoises.push(n);
-  return n;
+// ---- shots / loud hacks (no rings) ----
+// Queue a tell at `origin`. Processed in stepStealth: guards who can see the point, or who stand
+// within `radius`, notice it. The sleeper only wakes when the tell is inside the radius (it has no sight).
+export function queueAlert(st,origin,now,kind='shot'){
+  (st.pendingAlerts??=[]).push({x:origin.x,z:origin.z,kind,at:now});
 }
-export function hears(e,n,obstacles){
-  const d=Math.hypot(e.x-n.x,e.z-n.z);if(d>n.r)return false;
-  if(d<=n.r*S.noiseWallMul)return true;
-  return !traceTargets(n,e,obstacles,[]);
+export function alertFromPoint(round,st,origin,now,{kind='shot',player=origin,radius,obstacles}={}){
+  const obs=obstacles??stealthObstacles(round.level);
+  const R=radius??(kind==='hack'?S.hackNearR:S.shotNearR);
+  for(const e of round.level.enemies){
+    const s=e.stealth;if(!s||!(e.health>0))continue;
+    const d=Math.hypot(e.x-origin.x,e.z-origin.z);
+    const range=coneRangeOf(e,round);
+    const inCone=inSightCone(e,origin,range,S.coneHalfDeg)&&seesPoint(e,origin,obs);
+    const near=d<=R;
+    if(!inCone&&!near)continue;
+    if(s.state==='asleep'){if(near){wake(e,now,origin);st.events.push({type:'woke',id:e.id,kind,at:now});}continue;}
+    if(s.state==='groggy')continue;
+    s.lastKnown={x:player.x,z:player.z};s.lastSeenAt=now;
+    if(AWARE.has(s.state))continue;
+    setState(e,'alert',now,{sus:1,lastKnown:{x:player.x,z:player.z},lastSeenAt:now,radioAt:st.alarm?null:now+S.radioMs});
+    e.aggro=true;e.attackWakeAt=now;e.spawnedAt=-Infinity;
+    st.events.push({type:'alert',id:e.id,kind,at:now});
+  }
+}
+export function fmtClock(ms){const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+// Hangar seal: 'open' | 'sealing' (still walkable, counting down to the close) | 'sealed' | 'reopened'.
+export function hangarSealState(round,now=round?.gameNow??0){
+  const a=round?.stealth?.alarm,door=round?.level?.doors?.find(d=>d.infilHangarSeal);
+  if(!a)return {phase:'open',left:0,door,text:''};
+  if(a.sealed){const left=Math.max(0,(a.reopenAt??now)-now);return {phase:'sealed',left,door,text:'OPENS IN '+fmtClock(left)};}
+  if(a.reopenAt!=null)return {phase:'reopened',left:0,door,text:'OPEN'};
+  const left=Math.max(0,a.lockdownAt-now);return {phase:'sealing',left,door,text:'SEALS IN '+fmtClock(left)};
 }
 
 // ---- movement ----
@@ -96,7 +120,7 @@ function walkTo(e,goal,speed,dt,obstacles,floors,others){
   if(Math.hypot(next.x-e.x,next.z-e.z)<step*.2){s.stuck=(s.stuck??0)+dt;if(s.stuck>1.2){s.stuck=0;s.path.shift();}}else s.stuck=0;
   e.x=next.x;e.z=next.z;return false;
 }
-function look(e,now,dt){const s=e.stealth,t=(now-s.since)/1000;e.facing=turnToward(e.facing??0,s.lookBase+Math.sin(t*1.6)*60*DEG,S.turnRadPerS*dt);}
+function look(e,now,dt,ampDeg=60){const s=e.stealth,t=(now-s.since)/1000;e.facing=turnToward(e.facing??0,s.lookBase+Math.sin(t*1.6)*ampDeg*DEG,S.turnRadPerS*dt);}
 
 // ---- alarm ----
 export function triggerAlarm(round,st,reason,now,player){
@@ -169,14 +193,27 @@ function stepAlarm(round,st,player,now){
   }
   while(a.queue.length&&now>=a.queue[0].at){const q=a.queue.shift();spawnOne(round,st,q.base,q.idx,player,now);}
   if(a.incoming?.spawned&&!a.queue.length)a.incoming=null;
-  // Lockdown: the hangar seals for sealMs, then reopens. The alarm never takes the player's loot.
+  // Lockdown: the hangar door seals for sealMs, then reopens (JACK on the door can cut jackCutMs). Loot is kept.
   if(!a.sealed&&a.reopenAt==null&&now>=a.lockdownAt){
     a.sealed=true;a.reopenAt=now+S.alarm.sealMs;
     if(round.depth)round.depth.extractOpen=false;
+    const door=round.level.doors.find(d=>d.infilHangarSeal);if(door){door.locked=true;door.sealedAt=now;}
     st.events.push({type:'sealed',at:now});
-  }else if(a.sealed&&now>=a.reopenAt){
-    a.sealed=false;if(round.depth)round.depth.extractOpen=true;st.events.push({type:'reopened',at:now});
-  }
+  }else if(a.sealed&&now>=a.reopenAt)reopenHangar(round,st,now);
+}
+function reopenHangar(round,st,now){
+  const a=st.alarm;if(!a?.sealed)return false;
+  a.sealed=false;if(round.depth)round.depth.extractOpen=true;
+  const door=round.level.doors.find(d=>d.infilHangarSeal);if(door){door.locked=false;door.openedAt=now;door.openedBy='timer';}
+  st.events.push({type:'reopened',at:now});return true;
+}
+// JACK the sealed hangar door: shave jackCutMs off the remaining lock (does not open it outright unless time hits 0).
+export function cutHangarSeal(round,st,now,ms=S.alarm.jackCutMs){
+  const a=st?.alarm;if(!a?.sealed||a.reopenAt==null)return 0;
+  a.reopenAt=Math.max(now,a.reopenAt-ms);a.jackCut=(a.jackCut??0)+ms;
+  st.events.push({type:'seal-cut',ms,left:Math.max(0,a.reopenAt-now),at:now});
+  if(now>=a.reopenAt)reopenHangar(round,st,now);
+  return Math.max(0,a.reopenAt-now);
 }
 
 // BIT JACK on a guard: a short reboot (shown as groggy "?"); it then walks back to its route.
@@ -203,13 +240,9 @@ export function stepStealth(round,st,player,now,dt,input={},obstacles=stealthObs
   st.events=[];
   if(round.over||round.pauseAt!=null)return st.events;
   const enemies=round.level.enemies,floors=round.level.floors;
-  // player noises (visual rings)
-  if(input.running&&now-st.lastRunNoiseAt>=S.runNoiseEveryMs){st.lastRunNoiseAt=now;emitNoise(st,player.x,player.z,'run',now);}
-  if(input.dashStarted)emitNoise(st,player.x,player.z,'dash',now);
-  const noises=st.pendingNoises??[];st.pendingNoises=[];
-  // sound is muffled by walls and closed doors only; crates and low cover don't stop a gunshot
-  const soundWalls=noises.length?[...round.level.walls,...doorSolids(round.level)]:null;
   const bag=detectionMultiplier(round),moving=!!input.moving,running=!!input.running;
+  const pending=st.pendingAlerts??[];st.pendingAlerts=[];
+  if(pending.length){const obs=obstacles;for(const n of pending)alertFromPoint(round,st,n,n.at,{kind:n.kind,player,obstacles:obs});}
   let maxSus=0,anyAlert=false,anySearch=false;
   const others=e=>enemies.filter(o=>o!==e&&o.health>0&&o.active!==false).map(o=>({x:o.x,z:o.z,w:.8,d:.8}));
   for(const e of enemies){
@@ -222,18 +255,6 @@ export function stepStealth(round,st,player,now,dt,input={},obstacles=stealthObs
       st.events.push({type:'alert',id:e.id,at:now});
     }
     s.hitSerial=e.hitSerial??0;
-    // hearing
-    for(const n of noises){
-      if(n.kind==='takedown'&&n.target===e.id)continue;
-      if(!hears(e,n,soundWalls))continue;
-      s.heardAt=now;
-      if(s.state==='asleep'){wake(e,now,n);st.events.push({type:'woke',id:e.id,at:now});continue;}
-      if(['patrol','suspicious','return','investigate','search'].includes(s.state)){
-        s.sus=Math.min(.95,Math.max(s.sus,S.noiseSuspicion)+(s.state==='investigate'?.2:0));
-        setState(e,'investigate',now,{lastKnown:{x:n.x,z:n.z},sus:s.sus});
-        st.events.push({type:'heard',id:e.id,kind:n.kind,at:now});
-      }
-    }
     if(s.state==='asleep'){e.aggro=false;continue;}
     if(s.state==='groggy'){e.aggro=false;if(now>=s.until)setState(e,s.lastKnown?'investigate':'return',now,{lastKnown:s.lastKnown,sus:Math.max(s.sus,.3)});continue;}
     // sight
@@ -264,8 +285,8 @@ export function stepStealth(round,st,player,now,dt,input={},obstacles=stealthObs
         e.aggro=false;
         const goal=e.route[s.i%e.route.length];
         if(e.route.length<2){e.facing=turnToward(e.facing??0,e.postFacing??e.facing??0,S.turnRadPerS*dt);break;}
-        if(now<s.until){break;}
-        if(walkTo(e,goal,S.walkSpeed,dt,obstacles,floors,others_)){s.i=(s.i+1)%e.route.length;s.until=now+700;s.path=null;}
+        if(now<s.until){look(e,now,dt,S.patrolLookDeg);break;}
+        if(walkTo(e,goal,S.walkSpeed,dt,obstacles,floors,others_)){s.i=(s.i+1)%e.route.length;s.until=now+S.patrolPauseMs;s.lookBase=e.facing??0;s.path=null;}
         break;}
       case 'suspicious':{
         e.aggro=false;

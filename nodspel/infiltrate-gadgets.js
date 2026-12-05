@@ -1,10 +1,10 @@
 // PRB-14 INFILTRATE gadgets (pure: no DOM, no three): sweeping cameras, laser tripwires, the vault door and
 // BIT JACK. Primitives only -- the visuals live in nodspel/infiltrate-fx.js. Everything that goes wrong here
 // ends in the same one-way alarm as a guard's radio (nodspel/stealth.js triggerAlarm).
-import {traceTargets} from './physics.mjs?v=2.28.97';
-import {angleDiff,angleTo} from './encounters.js?v=2.28.97';
-import {doorSolids} from './round.js?v=2.28.97';
-import {triggerAlarm,emitNoise,stunGuard,guardUnaware} from './stealth.js?v=2.28.97';
+import {traceTargets} from './physics.mjs?v=2.28.98';
+import {angleDiff,angleTo} from './encounters.js?v=2.28.98';
+import {doorSolids} from './round.js?v=2.28.98';
+import {triggerAlarm,queueAlert,cutHangarSeal,stunGuard,guardUnaware} from './stealth.js?v=2.28.98';
 
 export const GADGETS=Object.freeze({
   camRange:7,camHalfDeg:22,camFillS:1.2,camDecayPerS:.6,camSweepDeg:50,camPeriodMs:7000,
@@ -24,7 +24,7 @@ export const INFIL_LASERS=Object.freeze([
   {id:'laser-duct-e',name:'DUCT LASER',a:{x:10,z:-4.2},b:{x:10,z:-1.8},cycle:true,phase:1750},
   {id:'laser-vault',name:'VAULT GRID',a:{x:14.4,z:-25.4},b:{x:21.6,z:-25.4},grid:true},
 ]);
-export const JACK_ORDER=Object.freeze(['laser','camera','door','guard']);
+export const JACK_ORDER=Object.freeze(['laser','camera','seal','door','guard']);
 
 export function createGadgets(){
   return {
@@ -65,12 +65,15 @@ export function cameraSees(c,player,obstacles,now){
 // ---- BIT JACK ----
 // Nearest target in reach with a clear line, by priority laser > camera > door > guard.
 export function jackTarget(round,g,player,now){
-  const walls=losWalls(round.level),out={laser:null,camera:null,door:null,guard:null},best={laser:Infinity,camera:Infinity,door:Infinity,guard:Infinity};
+  const walls=losWalls(round.level),out={laser:null,camera:null,seal:null,door:null,guard:null},best={laser:Infinity,camera:Infinity,seal:Infinity,door:Infinity,guard:Infinity};
   const clear=p=>!traceTargets(player,p,walls,[]);
   const consider=(kind,obj,p,label)=>{const d=Math.hypot(p.x-player.x,p.z-player.z);if(d>G.jackRange||d>=best[kind]||!clear(p))return;best[kind]=d;out[kind]={kind,id:obj.id,obj,x:p.x,z:p.z,label};};
   for(const l of g.lasers)if(now>=l.offUntil){const p=closestOnSeg(player,l.a,l.b);consider('laser',l,p,l.name);}
   for(const c of g.cameras)if(now>=c.blindUntil)consider('camera',c,c,c.name);
-  for(const d of round.level.doors??[])if(d.infilVaultDoor&&d.locked)consider('door',d,{x:d.x,z:d.z+(player.z>d.z?.4:-.4)},'VAULT DOOR');
+  for(const d of round.level.doors??[]){
+    if(d.infilVaultDoor&&d.locked)consider('door',d,{x:d.x,z:d.z+(player.z>d.z?.4:-.4)},'VAULT DOOR');
+    if(d.infilHangarSeal&&d.locked&&Math.hypot(d.x-player.x,d.z-player.z)<=2.4)consider('seal',d,{x:d.x,z:d.z+(player.z>d.z?.4:-.4)},'HANGAR LOCK');
+  }
   for(const e of round.level.enemies)if(e.stealth&&e.health>0&&guardUnaware(e)&&!['asleep','groggy'].includes(e.stealth.state))consider('guard',e,e,'GUARD');
   for(const k of JACK_ORDER)if(out[k])return out[k];
   return null;
@@ -81,6 +84,7 @@ export function tryJack(round,g,player,now){
   if(t.kind==='laser')t.obj.offUntil=now+G.laserJackMs;
   else if(t.kind==='camera'){t.obj.blindUntil=now+G.camBlindMs;t.obj.meter=0;}
   else if(t.kind==='door'){t.obj.locked=false;t.obj.openedAt=now;t.obj.openedBy='jack';g.events.push({type:'vault-open',by:'jack',at:now});}
+  else if(t.kind==='seal'){const left=cutHangarSeal(round,round.stealth,now);g.events.push({type:'seal-cut',left,at:now});}
   else if(t.kind==='guard')stunGuard(t.obj,now,G.guardStunMs);
   g.jackReadyAt=now+G.jackCooldownMs;g.lastJack={kind:t.kind,id:t.id,x:t.x,z:t.z,at:now,label:t.label};
   g.events.push({type:'jack',kind:t.kind,id:t.id,at:now});
@@ -115,7 +119,7 @@ export function stepGadgets(round,g,st,player,now,dt,input={}){
     const dx=Math.max(0,Math.abs(player.x-door.x)-door.w/2),dz=Math.max(0,Math.abs(player.z-door.z)-door.d/2);
     if(Math.hypot(dx,dz)<=G.hackReach&&!input.moving){
       g.hack.active=true;g.hack.progress=Math.min(1,g.hack.progress+dt*1000/G.hackMs);
-      if(now-g.hack.lastNoiseAt>=G.hackNoiseEveryMs){g.hack.lastNoiseAt=now;emitNoise(st,door.x,door.z,'hack',now,G.hackNoiseR);}
+      if(now-g.hack.lastNoiseAt>=G.hackNoiseEveryMs){g.hack.lastNoiseAt=now;queueAlert(st,{x:door.x,z:door.z},now,'hack');}
       if(g.hack.progress>=1){door.locked=false;door.openedAt=now;door.openedBy='hack';ev.push({type:'vault-open',by:'hack',at:now});}
     }
   }

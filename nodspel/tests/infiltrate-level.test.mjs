@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {RULES} from '../levels.js';
-import {buildInfiltrateLevel,infilGuidePath,infilObjective,doorRequirement,infilAreaAt,samplePath,INFIL_START,INFIL_EXIT,INFIL_KEY,INFIL_NODES,INFIL_SLEEPER,INFIL_LINES} from '../infiltrate-level.js';
+import {buildInfiltrateLevel,infilGuidePath,infilObjective,doorRequirement,infilAreaAt,samplePath,INFIL_START,INFIL_EXIT,INFIL_KEY,INFIL_NODES,INFIL_SLEEPER,INFIL_LINES,hangarPhase,fmtInfilClock} from '../infiltrate-level.js';
+import {STEALTH,triggerAlarm,cutHangarSeal} from '../stealth.js';
 import {depthModeEnabled,initDepthRound} from '../depth-raid.js';
 import {createRound,doorSolids,collectLoot,stepDoors} from '../round.js';
 import {inSightCone,sightRange} from '../encounters.js';
@@ -75,7 +76,7 @@ test('infiltrate objective: keycard -> gate -> extract, and the guide path reach
 });
 
 test('infiltrate mode: BIT intro line is short and dry, and depth default is untouched',()=>{
-  assert.ok(INFIL_LINES.intro.length<150&&INFIL_LINES.rings.length<150&&INFIL_LINES.gate.length<90);
+  assert.ok(INFIL_LINES.intro.length<150&&INFIL_LINES.cones.length<150&&INFIL_LINES.gate.length<90&&INFIL_LINES.sealed.length<120);
   assert.equal(depthModeEnabled({area:'bunker'}),true);
   assert.ok(INFIL_NODES.gate);
 });
@@ -105,4 +106,36 @@ test('PR5: every locked door exposes a requirement label, and the objective text
   seen.push(infilObjective(round,{x:16,z:-3}));assert.match(seen[3].text,/EXTRACT/);
   assert.deepEqual(seen.map(o=>o.step),[1,2,3,4]);
   assert.equal(new Set(seen.map(o=>o.text)).size,4,'each step reads differently');
+});
+
+
+test('PR6: hangar seal labels count down, other bulkheads never promise another way out',()=>{
+  const round=createRound('infil-test',0);initDepthRound(round,true,0,{infiltrate:true});
+  const hangar=round.level.doors.find(d=>d.infilHangarSeal),bulk=round.level.doors.find(d=>d.infilBulkhead);
+  assert.equal(doorRequirement(round,hangar),null,'no label while the alarm is down');
+  const player={x:16,z:-3};triggerAlarm(round,round.stealth,'test',0,player);round.gameNow=1000;
+  const warn=doorRequirement(round,hangar,{jack:true,now:1000});
+  assert.match(warn.label,/SEALS IN/);assert.match(warn.toast,/still open|Get out/i);
+  assert.doesNotMatch(warn.toast,/another way/i);
+  // jump to sealed
+  round.stealth.alarm.sealed=true;round.stealth.alarm.reopenAt=1000+26000;hangar.locked=true;round.gameNow=1000;
+  // need the gate open so the objective is on extract
+  const gate=round.level.doors.find(d=>d.infilGate);gate.locked=false;round.keys=[INFIL_KEY];
+  // still in the 60 s warning: hangar is open
+  round.stealth.alarm.sealed=false;round.stealth.alarm.reopenAt=null;hangar.locked=false;
+  assert.match(infilObjective(round,{x:16,z:-3},1000).text,/SEALS IN/);
+  round.stealth.alarm.sealed=true;round.stealth.alarm.reopenAt=1000+26000;hangar.locked=true;
+  const req=doorRequirement(round,hangar,{jack:true,now:1000});
+  assert.match(req.label,/OPENS IN 0:26/);assert.match(req.label,/JACK/);
+  assert.match(req.toast,/opens in 0:26/i);assert.match(req.toast,/JACK cuts 10/);
+  assert.doesNotMatch(req.toast,/another way/i);
+  assert.equal(infilObjective(round,{x:16,z:-3},1000).text,'HANGAR SEALED · OPENS IN 0:26 · HIDE OR HOLD');
+  const noJack=doorRequirement(round,hangar,{jack:false,now:1000});
+  assert.doesNotMatch(noJack.label,/JACK/);
+  bulk.locked=true;
+  const b=doorRequirement(round,bulk);
+  assert.match(b.toast,/do not need it|hangar/i);
+  assert.doesNotMatch(b.toast,/another way/i);
+  assert.equal(fmtInfilClock(26000),'0:26');
+  assert.equal(hangarPhase(round,1000).text,'OPENS IN 0:26');
 });
