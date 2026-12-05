@@ -5,7 +5,7 @@
 //
 // Plan view (x right, z toward the camera). Routes: Dock -> Hall -> Barracks (keycard) -> Hall ->
 // QUIET duct or LOUD Control -> Airlock gate -> Hangar extract. Vault (greedy) is off Control.
-import {RULES} from './levels.js?v=2.28.96';
+import {RULES} from './levels.js?v=2.28.97';
 
 export const INFIL_T=RULES.wallThickness; // 0.4
 export const INFIL_CLEAR=2.4;              // corridor clear width (= Depth clear width)
@@ -72,7 +72,9 @@ export const INFIL_AREAS=[
 
 // BIT introduces every system once (bug-lint bit-introduces-systems-first); ids are persisted as seen.
 export const INFIL_LINES=Object.freeze({
-  introId:'infil_intro',intro:"One floor. One keycard. Several robots who'd rather you weren't here.",
+  // raid-start intro: two short cards (goal, then what the rings on the floor mean)
+  introId:'infil_goal',intro:"Get the keycard from Barracks. The vault is optional and shiny. Then walk out through the hangar. Seen or unseen is your call.",
+  ringsId:'infil_rings',rings:"Rings on the floor are noise. Running, shooting and hacking make them, and anything inside a ring comes to look.",
   coneId:'infil_cone',cone:"Coral is where they look. Standing in it is a decision. A short one.",
   noiseId:'infil_noise',noise:"Loud things make rings. Anything inside the ring comes to look. Walk softly.",
   sleeperId:'infil_sleeper',sleeper:"Powered down on its dock. Run near it and it reboots grumpy.",
@@ -82,8 +84,10 @@ export const INFIL_LINES=Object.freeze({
   cameraId:'infil_camera',camera:"Cameras sweep. Let the bar fill and everyone gets a postcard of you.",
   laserId:'infil_laser',laser:"Red line, very loud if touched. The duct ones blink. Count.",
   jackId:'infil_jack',jack:"Tap JACK near a laser, a camera, a lock or a guard. I'll be rude to it for a few seconds.",
-  vaultId:'infil_vault',vault:"Vault door. I open it quietly with JACK, or you stand here and open it loudly.",
-  wardenId:'infil_warden',warden:"That's the Warden. Shield in front, no sense of humour. Go around, or go behind.",
+  vaultId:'infil_vault2',vault:"Vault door. JACK opens it quietly. Standing still here opens it loudly. Your call.",
+  wardenId:'infil_warden2',warden:"The Warden. Shield in front only. Walk around it, or get behind it. Do not bring a speech.",
+  cardId:'infil_card',card:"That's the keycard. The gate in the Airlock wants it. Duct is quiet, Control is quick.",
+  gateId:'infil_gate',gate:"Needs the keycard. It's in Barracks, next to the sleeping robot.",
 });
 // Floor signs at the Hall's two exits once the keycard is out (QUIET = duct, LOUD = Control).
 export const INFIL_SIGNS=Object.freeze([
@@ -109,8 +113,8 @@ export function infiltrateEnemies(){
     guard('infil-sleeper','barracks',[{...INFIL_SLEEPER}],{postFacing:0,infilSleeper:true}),
     guard('infil-monitor','control',[{x:13,z:-17.4}],{postFacing:Math.PI,infilPost:true}),
     guard('infil-ctrl',  'control',[{x:12,z:-11.2},{x:20.4,z:-11.2}]),
-    // the Warden: heavy, front shield, longer cone, no takedown -- go around it or behind it
-    guard('infil-warden','hangar', [{x:13.6,z:3.2},{x:20,z:3.2},{x:20,z:9.4},{x:13.6,z:9.4}],{infilHeavy:true,health:14,coneMul:8/6,frontShield:70}),
+    // the Warden: heavy, shield on the FRONT arc only (55 deg each side), 6 HP, longer cone. Avoidable: walk around it, jack it, or take it from behind
+    guard('infil-warden','hangar', [{x:13.6,z:3.2},{x:20,z:3.2},{x:20,z:9.4},{x:13.6,z:9.4}],{infilHeavy:true,health:6,coneMul:7/6,frontShield:55}),
   ];
 }
 const crate=(x,z)=>({x,z,w:1.1,d:1.1,h:1.1});
@@ -167,13 +171,38 @@ export function infilAreaAt(p){
   for(const c of INFIL_CORRIDORS)if(p.x>=c.x0&&p.x<=c.x1&&p.z>=c.z0&&p.z<=c.z1)return c.id;
   return null;
 }
-// Current objective: keycard -> gate -> extract.
-export function infilObjective(round){
+// Where the gate approach is: inside the Airlock, a few steps from the gate.
+export const INFIL_AIRLOCK_POINT={x:16,z:-3.4};
+// Current objective, step by step: keycard -> reach the airlock (duct = quiet / Control = loud) -> use the card on the
+// gate -> extract. `text` is the always-visible HUD line, `short` the on-map marker label. The vault is an optional
+// side goal (`optional`), never required to leave. Without `position` the route step stands in for "reach the airlock".
+export function infilObjective(round,position){
   const gate=round?.level?.doors?.find(d=>d.infilGate);
-  if(gate&&!gate.locked)return {id:'extract',label:'EXTRACT',hint:'HANGAR',point:INFIL_EXIT};
-  if(round?.keys?.includes(INFIL_KEY))return {id:'gate',label:'GATE',hint:'KEYCARD IN HAND',point:INFIL_NODES.gate};
+  const vaultLooted=!!round?.level?.lootBoxes?.some(b=>b.infilVault&&b.marked&&b.collected);
+  const vault=vaultLooted||round?.stealth?.alarm?null:{text:'OPTIONAL · VAULT LOOT NORTH OF CONTROL · JACK OR HACK THE DOOR',short:'VAULT'};
+  if(gate&&!gate.locked)return {id:'extract',step:4,label:'EXTRACT',short:'HANGAR',text:'EXTRACT AT THE HANGAR',hint:'HANGAR',point:INFIL_EXIT,optional:null};
+  if(round?.keys?.includes(INFIL_KEY)){
+    const here=position?infilAreaAt(position):null;
+    if(here==='airlock'||here==='c-hangar')return {id:'gate',step:3,label:'GATE',short:'GATE',text:'USE THE KEYCARD ON THE GATE',hint:'KEYCARD IN HAND',point:INFIL_NODES.gate,optional:vault};
+    return {id:'route',step:2,label:'AIRLOCK',short:'AIRLOCK',text:'REACH THE AIRLOCK · DUCT (QUIET) OR CONTROL (LOUD)',hint:'KEYCARD IN HAND',point:INFIL_AIRLOCK_POINT,optional:vault};
+  }
   const card=round?.level?.lootBoxes?.find(b=>b.infilCard&&!b.collected);
-  return {id:'card',label:'KEYCARD',hint:'BARRACKS',point:card?{x:card.x,z:card.z}:INFIL_SLEEPER};
+  return {id:'card',step:1,label:'KEYCARD',short:'KEYCARD',text:'FIND THE KEYCARD · BARRACKS',hint:'BARRACKS',point:card?{x:card.x,z:card.z}:INFIL_SLEEPER,optional:vault};
+}
+// What a locked door needs, in words: shown on the door label and in the bump toast. Pure; `jack` = BIT can JACK this raid.
+export const DOOR_COLORS=Object.freeze({keycard:'#F2C14E',jack:'#3FE0D0',sealed:'#E4705F'});
+export function doorRequirement(round,door,{jack=true}={}){
+  if(!door||!door.locked)return null;
+  if(door.infilGate){
+    const have=!!round?.keys?.includes(door.key);
+    return have?{kind:'keycard',have:true,label:'GATE · KEYCARD READY',short:'KEYCARD',toast:'Keycard in hand. Walk up to the gate.'}
+      :{kind:'keycard',have:false,label:'GATE · KEYCARD FROM BARRACKS',short:'KEYCARD',toast:'Needs the keycard. It is in Barracks, next to the sleeping robot.'};
+  }
+  if(door.infilVaultDoor)return jack
+    ?{kind:'jack',label:'VAULT · JACK OR HACK (LOUD)',short:'JACK / HACK',toast:'Vault door. Tap JACK next to it, or stand still 4 s to hack it. Hacking is loud.'}
+    :{kind:'jack',label:'VAULT · HOLD STILL TO HACK (LOUD)',short:'HACK',toast:'Vault door. Stand still next to it for 4 s to hack it. Hacking is loud.'};
+  if(door.infilBulkhead)return {kind:'sealed',label:'SEALED BY THE ALARM',short:'SEALED',toast:'Sealed by the alarm. Another way round.'};
+  return {kind:'keycard',label:'LOCKED',short:'LOCKED',toast:'Locked.'};
 }
 // Shortest doorway path from p to the goal point (Dijkstra over the doorway graph). Returns [p,...,goal].
 export function infilGuidePath(p,goal){

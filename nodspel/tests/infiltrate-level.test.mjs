@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {RULES} from '../levels.js';
-import {buildInfiltrateLevel,infilGuidePath,infilObjective,infilAreaAt,samplePath,INFIL_START,INFIL_EXIT,INFIL_KEY,INFIL_NODES,INFIL_SLEEPER,INFIL_LINES} from '../infiltrate-level.js';
+import {buildInfiltrateLevel,infilGuidePath,infilObjective,doorRequirement,infilAreaAt,samplePath,INFIL_START,INFIL_EXIT,INFIL_KEY,INFIL_NODES,INFIL_SLEEPER,INFIL_LINES} from '../infiltrate-level.js';
 import {depthModeEnabled,initDepthRound} from '../depth-raid.js';
 import {createRound,doorSolids,collectLoot,stepDoors} from '../round.js';
 import {inSightCone,sightRange} from '../encounters.js';
@@ -62,7 +62,8 @@ test('infiltrate objective: keycard -> gate -> extract, and the guide path reach
   const card=round.level.lootBoxes.find(b=>b.infilCard);
   collectLoot(round,{x:card.x,z:card.z},1000,null);
   assert.ok(round.keys.includes(INFIL_KEY),'keycard picked up');
-  assert.equal(infilObjective(round).id,'gate');
+  assert.equal(infilObjective(round,INFIL_START).id,'route','step 2: reach the airlock');
+  assert.equal(infilObjective(round,{x:16,z:-3}).id,'gate','step 3: use the card on the gate');
   const gate=round.level.doors.find(d=>d.infilGate);
   stepDoors(round,{x:gate.x,z:gate.z-1.2},2000);
   assert.equal(gate.locked,false,'gate opens with the card');
@@ -74,7 +75,34 @@ test('infiltrate objective: keycard -> gate -> extract, and the guide path reach
 });
 
 test('infiltrate mode: BIT intro line is short and dry, and depth default is untouched',()=>{
-  assert.ok(INFIL_LINES.intro.length<90);
+  assert.ok(INFIL_LINES.intro.length<150&&INFIL_LINES.rings.length<150&&INFIL_LINES.gate.length<90);
   assert.equal(depthModeEnabled({area:'bunker'}),true);
   assert.ok(INFIL_NODES.gate);
+});
+
+test('PR5: every locked door exposes a requirement label, and the objective text advances step by step',()=>{
+  const round=createRound('infil-test',0);initDepthRound(round,true,0,{infiltrate:true});
+  const gate=round.level.doors.find(d=>d.infilGate),vault=round.level.doors.find(d=>d.infilVaultDoor);
+  for(const d of round.level.doors.filter(d=>d.locked)){
+    const req=doorRequirement(round,d,{jack:true});
+    assert.ok(req&&req.kind&&req.label.length>6&&req.short&&req.toast.length>10,'door '+d.id+' has a label and a toast');
+  }
+  assert.match(doorRequirement(round,gate).label,/KEYCARD/);
+  assert.match(doorRequirement(round,gate).toast,/Barracks/i);
+  assert.match(doorRequirement(round,vault,{jack:true}).label,/JACK/);
+  assert.match(doorRequirement(round,vault,{jack:false}).label,/HACK/);
+  assert.doesNotMatch(doorRequirement(round,vault,{jack:false}).label,/JACK/,'no JACK promise without BIT');
+  const bulk=round.level.doors.find(d=>d.infilBulkhead);bulk.locked=true;
+  assert.match(doorRequirement(round,bulk).label,/ALARM/);
+  // objective text advances
+  const seen=[infilObjective(round,INFIL_START)];
+  assert.match(seen[0].text,/KEYCARD/);assert.match(seen[0].text,/BARRACKS/);assert.ok(seen[0].optional?.text.includes('VAULT'));
+  {const c=round.level.lootBoxes.find(b=>b.infilCard);collectLoot(round,{x:c.x,z:c.z},1000,null);}
+  seen.push(infilObjective(round,INFIL_START),infilObjective(round,{x:16,z:-3}));
+  assert.match(seen[1].text,/DUCT.*CONTROL/);assert.match(seen[2].text,/GATE/);
+  assert.match(doorRequirement(round,gate).label,/READY/);
+  stepDoors(round,{x:gate.x,z:gate.z-1.2},2000);
+  seen.push(infilObjective(round,{x:16,z:-3}));assert.match(seen[3].text,/EXTRACT/);
+  assert.deepEqual(seen.map(o=>o.step),[1,2,3,4]);
+  assert.equal(new Set(seen.map(o=>o.text)).size,4,'each step reads differently');
 });

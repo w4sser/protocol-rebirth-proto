@@ -47,9 +47,10 @@ test('BIT JACK: laser > camera > door > guard, needs a clear line, 14 s cooldown
   tt=step(s.round,s.st,s.g,p,tt,GADGETS.hackMs+200);assert.equal(door.locked,false);
   assert.ok(s.st.noises.some(n=>n.kind==='hack'&&n.r>=GADGETS.hackNoiseR),'hacking makes loud rings');
 });
-test('BIT JACK on a guard reboots it (groggy) and the Warden cannot be jacked or taken down',()=>{
+test('BIT JACK on a guard reboots it (groggy); the Warden is jackable and can be taken down from behind',()=>{
   const {round,g}=setup(),hall=round.level.enemies.find(e=>e.id==='infil-hall'),w=round.level.enemies.find(e=>e.id==='infil-warden');
   const r=tryJack(round,g,{x:hall.x+1.5,z:hall.z},0);assert.ok(r.ok);assert.equal(r.target.kind,'guard');assert.equal(hall.stealth.state,'groggy');
-  assert.ok(w.infilHeavy&&w.health===14&&w.frontShield>0);
-  const g2=setup();assert.notEqual(jackTarget(g2.round,g2.g,{x:w.x+1.5,z:w.z},0)?.id,'infil-warden');
+  assert.ok(w.infilHeavy&&w.health<=6&&w.frontShield>0&&w.frontShield<=60,'Warden: low HP, frontal-only shield');
+  const g2=setup(),w2=g2.round.level.enemies.find(e=>e.id==='infil-warden');
+  assert.equal(jackTarget(g2.round,g2.g,{x:w2.x+1.5,z:w2.z},0)?.id,'infil-warden','JACK can reboot the Warden');
 });

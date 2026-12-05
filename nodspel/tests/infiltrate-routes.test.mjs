@@ -83,4 +83,5 @@ test('LOUD route: Control, hacked vault, alarm -- still extracts and keeps the b
   assert.ok(r.bag.encrypted_drive>=1,`vault loot carried: ${JSON.stringify(r.bag)}`);
   assert.ok(r.extracted,`extracted: ${JSON.stringify(r)}`);
   assert.ok(r.bag.encrypted_drive>=1,'the alarm never takes the loot');
+  assert.ok(r.t-r.alarm.at<STEALTH.alarm.lockdownMs,`escapes before the hangar seals (${Math.round((r.t-r.alarm.at)/1000)} s after the alarm)`);
 });
