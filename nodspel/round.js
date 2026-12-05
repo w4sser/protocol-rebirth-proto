@@ -1,16 +1,16 @@
 // @hot stepShelves
-import {applyFtueLevel} from './ftue.js?v=2.28.96-ftue-opening-v1';
-import {rusherBackBonus,patrolGruntBackBonus} from './enemies.js?v=2.28.96';
-import {extractAvailable} from './big-level.js?v=2.28.96';
-import {rarityOf} from './rarity.js?v=2.28.96';
-import {audioEvent} from './audio.js?v=2.28.96';
-import {PERKS,perkState,hasPerk,logCombat,roomKey,ownRooms,updateClears,autoPickPerks,resetPerks} from './perks.js?v=2.28.96';
-import {generateLevel,RULES,isHard,placePowerPads,placeSupplyShelves,hazardState} from './levels.js?v=2.28.96';
-// import {DEFAULT_ORDER,readOrder} from './raid.js?v=2.28.96';
-import {emptyBag,bagItems} from './raid.js?v=2.28.96';
-import {traceTargets,movePlayer} from './physics.mjs?v=2.28.96';
-import {shieldBlocks,weakSide} from './encounters.js?v=2.28.96';
-import {createStakesState,heal} from './stakes.js?v=2.28.96-ftue-opening-v1';
+import {applyFtueLevel} from './ftue.js?v=2.28.97-ftue-opening-v1';
+import {rusherBackBonus,patrolGruntBackBonus} from './enemies.js?v=2.28.97';
+import {extractAvailable} from './big-level.js?v=2.28.97';
+import {rarityOf} from './rarity.js?v=2.28.97';
+import {audioEvent} from './audio.js?v=2.28.97';
+import {PERKS,perkState,hasPerk,logCombat,roomKey,ownRooms,updateClears,autoPickPerks,resetPerks} from './perks.js?v=2.28.97';
+import {generateLevel,RULES,isHard,placePowerPads,placeSupplyShelves,hazardState} from './levels.js?v=2.28.97';
+// import {DEFAULT_ORDER,readOrder} from './raid.js?v=2.28.97';
+import {emptyBag,bagItems} from './raid.js?v=2.28.97';
+import {traceTargets,movePlayer} from './physics.mjs?v=2.28.97';
+import {shieldBlocks,weakSide} from './encounters.js?v=2.28.97';
+import {createStakesState,heal} from './stakes.js?v=2.28.97-ftue-opening-v1';
 
 export const ROUND_DURATION_MS=8*60*1000;
 // Order integration is paused; keep the old input path for later.
@@ -316,7 +316,7 @@ export function hitEnemy(round,id,now,damage=1,from=round.shooter,options={}){
   const bonus=rusherBackBonus(enemy,from,now)??patrolGruntBackBonus(enemy,from)??weakSide(enemy,from);
   // PRB-14 INFILTRATE: a shot into the back half of an unaware stealth guard drops it outright (the noise
   // ring it makes is the price -- nodspel/stealth.js). Alert/hunting guards take normal damage.
-  if(enemy.stealth&&!['alert','hunt'].includes(enemy.stealth.state)&&!enemy.infilHeavy&&from){
+  if(enemy.stealth&&!['alert','hunt'].includes(enemy.stealth.state)&&from){
     const fx=from.x-enemy.x,fz=from.z-enemy.z,fl=Math.hypot(fx,fz)||1;
     if((fx*Math.sin(enemy.facing??0)+fz*Math.cos(enemy.facing??0))/fl<0)damage=Math.max(damage,enemy.health);
   }

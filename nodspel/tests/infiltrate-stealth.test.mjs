@@ -113,7 +113,7 @@ test('alarm: 60 s lockdown seals the hangar for a while then reopens; bulkheads 
   assert.equal(door('infil-bh-vault').locked,true,'vault sealed');
   assert.equal(door('infil-bh-barracks').locked,false,'barracks stays open while the keycard is still inside');
   assert.notEqual(g('infil-sleeper').stealth.state,'asleep','alarm wakes the sleeper');
-  let t=run(round,st,player,0,STEALTH.alarm.waveAtMs[0]+100);
+  let t=run(round,st,player,0,STEALTH.alarm.waves[0].at+100);
   assert.ok(round.level.enemies.some(e=>e.infilReinforcement),'first wave');
   t=run(round,st,{x:17,z:-3},t,STEALTH.alarm.lockdownMs-t+100);
   assert.equal(st.alarm.sealed,true);assert.equal(round.depth.extractOpen,false);
@@ -135,8 +135,29 @@ test('alarm while standing in a dead-end room keeps that room open; barracks sea
 test('reinforcements spawn away from the player and never behind a sealed bulkhead',()=>{
   const {round,st}=setup();
   triggerAlarm(round,st,'test',0,{x:17,z:-3});
-  const pts=reinforcementSpawns(round,{x:17,z:-3});
-  assert.equal(pts.length,STEALTH.alarm.waveSize);
+  const pts=reinforcementSpawns(round,{x:17,z:-3},STEALTH.alarm.waves[0].count);
+  assert.equal(pts.length,STEALTH.alarm.waves[0].count);
   for(const p of pts)assert.ok(Math.hypot(p.x-17,p.z+3)>=9);
   assert.ok(!pts.some(p=>p.z>-4.5&&p.x<4),'not inside the sealed dock');
+});
+
+test('PR5: reinforcements are about half of before, warned ahead, from a named direction, and arrive one at a time',()=>{
+  const {round,st}=setup(),player={x:17,z:-3};
+  const total=STEALTH.alarm.waves.reduce((n,w)=>n+w.count,0);
+  assert.ok(total<=5,'was 9 guards, now '+total);
+  assert.ok(STEALTH.alarm.waves.every(w=>w.count<=2),'no big dumps');
+  triggerAlarm(round,st,'test',0,player);
+  const warns=[],spawnAt=[];let t=0,max=0;
+  for(;t<STEALTH.alarm.lockdownMs+2000;t+=16){
+    const before=round.level.enemies.filter(e=>e.infilReinforcement).length;
+    for(const ev of stepStealth(round,st,player,t,.016,{},undefined))if(ev.type==='rf-warning')warns.push({t,ev});
+    const n=round.level.enemies.filter(e=>e.infilReinforcement).length;if(n>before)spawnAt.push(t);
+    max=Math.max(max,round.level.enemies.filter(e=>e.infilReinforcement&&e.health>0).length);
+    round.health=1e6;
+  }
+  assert.equal(warns.length,STEALTH.alarm.waves.length,'every wave is announced');
+  assert.ok(warns.every(w=>w.ev.name&&w.ev.count>0&&Number.isFinite(w.ev.x)&&Number.isFinite(w.ev.z)),'with a name and a place');
+  assert.ok(warns[0].t<=STEALTH.alarm.waves[0].at-STEALTH.alarm.warnMs+40,'announced '+STEALTH.alarm.warnMs+' ms ahead');
+  assert.equal(spawnAt.length,total,'one guard per spawn');
+  assert.ok(spawnAt[1]-spawnAt[0]>=STEALTH.alarm.staggerMs-40,'staggered, not dumped together');
 });

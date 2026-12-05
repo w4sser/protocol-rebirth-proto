@@ -1,10 +1,10 @@
 // PRB-14 INFILTRATE gadgets (pure: no DOM, no three): sweeping cameras, laser tripwires, the vault door and
 // BIT JACK. Primitives only -- the visuals live in nodspel/infiltrate-fx.js. Everything that goes wrong here
 // ends in the same one-way alarm as a guard's radio (nodspel/stealth.js triggerAlarm).
-import {traceTargets} from './physics.mjs?v=2.28.96';
-import {angleDiff,angleTo} from './encounters.js?v=2.28.96';
-import {doorSolids} from './round.js?v=2.28.96';
-import {triggerAlarm,emitNoise,stunGuard,guardUnaware} from './stealth.js?v=2.28.96';
+import {traceTargets} from './physics.mjs?v=2.28.97';
+import {angleDiff,angleTo} from './encounters.js?v=2.28.97';
+import {doorSolids} from './round.js?v=2.28.97';
+import {triggerAlarm,emitNoise,stunGuard,guardUnaware} from './stealth.js?v=2.28.97';
 
 export const GADGETS=Object.freeze({
   camRange:7,camHalfDeg:22,camFillS:1.2,camDecayPerS:.6,camSweepDeg:50,camPeriodMs:7000,
@@ -71,7 +71,7 @@ export function jackTarget(round,g,player,now){
   for(const l of g.lasers)if(now>=l.offUntil){const p=closestOnSeg(player,l.a,l.b);consider('laser',l,p,l.name);}
   for(const c of g.cameras)if(now>=c.blindUntil)consider('camera',c,c,c.name);
   for(const d of round.level.doors??[])if(d.infilVaultDoor&&d.locked)consider('door',d,{x:d.x,z:d.z+(player.z>d.z?.4:-.4)},'VAULT DOOR');
-  for(const e of round.level.enemies)if(e.stealth&&e.health>0&&guardUnaware(e)&&!e.infilHeavy&&!['asleep','groggy'].includes(e.stealth.state))consider('guard',e,e,'GUARD');
+  for(const e of round.level.enemies)if(e.stealth&&e.health>0&&guardUnaware(e)&&!['asleep','groggy'].includes(e.stealth.state))consider('guard',e,e,'GUARD');
   for(const k of JACK_ORDER)if(out[k])return out[k];
   return null;
 }

@@ -5,13 +5,13 @@
 //  - a suspicion arc at each guard's feet + "?" / "!" glyphs; a radio ring while an alerted guard calls it in
 //  - noise rings sized to the noise radius (footsteps / dash in bone white, gunshots in coral)
 //  - a detection arc at the player's feet, a takedown ring, the powered-down sleeper's charging dock
-import {infilObjective,infilGuidePath,samplePath,INFIL_SLEEPER} from './infiltrate-level.js?v=2.28.96';
-import {aimConePoints} from './physics.mjs?v=2.28.96';
-import {STEALTH,coneRangeOf} from './stealth.js?v=2.28.96';
-import {GADGETS,laserOn,laserWarn} from './infiltrate-gadgets.js?v=2.28.96';
-import {INFIL_SIGNS} from './infiltrate-level.js?v=2.28.96';
+import {infilObjective,infilGuidePath,samplePath,doorRequirement,DOOR_COLORS,INFIL_SLEEPER} from './infiltrate-level.js?v=2.28.97';
+import {aimConePoints} from './physics.mjs?v=2.28.97';
+import {STEALTH,coneRangeOf} from './stealth.js?v=2.28.97';
+import {GADGETS,laserOn,laserWarn} from './infiltrate-gadgets.js?v=2.28.97';
+import {INFIL_SIGNS} from './infiltrate-level.js?v=2.28.97';
 
-const GUIDE='#3FE0D0',DANGER='#E4705F',BONE='#F2E6C8',JAM='#3FE0D0';
+const GUIDE='#3FE0D0',DANGER='#E4705F',BONE='#F2E6C8',JAM='#3FE0D0',GOLD='#F2C14E';
 const CHEVRONS=4,CONE_CAP=220,RING_SEG=48,NOISE_POOL=14;
 
 function glyphTexture(THREE,text,color,size=128){
@@ -52,7 +52,7 @@ export function createInfiltrateFx(THREE,scene){
   for(let i=0;i<CHEVRONS;i++){const m=new THREE.Mesh(chevGeo,keep(basic(THREE,GUIDE,.6)));m.renderOrder=4;m.visible=false;group.add(m);chevrons.push(m);}
   // ---- shared textures ----
   const tex={q:keep(glyphTexture(THREE,'?',BONE)),bang:keep(glyphTexture(THREE,'!',DANGER)),z:keep(glyphTexture(THREE,'z',GUIDE)),
-    takedown:keep(labelTexture(THREE,'TAKEDOWN · STAY',GUIDE)),off:keep(labelTexture(THREE,'POWERED DOWN',GUIDE)),radio:keep(labelTexture(THREE,'RADIOING',DANGER)),jammed:keep(labelTexture(THREE,'JAMMED',GUIDE)),hacking:keep(labelTexture(THREE,'HACKING · LOUD',DANGER))};
+    takedown:keep(labelTexture(THREE,'TAKEDOWN · STAY',GUIDE)),off:keep(labelTexture(THREE,'POWERED DOWN',GUIDE)),radio:keep(labelTexture(THREE,'RADIOING',DANGER)),jammed:keep(labelTexture(THREE,'JAMMED',GUIDE)),hacking:keep(labelTexture(THREE,'HACKING · LOUD',DANGER)),keycard:keep(labelTexture(THREE,'KEYCARD',GOLD)),incoming:keep(labelTexture(THREE,'INCOMING',DANGER)),shield:keep(labelTexture(THREE,'SHIELD',GUIDE))};
   const sprite=(t,w,h)=>{const s=new THREE.Sprite(keep(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false,depthWrite:false,toneMapped:false,fog:false})));s.scale.set(w,h,1);s.renderOrder=9;s.visible=false;group.add(s);return s;};
   const arcGeo=keep(arcGeometry(THREE,.6,.84)),radioGeo=keep(arcGeometry(THREE,.9,1.04)),playerArcGeo=keep(arcGeometry(THREE,.78,1.0)),tdGeo=keep(arcGeometry(THREE,.9,1.04));
   // ---- per guard visuals (lazily created) ----
@@ -124,15 +124,37 @@ export function createInfiltrateFx(THREE,scene){
   const hackRing=new THREE.Mesh(keep(arcGeometry(THREE,1.0,1.18)),keep(basic(THREE,DANGER,.95)));hackRing.renderOrder=6;group.add(hackRing);
   const hackTag=sprite(tex.hacking,2.1,.52);
 
+  // ---- onboarding (PR5): door frames by requirement, keycard highlight, incoming-reinforcement marker, Warden shield wedge ----
+  const doorFx=new Map();const postGeo2=keep(new THREE.BoxGeometry(.16,1.9,.16)),barGeo=keep(new THREE.BoxGeometry(1,.06,.28));
+  function doorFxOf(d){
+    let f=doorFx.get(d.id);if(f)return f;
+    const g=new THREE.Group();g.position.set(d.x,0,d.z);group.add(g);
+    const horiz=d.w>=d.d,half=(horiz?d.w:d.d)/2;
+    const bar=new THREE.Mesh(barGeo,keep(basic(THREE,GOLD,.9)));bar.scale.set(horiz?d.w:1,1,horiz?1:d.d);bar.position.y=.05;bar.renderOrder=5;g.add(bar);
+    const posts=[-1,1].map(sgn=>{const m=new THREE.Mesh(postGeo2,keep(basic(THREE,GOLD,.9)));m.position.set(horiz?sgn*half:0,.95,horiz?0:sgn*half);g.add(m);return m;});
+    f={g,bar,posts};doorFx.set(d.id,f);return f;
+  }
+  const cardRing=new THREE.Mesh(keep(arcGeometry(THREE,.8,1.05)),keep(basic(THREE,GOLD,.95)));cardRing.renderOrder=6;group.add(cardRing);
+  const cardTag=sprite(tex.keycard,1.7,.42);
+  const incRing=new THREE.Mesh(keep(arcGeometry(THREE,1.3,1.6)),keep(basic(THREE,DANGER,.9)));incRing.renderOrder=6;group.add(incRing);
+  const incTag=sprite(tex.incoming,1.8,.45);
+  const wedgeGeo=new THREE.BufferGeometry();wedgeGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(24*9),3));keep(wedgeGeo);
+  const wedge=new THREE.Mesh(wedgeGeo,keep(basic(THREE,GUIDE,.32)));wedge.renderOrder=3;wedge.frustumCulled=false;wedge.visible=false;group.add(wedge);
+  const shieldTag=sprite(tex.shield,1.3,.34);
+
+  // HUD markers (read by game.mjs): the next doorway toward the objective, and where reinforcements are about to arrive
+  const markers={obj:{on:false,x:0,z:0,label:''},inc:{on:false,x:0,z:0,label:''}};
   let cachedKey='',cachedPath=null;
   function update(round,position,clock,{solids=[],takedown=null}={}){
     const on=!!round?.infiltrate;group.visible=on;
     if(!on)return null;
     const st=round.stealth,over=!!round.over;
     // chevrons
-    const obj=infilObjective(round),near=Math.hypot(obj.point.x-position.x,obj.point.z-position.z)<2.6;
+    const obj=infilObjective(round,position),near=Math.hypot(obj.point.x-position.x,obj.point.z-position.z)<2.6;
     const key=`${obj.id}:${Math.round(position.x*4)}:${Math.round(position.z*4)}`;
     if(key!==cachedKey){cachedKey=key;cachedPath=infilGuidePath(position,obj.point);}
+    {const m=markers.obj;m.on=!over;m.label=obj.short;m.x=obj.point.x;m.z=obj.point.z;
+      for(let i=1;i<cachedPath.length;i++){const q=cachedPath[i];if(Math.hypot(q.x-position.x,q.z-position.z)>3){m.x=q.x;m.z=q.z;break;}}}
     const pts=near||over?[]:samplePath(cachedPath,1.3,1.4,CHEVRONS),wave=(clock/650)%1;
     for(let i=0;i<CHEVRONS;i++){const m=chevrons[i],p=pts[i];m.visible=!!p;if(!p)continue;m.position.set(p.x,.05,p.z);m.rotation.y=p.angle;
       const phase=(i/CHEVRONS-wave+1)%1;m.material.opacity=(.4+.55*(1-phase))*(1-i*.1);}
@@ -217,6 +239,29 @@ export function createInfiltrateFx(THREE,scene){
       hackRing.visible=hackTag.visible=!!(vd?.locked&&hk.progress>0&&!over);
       if(hackRing.visible){hackRing.position.set(vd.x,.09,vd.z);setArc(hackRing,hk.progress);hackTag.visible=hk.active;hackTag.position.set(vd.x,2.4,vd.z);}
     }
+    // locked doors say what they need: a coloured frame by requirement (gold keycard / cyan JACK-HACK / coral sealed)
+    for(const d of round.level.doors){
+      const f=doorFxOf(d),req=doorRequirement(round,d);f.g.visible=!!req&&!over;
+      if(req){const c=DOOR_COLORS[req.kind]??GOLD,pulse=.6+.4*Math.abs(Math.sin(clock/360));
+        f.bar.material.color.set(c);f.bar.material.opacity=.55+.35*pulse;for(const m of f.posts){m.material.color.set(c);m.material.opacity=.5+.4*pulse;}}
+    }
+    // the keycard: pulsing gold ring + tag until it is picked up
+    {const card=round.level.lootBoxes.find(b=>b.infilCard&&!b.collected),on=!!card&&!over;
+      cardRing.visible=cardTag.visible=on;
+      if(on){const pulse=1+.12*Math.sin(clock/260);cardRing.position.set(card.x,.08,card.z);cardRing.scale.setScalar(pulse);setArc(cardRing,1);cardTag.position.set(card.x,1.7,card.z);}}
+    // reinforcements about to arrive: a pulsing coral ring + tag where they come in
+    {const inc=st?.alarm?.incoming,on=!!inc&&!over;
+      incRing.visible=incTag.visible=on;markers.inc.on=on;
+      if(on){const pulse=1+.18*Math.abs(Math.sin(clock/150));incRing.position.set(inc.x,.09,inc.z);incRing.scale.setScalar(pulse);setArc(incRing,1);incTag.position.set(inc.x,1.9,inc.z);
+        markers.inc.x=inc.x;markers.inc.z=inc.z;markers.inc.label=inc.spawned?'INCOMING':`INCOMING · ${Math.max(0,Math.ceil((inc.spawnAt-clock)/1000))} s`;}}
+    // Warden: the shield is the cyan wedge on the floor in front of it -- only that arc blocks shots
+    {let w=null;for(const e of round.level.enemies)if(e.infilHeavy&&e.health>0){w=e;break;}
+      const on=!!w&&!over&&w.stealth?.state!=='asleep'&&w.stealth?.state!=='groggy';
+      wedge.visible=shieldTag.visible=on;
+      if(on){const half=(w.frontShield??55)*Math.PI/180,f=w.facing??0,N=24,pa=wedgeGeo.attributes.position.array;let k=0;
+        for(let i=0;i<N;i++){const a0=f-half+2*half*i/N,a1=f-half+2*half*(i+1)/N;
+          pa[k++]=w.x;pa[k++]=.045;pa[k++]=w.z;pa[k++]=w.x+Math.sin(a0)*1.9;pa[k++]=.045;pa[k++]=w.z+Math.cos(a0)*1.9;pa[k++]=w.x+Math.sin(a1)*1.9;pa[k++]=.045;pa[k++]=w.z+Math.cos(a1)*1.9;}
+        wedgeGeo.attributes.position.needsUpdate=true;shieldTag.position.set(w.x+Math.sin(f)*1.3,1.5,w.z+Math.cos(f)*1.3);}}
     // player detection arc
     playerArc.position.set(position.x,.08,position.z);
     setArc(playerArc,over?0:Math.min(1,st?.maxSuspicion??0));
@@ -227,5 +272,5 @@ export function createInfiltrateFx(THREE,scene){
     return obj;
   }
   function dispose(){scene.remove(group);for(const d of disposables)d.dispose?.();}
-  return {group,update,dispose};
+  return {group,update,dispose,markers};
 }

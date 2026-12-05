@@ -225,6 +225,21 @@ body:has(#round-over:not([hidden])) :is(.area-notice,#kit-toast,#bag-toast,#gear
 #round-over .result-item.result-recovered>b,#round-over .result-item.result-recovered .pr-ic{color:var(--ad-bit)}
 
 .quest-chip{position:absolute;top:calc(100% + 4px);right:0;display:flex;align-items:center;gap:5px;padding:3px 8px;border-radius:6px;background:color-mix(in srgb,var(--ad-night) 85%,transparent);border:1px solid color-mix(in srgb,var(--ad-cyan) 40%,transparent);color:var(--ad-cyan);font:700 12px/1 'Archivo',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}.quest-chip .pr-ic{width:14px;height:14px}.quest-chip.done{color:var(--ad-loot);border-color:color-mix(in srgb,var(--ad-loot) 40%,transparent)}
+/* PRB-14 PR5: INFILTRATE always-visible objective line + off/on-screen markers */
+:root{--ig-teal:#3FE0D0;--ig-teal-a:#3FE0D0aa;--ig-bg:#0b1c20ec;--ig-ink:#0b1c20;--ig-gold:#F2C14E;--ig-gold-a:#F2C14Ecc;--ig-gold-line:#F2C14E66;--ig-coral:#E4705F;--ig-white:#fff;--ig-text:#e6fbf7;--ig-shadow:#0008;--ig-shadow2:#000c}
+#infil-objective{position:absolute;left:50%;top:56px;transform:translateX(-50%);z-index:8;max-width:min(78%,640px);padding:4px 12px;border:1px solid var(--ig-teal-a);border-radius:12px;background:var(--ig-bg);color:var(--ig-text);font-size:11px;font-weight:800;letter-spacing:1.1px;text-align:center;pointer-events:none;display:flex;flex-direction:row;align-items:center;gap:10px;white-space:nowrap;box-shadow:0 2px 10px var(--ig-shadow)}
+#infil-objective[hidden]{display:none}
+#infil-objective .infil-opt{font-size:9px;font-weight:700;letter-spacing:.9px;color:var(--ig-gold);opacity:.92;padding-left:10px;border-left:1px solid var(--ig-gold-line)}
+#infil-objective .infil-opt[hidden]{display:none}
+#infil-objective[data-step=card]{border-color:var(--ig-gold-a)}
+.infil-marker{position:absolute;z-index:8;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none;filter:drop-shadow(0 1px 3px var(--ig-shadow2))}
+.infil-marker[hidden]{display:none}
+.infil-marker i{display:block;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:15px solid var(--ig-teal);transform-origin:50% 60%}
+.infil-marker b{font-size:9px;font-weight:800;letter-spacing:1px;color:var(--ig-ink);background:var(--ig-teal);border-radius:6px;padding:1px 6px}
+.infil-marker.inc i{border-bottom-color:var(--ig-coral)}.infil-marker.inc b{background:var(--ig-coral);color:var(--ig-white)}
+html[data-infiltrate] .encounter-hint{top:92px}
+@media(max-height:500px){#infil-objective{top:50px;font-size:10px;padding:3px 10px;gap:8px}#infil-objective .infil-opt{font-size:8.5px;padding-left:8px}html[data-infiltrate] .encounter-hint{top:80px}}
+
 /* v1.76 icon-based raid HUD: room pips + gate-control tile (top-right), bag/NEED item tiles, pickup toasts. Tokens only. */
 .level-corner{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:5px 8px;max-width:190px;border-left-color:var(--ad-cyan)}
 .room-pips{display:none}
