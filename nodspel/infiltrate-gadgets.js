@@ -1,11 +1,11 @@
 // PRB-14 INFILTRATE gadgets (pure: no DOM, no three): sweeping cameras, laser tripwires, the vault door and
 // BIT JACK. Primitives only -- the visuals live in nodspel/infiltrate-fx.js. Everything that goes wrong here
 // ends in the same one-way alarm as a guard's radio (nodspel/stealth.js triggerAlarm).
-import {traceTargets} from './physics.mjs?v=2.28.100';
-import {angleDiff,angleTo} from './encounters.js?v=2.28.100';
-import {doorSolids} from './round.js?v=2.28.100';
-import {smokeBlocks} from './tools.js?v=2.28.100';
-import {triggerAlarm,queueAlert,cutHangarSeal,stunGuard,guardUnaware} from './stealth.js?v=2.28.100';
+import {traceTargets} from './physics.mjs?v=2.28.101';
+import {angleDiff,angleTo} from './encounters.js?v=2.28.101';
+import {doorSolids} from './round.js?v=2.28.101';
+import {smokeBlocks} from './tools.js?v=2.28.101';
+import {triggerAlarm,queueAlert,cutHangarSeal,stunGuard,guardUnaware} from './stealth.js?v=2.28.101';
 
 export const GADGETS=Object.freeze({
   camRange:7,camHalfDeg:22,camFillS:1.2,camDecayPerS:.6,camSweepDeg:50,camPeriodMs:7000,
@@ -67,6 +67,8 @@ export function cameraSees(c,player,obstacles,now,round){
 
 // ---- BIT JACK ----
 // Nearest target in reach with a clear line, by priority laser > camera > door > guard.
+// the point on the player's side of a door (doors long in x are crossed along z, doors long in z along x)
+const doorSide=(d,p,k=.4)=>d.w<d.d?{x:d.x+(p.x>d.x?k:-k),z:d.z}:{x:d.x,z:d.z+(p.z>d.z?k:-k)};
 export function jackTarget(round,g,player,now){
   const walls=losWalls(round.level),out={laser:null,camera:null,seal:null,door:null,guard:null},best={laser:Infinity,camera:Infinity,seal:Infinity,door:Infinity,guard:Infinity};
   const clear=p=>!traceTargets(player,p,walls,[]);
@@ -74,8 +76,8 @@ export function jackTarget(round,g,player,now){
   for(const l of g.lasers)if(now>=l.offUntil){const p=closestOnSeg(player,l.a,l.b);consider('laser',l,p,l.name);}
   for(const c of g.cameras)if(now>=c.blindUntil)consider('camera',c,c,c.name);
   for(const d of round.level.doors??[]){
-    if(d.infilVaultDoor&&d.locked)consider('door',d,{x:d.x,z:d.z+(player.z>d.z?.4:-.4)},'VAULT DOOR');
-    if(d.infilHangarSeal&&d.locked&&Math.hypot(d.x-player.x,d.z-player.z)<=2.4)consider('seal',d,{x:d.x,z:d.z+(player.z>d.z?.4:-.4)},'HANGAR LOCK');
+    if(d.infilVaultDoor&&d.locked)consider('door',d,doorSide(d,player),(d.infilName?d.infilName+' DOOR':'VAULT DOOR'));
+    if(d.infilHangarSeal&&d.locked&&Math.hypot(d.x-player.x,d.z-player.z)<=2.4)consider('seal',d,doorSide(d,player),'HANGAR LOCK');
   }
   for(const e of round.level.enemies)if(e.stealth&&e.health>0&&guardUnaware(e)&&!['asleep','groggy'].includes(e.stealth.state))consider('guard',e,e,'GUARD');
   for(const k of JACK_ORDER)if(out[k])return out[k];

@@ -5,7 +5,7 @@
 //
 // Plan view (x right, z toward the camera). Routes: Dock -> Hall -> Barracks (keycard) -> Hall ->
 // QUIET duct or LOUD Control -> Airlock gate -> Hangar extract. Vault (greedy) is off Control.
-import {RULES} from './levels.js?v=2.28.100';
+import {RULES} from './levels.js?v=2.28.101';
 
 export const INFIL_T=RULES.wallThickness; // 0.4
 export const INFIL_CLEAR=2.4;              // corridor clear width (= Depth clear width)
@@ -148,8 +148,8 @@ export function registerInfilLevel(spec){SPECS[spec.no]=spec;}
 export const infilLevelNumbers=()=>[1,...Object.keys(SPECS).map(Number)].sort((a,b)=>a-b);
 export const hasInfilLevel=n=>n===1||!!SPECS[n];
 export const activeInfil=()=>REG.active;
-export function buildInfiltrateLevel(seed='infiltrate',no=1){
-  if(no!==1&&SPECS[no]){REG.active=SPECS[no];return REG.active.build(seed);}
+export function buildInfiltrateLevel(seed='infiltrate',no=1,style='active'){
+  if(no!==1&&SPECS[no]){REG.active=SPECS[no];return REG.active.build(seed,style==='combat'?'combat':'active');}
   REG.active=SPEC1;
   return buildLevelOne(seed);
 }
@@ -233,7 +233,7 @@ export function infilObjective(round,position,now=round?.gameNow??0){
   return {id:'card',step:1,label:'KEYCARD',short:'KEYCARD',text:'FIND THE KEYCARD · BARRACKS',hint:'BARRACKS',point:card?{x:card.x,z:card.z}:INFIL_SLEEPER,optional:vault};
 }
 // What a locked door needs, in words: shown on the door label and in the bump toast. Pure; `jack` = BIT can JACK this raid.
-export const DOOR_COLORS=Object.freeze({keycard:'#F2C14E',jack:'#3FE0D0',warn:'#F2C14E',sealed:'#E4705F'});
+export const DOOR_COLORS=Object.freeze({keycard:'#F2C14E',jack:'#3FE0D0',warn:'#F2C14E',sealed:'#E4705F',blue:'#4DA3FF',green:'#5FD38D',red:'#FF5A4D'});
 const doorWord=d=>d.infilName?d.infilName[0]+d.infilName.slice(1).toLowerCase():'Vault';
 export function doorRequirement(round,door,{jack=true,now}={}){
   const at=now??round?.gameNow??0;
@@ -246,6 +246,11 @@ export function doorRequirement(round,door,{jack=true,now}={}){
     return null;
   }
   if(!door||!door.locked)return null;
+  if(door.infilColor){
+    const c=door.infilColor,C=c.toUpperCase(),have=!!round?.keys?.includes(door.key);
+    return have?{kind:c,have:true,label:C+' DOOR · CARD READY',short:C+' CARD',toast:`${C[0]+c.slice(1)} card in hand. Walk up to the door.`}
+      :{kind:c,have:false,label:C+' DOOR · NEEDS THE '+C+' CARD',short:C+' CARD',toast:`This door needs the ${c} card. Cards lie in the halls: blue near the hub, green in the blue room, red by the exit.`};
+  }
   if(door.infilGate){
     const have=!!round?.keys?.includes(door.key);
     return have?{kind:'keycard',have:true,label:'GATE · KEYCARD READY',short:'KEYCARD',toast:'Keycard in hand. Walk up to the gate.'}
