@@ -240,6 +240,10 @@ body:has(#round-over:not([hidden])) :is(.area-notice,#kit-toast,#bag-toast,#gear
 html[data-infiltrate] .encounter-hint{top:92px}
 @media(max-height:500px){#infil-objective{top:50px;font-size:10px;padding:3px 10px;gap:8px}#infil-objective .infil-opt{font-size:8.5px;padding-left:8px}html[data-infiltrate] .encounter-hint{top:80px}}
 
+.infil-swap{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:5px;min-height:34px;padding:3px 10px 3px 7px;border:1.5px solid var(--ig-teal);border-radius:17px;background:var(--ig-bg);color:var(--ig-text);font:800 10px system-ui,sans-serif;letter-spacing:.6px;white-space:nowrap;pointer-events:auto;touch-action:none;box-shadow:0 2px 8px var(--ig-shadow)}
+.infil-swap[hidden]{display:none}.infil-swap .pr-ic{width:15px;height:15px;color:var(--ig-teal)}.infil-swap small{font-size:9px;font-weight:700;opacity:.8}
+.infil-swap[data-mode=mp]{border-color:var(--ig-coral)}.infil-swap[data-mode=mp] .pr-ic{color:var(--ig-coral)}.infil-swap[data-mode=knife]{border-color:var(--ig-gold);color:var(--ig-gold)}
+html[data-infiltrate] #weapon-name{display:none}
 /* v1.76 icon-based raid HUD: room pips + gate-control tile (top-right), bag/NEED item tiles, pickup toasts. Tokens only. */
 .level-corner{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:5px 8px;max-width:190px;border-left-color:var(--ad-cyan)}
 .room-pips{display:none}

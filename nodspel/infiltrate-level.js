@@ -5,7 +5,7 @@
 //
 // Plan view (x right, z toward the camera). Routes: Dock -> Hall -> Barracks (keycard) -> Hall ->
 // QUIET duct or LOUD Control -> Airlock gate -> Hangar extract. Vault (greedy) is off Control.
-import {RULES} from './levels.js?v=2.28.98';
+import {RULES} from './levels.js?v=2.28.99';
 
 export const INFIL_T=RULES.wallThickness; // 0.4
 export const INFIL_CLEAR=2.4;              // corridor clear width (= Depth clear width)
@@ -89,6 +89,12 @@ export const INFIL_LINES=Object.freeze({
   wardenId:'infil_warden2',warden:"The Warden. Shield in front only. Walk around it, or get behind it. Do not bring a speech.",
   cardId:'infil_card',card:"That's the keycard. The gate in the Airlock wants it. Duct is quiet, Control is quick.",
   gateId:'infil_gate',gate:"Needs the keycard. It's in Barracks, next to the sleeping robot.",
+  // toolkit (PRB-14 PR7): one dry line per new system, first time it matters
+  kitId:'infil_kit',kit:"Pistol is quiet. MP is not. Tap the gun to swap. Ammo doesn't grow back.",
+  mpId:'infil_mp',mp:"That was the MP. Everyone within nine metres heard it. Some of them are annoyed.",
+  dryId:'infil_dry',dry:"Out of rounds. You still have a knife and me. Get close, or JACK it.",
+  smokeId:'infil_smoke',smoke:"Smoke. Nobody sees through it. Including them. Especially them.",
+  huntId:'infil_hunt',hunt:"You touched the vault. The vault noticed. Three hunters, coming for you. Leave.",
 });
 // Floor signs at the Hall's two exits once the keycard is out (QUIET = duct, LOUD = Control).
 export const INFIL_SIGNS=Object.freeze([
@@ -97,6 +103,8 @@ export const INFIL_SIGNS=Object.freeze([
 ]);
 export const INFIL_START={x:-2,z:2.6};
 export const INFIL_EXIT={x:21,z:7.5};
+// Protected rooms: the first loot taken here sends a hunt wave (stealth.js stepHuntWave) from the back corner farthest from you.
+export const INFIL_PROTECTED=Object.freeze([Object.freeze({id:'vault',name:'VAULT',count:3,spawns:Object.freeze([Object.freeze({x:15.2,z:-29.9}),Object.freeze({x:20.8,z:-29.9})])})]);
 export const INFIL_SLEEPER={x:-6.2,z:-29.6};
 
 // Guards: every one is driven by nodspel/stealth.js (route = patrol loop; one point = a post that holds postFacing).
@@ -152,7 +160,7 @@ export function buildInfiltrateLevel(seed='infiltrate'){
     loot(INFIL_SLEEPER.x+1.3,INFIL_SLEEPER.z+.2,'keycard',{key:INFIL_KEY,revealed:true,source:'KEYCARD · OPENS THE AIRLOCK GATE',infilCard:true}),
     loot(-.4,-30.6,'memory_module'),
     loot(21,-10.4,'data_core'),loot(11,-18,'medkit'),
-    loot(15.4,-29.6,'encrypted_drive',{marked:true,infilVault:true}),loot(20.6,-29.6,'power_relay',{infilVault:true}),loot(18,-30.2,'rifle_marksman',{infilVault:true}),
+    loot(15.4,-29.6,'encrypted_drive',{marked:true,infilVault:true,infilProtected:'vault'}),loot(20.6,-29.6,'power_relay',{infilVault:true,infilProtected:'vault'}),loot(18,-30.2,'rifle_marksman',{infilVault:true,infilProtected:'vault'}),
     loot(24,10,'transmitter'),
   ];
   const exit={...INFIL_EXIT,r:1.45,depthArea:1};
@@ -164,6 +172,7 @@ export function buildInfiltrateLevel(seed='infiltrate'){
     hazards:[],barrels:[],encounters:[],routeChoices:[],nodes:[],spawners:[],
     start:{...INFIL_START},exit,depthExits:[{...exit,cacheSpot:{x:exit.x-2,z:exit.z}}],depthStarts:[{...INFIL_START,depthArea:1}],
     depthLinks:[],extracts:[{...exit}],depthAreaRules:[rules],depthTerminals:[],
+    infilProtected:INFIL_PROTECTED.map(r=>({...r,spawns:r.spawns.map(p=>({...p}))})),
   };
 }
 

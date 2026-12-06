@@ -1,10 +1,11 @@
 // PRB-14 INFILTRATE gadgets (pure: no DOM, no three): sweeping cameras, laser tripwires, the vault door and
 // BIT JACK. Primitives only -- the visuals live in nodspel/infiltrate-fx.js. Everything that goes wrong here
 // ends in the same one-way alarm as a guard's radio (nodspel/stealth.js triggerAlarm).
-import {traceTargets} from './physics.mjs?v=2.28.98';
-import {angleDiff,angleTo} from './encounters.js?v=2.28.98';
-import {doorSolids} from './round.js?v=2.28.98';
-import {triggerAlarm,queueAlert,cutHangarSeal,stunGuard,guardUnaware} from './stealth.js?v=2.28.98';
+import {traceTargets} from './physics.mjs?v=2.28.99';
+import {angleDiff,angleTo} from './encounters.js?v=2.28.99';
+import {doorSolids} from './round.js?v=2.28.99';
+import {smokeBlocks} from './tools.js?v=2.28.99';
+import {triggerAlarm,queueAlert,cutHangarSeal,stunGuard,guardUnaware} from './stealth.js?v=2.28.99';
 
 export const GADGETS=Object.freeze({
   camRange:7,camHalfDeg:22,camFillS:1.2,camDecayPerS:.6,camSweepDeg:50,camPeriodMs:7000,
@@ -54,8 +55,9 @@ function segCross(p,q,a,b){
   return o(p,q,a)!==o(p,q,b)&&o(a,b,p)!==o(a,b,q);
 }
 const losWalls=level=>[...level.walls,...doorSolids(level)];
-export function cameraSees(c,player,obstacles,now){
+export function cameraSees(c,player,obstacles,now,round){
   if(now<c.blindUntil)return false;
+  if(round&&smokeBlocks(round,c,player,now))return false;
   const d=Math.hypot(player.x-c.x,player.z-c.z);if(d>G.camRange)return false;
   if(angleDiff(c.facing,angleTo(c,player))>G.camHalfDeg*DEG)return false;
   const hit=traceTargets(c,player,obstacles,[{...player,r:.35,kind:'player'}]);
@@ -100,7 +102,7 @@ export function stepGadgets(round,g,st,player,now,dt,input={}){
   const camObs=losWalls(round.level);
   for(const c of g.cameras){
     c.facing=cameraFacing(c,now);
-    c.seen=!st.alarm&&cameraSees(c,player,camObs,now);
+    c.seen=!st.alarm&&cameraSees(c,player,camObs,now,round);
     if(c.seen){c.meter=Math.min(1,c.meter+dt/G.camFillS*(input.running?1.3:1));if(c.meter>=1&&triggerAlarm(round,st,'camera',now,player))ev.push({type:'camera-alarm',id:c.id,at:now});}
     else c.meter=Math.max(0,c.meter-G.camDecayPerS*dt);
   }

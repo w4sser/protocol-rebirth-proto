@@ -4,12 +4,13 @@
 // combat.js still does the shooting for a guard while `aggro` is true; this module decides when that is.
 // Detection is Commandos-style vision cones only. Shots (and a loud vault hack) alert guards who can see
 // the source, or who stand within a small fixed radius -- no noise rings, no per-frame ring cost.
-import {RULES} from './levels.js?v=2.28.98';
-import {movePlayer,traceTargets} from './physics.mjs?v=2.28.98';
-import {angleDiff,angleTo,turnToward,inSightCone} from './encounters.js?v=2.28.98';
-import {detectionMultiplier} from './stakes.js?v=2.28.98';
-import {doorSolids} from './round.js?v=2.28.98';
-import {infilGuidePath,infilAreaAt,INFIL_KEY} from './infiltrate-level.js?v=2.28.98';
+import {RULES} from './levels.js?v=2.28.99';
+import {movePlayer,traceTargets} from './physics.mjs?v=2.28.99';
+import {angleDiff,angleTo,turnToward,inSightCone} from './encounters.js?v=2.28.99';
+import {detectionMultiplier} from './stakes.js?v=2.28.99';
+import {doorSolids} from './round.js?v=2.28.99';
+import {smokeBlocks} from './tools.js?v=2.28.99';
+import {infilGuidePath,infilAreaAt,INFIL_KEY} from './infiltrate-level.js?v=2.28.99';
 
 export const STEALTH=Object.freeze({
   coneRange:5,coneHalfDeg:38,bumpRadius:.9,
@@ -26,6 +27,9 @@ export const STEALTH=Object.freeze({
   // Hangar seals at lockdownMs, stays shut sealMs, JACK on the sealed door cuts jackCutMs.
   alarm:Object.freeze({lockdownMs:60000,sealMs:30000,jackCutMs:10000,waves:Object.freeze([Object.freeze({at:14000,count:2}),Object.freeze({at:42000,count:2}),Object.freeze({at:60000,count:1})]),warnMs:3500,staggerMs:1700}),
   sleeperGroggyMs:1400,
+  // Looting a protected room (level.infilProtected) always sends a hunt wave, alarm or not: bigger and tighter
+  // than a reinforcement wave, spawning in the room corner farthest from you, tracking you live.
+  hunt:Object.freeze({warnMs:1200,staggerMs:450,count:3}),
 });
 const S=STEALTH,DEG=Math.PI/180;
 const AWARE=new Set(['alert','hunt']);
@@ -55,9 +59,9 @@ export function guardSees(e,player,obstacles,round){
   const s=e.stealth;if(!s||s.state==='asleep'||s.state==='groggy'||!(e.health>0))return false;
   const d=Math.hypot(player.x-e.x,player.z-e.z);
   const range=coneRangeOf(e,round);
-  if(AWARE.has(s.state)){if(d>S.alertSightRange)return false;return seesPoint(e,player,obstacles);}
+  if(AWARE.has(s.state)){if(d>S.alertSightRange||smokeBlocks(round,e,player))return false;return seesPoint(e,player,obstacles);}
   const inView=inSightCone(e,player,range,S.coneHalfDeg)||d<=S.bumpRadius;
-  return inView&&seesPoint(e,player,obstacles);
+  return inView&&!smokeBlocks(round,e,player)&&seesPoint(e,player,obstacles);
 }
 export function coneRangeOf(e,round){
   const s=e.stealth,wide=s&&(s.state==='search'||round?.stealth?.alarm)?S.searchConeMul:1;
@@ -74,8 +78,9 @@ export function suspicionRate(d,range,{moving=false,running=false,bag=1}={}){
 // ---- shots / loud hacks (no rings) ----
 // Queue a tell at `origin`. Processed in stepStealth: guards who can see the point, or who stand
 // within `radius`, notice it. The sleeper only wakes when the tell is inside the radius (it has no sight).
-export function queueAlert(st,origin,now,kind='shot'){
-  (st.pendingAlerts??=[]).push({x:origin.x,z:origin.z,kind,at:now});
+// radius: how far the sound carries through walls (silenced pistol ~1.4 m, MP ~9 m, knife 1 m); default by kind.
+export function queueAlert(st,origin,now,kind='shot',radius){
+  (st.pendingAlerts??=[]).push({x:origin.x,z:origin.z,kind,at:now,radius});
 }
 export function alertFromPoint(round,st,origin,now,{kind='shot',player=origin,radius,obstacles}={}){
   const obs=obstacles??stealthObstacles(round.level);
@@ -84,7 +89,7 @@ export function alertFromPoint(round,st,origin,now,{kind='shot',player=origin,ra
     const s=e.stealth;if(!s||!(e.health>0))continue;
     const d=Math.hypot(e.x-origin.x,e.z-origin.z);
     const range=coneRangeOf(e,round);
-    const inCone=inSightCone(e,origin,range,S.coneHalfDeg)&&seesPoint(e,origin,obs);
+    const inCone=inSightCone(e,origin,range,S.coneHalfDeg)&&!smokeBlocks(round,e,origin,now)&&seesPoint(e,origin,obs);
     const near=d<=R;
     if(!inCone&&!near)continue;
     if(s.state==='asleep'){if(near){wake(e,now,origin);st.events.push({type:'woke',id:e.id,kind,at:now});}continue;}
@@ -207,6 +212,35 @@ function reopenHangar(round,st,now){
   const door=round.level.doors.find(d=>d.infilHangarSeal);if(door){door.locked=false;door.openedAt=now;door.openedBy='timer';}
   st.events.push({type:'reopened',at:now});return true;
 }
+// ---- hunt wave: looting a protected room ----
+// Fires once per room, the first time any of its loot (box.infilProtected===room.id) is picked up.
+export function huntSpawnPoint(room,player){
+  let best=null,bd=-1;
+  for(const p of room.spawns??[]){const d=Math.hypot(p.x-player.x,p.z-player.z);if(d>bd){bd=d;best=p;}}
+  return best;
+}
+function stepHuntWave(round,st,player,now){
+  const rooms=round.level.infilProtected;if(!rooms?.length)return;
+  st.hunts??={};
+  for(const room of rooms){
+    let h=st.hunts[room.id];
+    if(!h){
+      if(!round.level.lootBoxes.some(b=>b.collected&&b.infilProtected===room.id))continue;
+      const at=huntSpawnPoint(room,player)??{x:room.x??player.x,z:room.z??player.z};
+      const count=room.count??S.hunt.count;
+      h=st.hunts[room.id]={room:room.id,warnAt:now,spawnAt:now+S.hunt.warnMs,x:at.x,z:at.z,count,spawned:0};
+      st.events.push({type:'hunt-warning',room:room.id,name:room.name??room.id,x:at.x,z:at.z,count,spawnAt:h.spawnAt,at:now});
+    }
+    while(h.spawned<h.count&&now>=h.spawnAt+h.spawned*S.hunt.staggerMs){
+      const idx=h.spawned++,P=RULES.encounters.patrol;
+      const e={id:`infil-hunt-${++st.spawnSerial}`,kind:'enemy',type:'grunt',encounter:'patrol',x:h.x+((idx%3)-1)*.7,z:h.z+(idx%2)*.6,r:.48,health:P.health,speed:1,rangeMul:1,cooldownMul:1,standoff:3.5,
+        facing:Math.atan2(player.x-h.x,player.z-h.z),windupMs:P.windupMs,aggro:false,active:true,depthArea:1,infilGuard:true,infilReinforcement:true,infilHunter:true,spawnedAt:now,graceMs:900,route:[{x:h.x,z:h.z}]};
+      initGuard(e,now);setState(e,'hunt',now,{lastKnown:{x:player.x,z:player.z},sus:.9,nextTrack:now+1500});
+      round.level.enemies.push(e);
+      st.events.push({type:'hunters',room:h.room,enemies:[e],at:now});
+    }
+  }
+}
 // JACK the sealed hangar door: shave jackCutMs off the remaining lock (does not open it outright unless time hits 0).
 export function cutHangarSeal(round,st,now,ms=S.alarm.jackCutMs){
   const a=st?.alarm;if(!a?.sealed||a.reopenAt==null)return 0;
@@ -242,7 +276,7 @@ export function stepStealth(round,st,player,now,dt,input={},obstacles=stealthObs
   const enemies=round.level.enemies,floors=round.level.floors;
   const bag=detectionMultiplier(round),moving=!!input.moving,running=!!input.running;
   const pending=st.pendingAlerts??[];st.pendingAlerts=[];
-  if(pending.length){const obs=obstacles;for(const n of pending)alertFromPoint(round,st,n,n.at,{kind:n.kind,player,obstacles:obs});}
+  if(pending.length){const obs=obstacles;for(const n of pending)alertFromPoint(round,st,n,n.at,{kind:n.kind,player,obstacles:obs,radius:n.radius});}
   let maxSus=0,anyAlert=false,anySearch=false;
   const others=e=>enemies.filter(o=>o!==e&&o.health>0&&o.active!==false).map(o=>({x:o.x,z:o.z,w:.8,d:.8}));
   for(const e of enemies){
@@ -327,6 +361,7 @@ export function stepStealth(round,st,player,now,dt,input={},obstacles=stealthObs
     if(!AWARE.has(s.state))maxSus=Math.max(maxSus,s.sus);else maxSus=1;
   }
   st.maxSuspicion=maxSus;
+  stepHuntWave(round,st,player,now);
   stepAlarm(round,st,player,now);
   st.status=st.alarm?'alarm':anyAlert?'alert':anySearch?'search':'calm';
   return st.events;
