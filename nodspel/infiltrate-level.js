@@ -5,13 +5,13 @@
 //
 // Plan view (x right, z toward the camera). Routes: Dock -> Hall -> Barracks (keycard) -> Hall ->
 // QUIET duct or LOUD Control -> Airlock gate -> Hangar extract. Vault (greedy) is off Control.
-import {RULES} from './levels.js?v=2.28.99';
+import {RULES} from './levels.js?v=2.28.100';
 
 export const INFIL_T=RULES.wallThickness; // 0.4
 export const INFIL_CLEAR=2.4;              // corridor clear width (= Depth clear width)
 export const INFIL_LW=INFIL_CLEAR+2*INFIL_T; // 3.2 corridor slab incl. its side walls
 export const INFIL_KEY='infil-gate-key';
-const HIGH=1.15,LOW=.65; // camera-facing (+z) walls stay low, like levels.js
+export const HIGH=1.15,LOW=.65; // camera-facing (+z) walls stay low, like levels.js
 
 // Rooms: x0..x1, z0..z1. open: openings (centre coordinate along that side, width INFIL_LW).
 export const INFIL_ROOMS=[
@@ -38,7 +38,7 @@ export const INFIL_CORRIDORS=[
   {id:'duct-east',x0:6+h,x1:13,z0:-3-h,z1:-3+h,quiet:true,walls:[]},
 ];
 
-function box(x0,z0,x1,z1,hgt){return {x:(x0+x1)/2,z:(z0+z1)/2,w:Math.abs(x1-x0),d:Math.abs(z1-z0),h:hgt};}
+export function box(x0,z0,x1,z1,hgt){return {x:(x0+x1)/2,z:(z0+z1)/2,w:Math.abs(x1-x0),d:Math.abs(z1-z0),h:hgt};}
 // Split a straight wall run [a,b] by openings (centres) of width INFIL_LW.
 function runs(a,b,opens){
   const cuts=[...opens].sort((p,q)=>p-q).map(c=>[c-h,c+h]),out=[];let s=a;
@@ -53,7 +53,7 @@ export function roomWalls(r){
   for(const [a,b] of runs(r.z0+t,r.z1-t,o.e??[]))w.push(box(r.x1-t,a,r.x1,b,HIGH));
   return w;
 }
-const rect=r=>({x:(r.x0+r.x1)/2,z:(r.z0+r.z1)/2,w:r.x1-r.x0,d:r.z1-r.z0});
+export const rect=r=>({x:(r.x0+r.x1)/2,z:(r.z0+r.z1)/2,w:r.x1-r.x0,d:r.z1-r.z0});
 
 // Doorway nodes for the objective guide (floor chevrons). Each area lists the doorway nodes on its rim.
 export const INFIL_NODES={
@@ -89,6 +89,7 @@ export const INFIL_LINES=Object.freeze({
   wardenId:'infil_warden2',warden:"The Warden. Shield in front only. Walk around it, or get behind it. Do not bring a speech.",
   cardId:'infil_card',card:"That's the keycard. The gate in the Airlock wants it. Duct is quiet, Control is quick.",
   gateId:'infil_gate',gate:"Needs the keycard. It's in Barracks, next to the sleeping robot.",
+  respawnId:'infil_respawn',respawn:"They rebuild the ones you drop. Twenty-five seconds, same route. Efficient. Rude.",
   // toolkit (PRB-14 PR7): one dry line per new system, first time it matters
   kitId:'infil_kit',kit:"Pistol is quiet. MP is not. Tap the gun to swap. Ammo doesn't grow back.",
   mpId:'infil_mp',mp:"That was the MP. Everyone within nine metres heard it. Some of them are annoyed.",
@@ -109,7 +110,7 @@ export const INFIL_SLEEPER={x:-6.2,z:-29.6};
 
 // Guards: every one is driven by nodspel/stealth.js (route = patrol loop; one point = a post that holds postFacing).
 const PATROL=RULES.encounters.patrol;
-function guard(id,room,pts,extra={}){
+export function guard(id,room,pts,extra={}){
   const a=pts[0],b=pts[1]??pts[0];
   return {id,kind:'enemy',type:'grunt',encounter:'patrol',x:a.x,z:a.z,r:.48,health:PATROL.health,speed:1,rangeMul:1,cooldownMul:1,standoff:3.5,
     facing:pts.length>1?Math.atan2(b.x-a.x,b.z-a.z):(extra.postFacing??0),windupMs:PATROL.windupMs,aggro:false,active:true,depthArea:1,infilRoom:room,infilGuard:true,
@@ -137,7 +138,22 @@ export const INFIL_COVER=[
 let lootId=0;
 const loot=(x,z,item,extra={})=>({id:`infil-loot-${++lootId}`,x,z,item,collected:false,revealed:false,depthArea:1,...extra});
 
-export function buildInfiltrateLevel(seed='infiltrate'){
+const SPEC1={no:1,rooms:INFIL_ROOMS,corridors:INFIL_CORRIDORS,nodes:INFIL_NODES,areas:INFIL_AREAS};
+// ---- level registry (PR8): level 1 (K-4) is built here; level 2+ live in their own modules and register themselves.
+// `ACTIVE` is the spec of the floor last built: the pure guide helpers below (infilAreaAt, infilGuidePath) read it,
+// so one page = one floor. A spec is {no,rooms,corridors,nodes,areas,build(seed),...}.
+// (kept on globalThis so a version-suffixed and a bare import of this file -- tests do both -- share one registry)
+const REG=(globalThis.__prbInfilReg??={specs:{},active:null}),SPECS=REG.specs;
+export function registerInfilLevel(spec){SPECS[spec.no]=spec;}
+export const infilLevelNumbers=()=>[1,...Object.keys(SPECS).map(Number)].sort((a,b)=>a-b);
+export const hasInfilLevel=n=>n===1||!!SPECS[n];
+export const activeInfil=()=>REG.active;
+export function buildInfiltrateLevel(seed='infiltrate',no=1){
+  if(no!==1&&SPECS[no]){REG.active=SPECS[no];return REG.active.build(seed);}
+  REG.active=SPEC1;
+  return buildLevelOne(seed);
+}
+function buildLevelOne(seed){
   lootId=0;
   const rooms=INFIL_ROOMS.map(r=>({...rect(r),id:r.id,name:r.name,doors:[],depthArea:1}));
   const floors=[...INFIL_ROOMS.map(r=>({...rect(r),name:r.name,depthArea:1})),
@@ -173,13 +189,15 @@ export function buildInfiltrateLevel(seed='infiltrate'){
     start:{...INFIL_START},exit,depthExits:[{...exit,cacheSpot:{x:exit.x-2,z:exit.z}}],depthStarts:[{...INFIL_START,depthArea:1}],
     depthLinks:[],extracts:[{...exit}],depthAreaRules:[rules],depthTerminals:[],
     infilProtected:INFIL_PROTECTED.map(r=>({...r,spawns:r.spawns.map(p=>({...p}))})),
+    infil:{no:1,sleeper:INFIL_SLEEPER,signs:INFIL_SIGNS},
   };
 }
 
 // ---- objective guide ----
 export function infilAreaAt(p){
-  for(const r of INFIL_ROOMS)if(p.x>=r.x0&&p.x<=r.x1&&p.z>=r.z0&&p.z<=r.z1)return r.id;
-  for(const c of INFIL_CORRIDORS)if(p.x>=c.x0&&p.x<=c.x1&&p.z>=c.z0&&p.z<=c.z1)return c.id;
+  const A=REG.active??SPEC1;
+  for(const r of A.rooms)if(p.x>=r.x0&&p.x<=r.x1&&p.z>=r.z0&&p.z<=r.z1)return r.id;
+  for(const c of A.corridors)if(p.x>=c.x0&&p.x<=c.x1&&p.z>=c.z0&&p.z<=c.z1)return c.id;
   return null;
 }
 // Where the gate approach is: inside the Airlock, a few steps from the gate.
@@ -190,12 +208,13 @@ export const INFIL_AIRLOCK_POINT={x:16,z:-3.4};
 export function fmtInfilClock(ms){const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
 export function hangarPhase(round,now=round?.gameNow??0){
   const a=round?.stealth?.alarm;
-  if(!a)return {phase:'open',left:0,text:''};
+  if(!a||round?.level?.infil?.lockdown===false)return {phase:'open',left:0,text:''};
   if(a.sealed){const left=Math.max(0,(a.reopenAt??now)-now);return {phase:'sealed',left,text:'OPENS IN '+fmtInfilClock(left)};}
   if(a.reopenAt!=null)return {phase:'reopened',left:0,text:'OPEN'};
   const left=Math.max(0,a.lockdownAt-now);return {phase:'sealing',left,text:'SEALS IN '+fmtInfilClock(left)};
 }
 export function infilObjective(round,position,now=round?.gameNow??0){
+  if(round?.level?.infil?.objective)return round.level.infil.objective(round,position,now);
   const gate=round?.level?.doors?.find(d=>d.infilGate);
   const vaultLooted=!!round?.level?.lootBoxes?.some(b=>b.infilVault&&b.marked&&b.collected);
   const vault=vaultLooted||round?.stealth?.alarm?null:{text:'OPTIONAL · VAULT LOOT NORTH OF CONTROL · JACK OR HACK THE DOOR',short:'VAULT'};
@@ -215,6 +234,7 @@ export function infilObjective(round,position,now=round?.gameNow??0){
 }
 // What a locked door needs, in words: shown on the door label and in the bump toast. Pure; `jack` = BIT can JACK this raid.
 export const DOOR_COLORS=Object.freeze({keycard:'#F2C14E',jack:'#3FE0D0',warn:'#F2C14E',sealed:'#E4705F'});
+const doorWord=d=>d.infilName?d.infilName[0]+d.infilName.slice(1).toLowerCase():'Vault';
 export function doorRequirement(round,door,{jack=true,now}={}){
   const at=now??round?.gameNow??0;
   if(door?.infilHangarSeal){
@@ -232,8 +252,8 @@ export function doorRequirement(round,door,{jack=true,now}={}){
       :{kind:'keycard',have:false,label:'GATE · KEYCARD FROM BARRACKS',short:'KEYCARD',toast:'Needs the keycard. It is in Barracks, next to the sleeping robot.'};
   }
   if(door.infilVaultDoor)return jack
-    ?{kind:'jack',label:'VAULT · JACK OR HACK (LOUD)',short:'JACK / HACK',toast:'Vault door. Tap JACK next to it, or stand still 4 s to hack it. Hacking is loud — nearby guards will notice.'}
-    :{kind:'jack',label:'VAULT · HOLD STILL TO HACK (LOUD)',short:'HACK',toast:'Vault door. Stand still next to it for 4 s to hack it. Hacking is loud — nearby guards will notice.'};
+    ?{kind:'jack',label:(door.infilName??'VAULT')+' · JACK OR HACK (LOUD)',short:'JACK / HACK',toast:`${doorWord(door)} door. Tap JACK next to it, or stand still 4 s to hack it. Hacking is loud — nearby guards will notice.`}
+    :{kind:'jack',label:(door.infilName??'VAULT')+' · HOLD STILL TO HACK (LOUD)',short:'HACK',toast:`${doorWord(door)} door. Stand still next to it for 4 s to hack it. Hacking is loud — nearby guards will notice.`};
   if(door.infilBulkhead)return {kind:'sealed',label:'SEALED BY THE ALARM',short:'SEALED',toast:'That room is sealed by the alarm. You do not need it — go to the hangar.'};
   return {kind:'keycard',label:'LOCKED',short:'LOCKED',toast:'Locked.'};
 }
@@ -242,9 +262,9 @@ export function infilGuidePath(p,goal){
   const start=infilAreaAt(p),end=infilAreaAt(goal);
   if(!start||!end)return [p,goal];
   if(start===end)return [p,goal];
-  const N=INFIL_NODES,adj=new Map(),add=(a,b)=>{const d=Math.hypot(N[a].x-N[b].x,N[a].z-N[b].z);(adj.get(a)??adj.set(a,[]).get(a)).push([b,d]);};
-  for(const area of INFIL_AREAS){const n=area.nodes;for(let i=0;i<n.length;i++)for(let j=i+1;j<n.length;j++){add(n[i],n[j]);add(n[j],n[i]);}}
-  const nodesOf=id=>INFIL_AREAS.find(a=>a.id===id)?.nodes??[];
+  const A=REG.active??SPEC1,N=A.nodes,adj=new Map(),add=(a,b)=>{const d=Math.hypot(N[a].x-N[b].x,N[a].z-N[b].z);(adj.get(a)??adj.set(a,[]).get(a)).push([b,d]);};
+  for(const area of A.areas){const n=area.nodes;for(let i=0;i<n.length;i++)for(let j=i+1;j<n.length;j++){add(n[i],n[j]);add(n[j],n[i]);}}
+  const nodesOf=id=>A.areas.find(a=>a.id===id)?.nodes??[];
   const dist=new Map(),prev=new Map(),todo=new Set(Object.keys(N));
   for(const n of nodesOf(start))dist.set(n,Math.hypot(N[n].x-p.x,N[n].z-p.z));
   const goals=new Set(nodesOf(end));

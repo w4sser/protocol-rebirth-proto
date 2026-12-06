@@ -25,11 +25,13 @@ export const LOUD=[{x:-2,z:-4.5},{x:-2,z:-9},{x:-3.6,z:-15},{x:-4,z:-19},{x:-4,z
 // opts.kit: shots spend the real INFILTRATE kit (MP first when loud, auto-hop, knife when dry) and alert by gun.
 // opts.smoke: the quiet bot drops smoke instead of waiting when a cone blocks the way.
 export function play(route,loud,opts={}){
-  const round=createRound(`routes-${loud?'loud':'quiet'}`,0);initDepthRound(round,true,0,{infiltrate:true});
+  const round=createRound(`routes-${loud?'loud':'quiet'}`,0);initDepthRound(round,true,0,{infiltrate:true,infilLevel:opts.level??1});
   const level=round.level,st=round.stealth,g=round.gadgets;round.bag??={};
-  const kit=opts.kit?createInfilKit():null;if(kit&&loud)swapWeapon(kit);if(opts.smoke)initTool(round,infilSmokeLaunch());
+  const kit=(opts.kit||opts.pistol)?createInfilKit():null;if(kit&&loud)swapWeapon(kit);if(opts.smoke)initTool(round,infilSmokeLaunch());
   let shots=0,knifed=0,smokes=0,waitedTotal=0;const waitedBy={};
-  const p={...INFIL_START};let t=0,i=0,waited=0,td=null,lastShot=-1e9,tripped=null,jacks=0,kills=0,takedowns=0,detected=0;
+  // opts.fight: alert guards within 6.5 m with a clear line hurt back (12 per 2 s after a 0.6 s windup, heavy 16); one medkit at <=40 HP
+  let hp=100,hpMin=100,hits=0,died=false,healed=false;const nextHit=new Map();
+  const p={...level.start};let t=0,i=0,waited=0,td=null,lastShot=-1e9,tripped=null,jacks=0,kills=0,takedowns=0,detected=0;
   const solids=()=>[...level.walls,...level.boxes,...doorSolids(level)];
   const walls=()=>[...level.walls,...doorSolids(level)];
   const clear=(a,b,obs)=>!traceTargets(a,b,obs,[]);
@@ -40,10 +42,12 @@ export function play(route,loud,opts={}){
       if(inSightCone(e,q,coneRangeOf(e,round)+1,STEALTH.coneHalfDeg+12)&&clear(e,q,obs)&&!smokeBlocks(round,e,q,t))return 'guard';}
     for(const c of g.cameras){if(t<c.blindUntil)continue;for(const ahead of [0,500]){const f=cameraFacing(c,t+ahead);
       if(Math.hypot(q.x-c.x,q.z-c.z)<GADGETS.camRange+.6&&angleDiff(f,angleTo(c,q))<(GADGETS.camHalfDeg+10)*Math.PI/180&&clear(c,q,obs)&&!smokeBlocks(round,c,q,t))return 'camera';}}
-    for(const l of g.lasers){const near=segD(q,l.a,l.b)<.9;if(near&&(laserOn(l,t)||laserWarn(l,t)<700))return 'laser';}
+    for(const l of g.lasers){const near=segD(q,l.a,l.b)<.6;if(near&&(laserOn(l,t)||laserWarn(l,t)<550))return 'laser';}
     return false;
   };
   for(;t<300000;t+=DT*1000){
+    // opts.escape: once protected loot is in the bag the bot stops tiptoeing and runs for the exit (shooting what is onto it)
+    const L=loud||(opts.escape&&(!!st.alarm||level.lootBoxes.some(b=>b.infilProtected&&b.collected)));
     // pickups (bag + keycard), doors, extract
     for(const b of level.lootBoxes)if(!b.collected&&Math.hypot(b.x-p.x,b.z-p.z)<.9){b.collected=true;if(b.key)(round.keys??=[]).push(b.key);else round.bag[b.item]=(round.bag[b.item]??0)+1;}
     stepDoors(round,p,t);
@@ -51,20 +55,27 @@ export function play(route,loud,opts={}){
     const goal=route[Math.min(i,route.length-1)];
     let moving=false,running=false;
     const cand=takedownCandidate(round,p);
-    if(!loud&&cand){td=td?.id===cand.id?td:{id:cand.id,at:t};if(t-td.at>=STEALTH.takedownMs){hitEnemy(round,cand.id,t,99,p);takedowns++;td=null;}}
+    if(!L&&cand){td=td?.id===cand.id?td:{id:cand.id,at:t};if(t-td.at>=STEALTH.takedownMs){hitEnemy(round,cand.id,t,99,p);takedowns++;td=null;}}
     else{
       td=null;
       const dx=goal.x-p.x,dz=goal.z-p.z,d=Math.hypot(dx,dz);
       if(d<.3){if(goal.hack&&level.doors.find(x=>x.infilVaultDoor).locked){/* stand still: hold-hack */}else i++;}
       else{
-        const sp=loud?3.6:2.4,step=Math.min(d,sp*DT),q={x:p.x+dx/d*step,z:p.z+dz/d*step};
-        const why=loud?false:danger(q);
-        if(!why){const n=movePlayer(p,{x:q.x-p.x,z:q.z-p.z},solids(),level.floors,R);moving=Math.hypot(n.x-p.x,n.z-p.z)>.001;p.x=n.x;p.z=n.z;running=loud;waited=0;}
-        else{waited+=DT;waitedTotal+=DT;waitedBy[why]=(waitedBy[why]??0)+DT;if(opts.smoke&&why!=='laser'&&waited>.6&&round.tool?.charges>0&&throwTool(round,p,p,t)){smokes++;waited=0;}else if(waited>3&&t>=g.jackReadyAt&&tryJack(round,g,p,t).ok){jacks++;waited=0;}}
+        const sp=L?3.6:2.4,step=Math.min(d,sp*DT),q={x:p.x+dx/d*step,z:p.z+dz/d*step};
+        const why=L?false:danger(q);
+        if(!why){const n=movePlayer(p,{x:q.x-p.x,z:q.z-p.z},solids(),level.floors,R);moving=Math.hypot(n.x-p.x,n.z-p.z)>.001;p.x=n.x;p.z=n.z;running=L;waited=0;}
+        else{waited+=DT;waitedTotal+=DT;waitedBy[why]=(waitedBy[why]??0)+DT;
+          const ahead={x:p.x+dx/d*Math.min(d,2.2),z:p.z+dz/d*Math.min(d,2.2)};
+          if(opts.smoke&&why!=='laser'&&waited>(opts.smokeAfter??.6)&&round.tool?.charges>0&&throwTool(round,p,ahead,t)){smokes++;waited=0;}
+          else if(opts.pistol&&why==='guard'&&waited>(opts.pistolAfter??4)&&ammoLeft(kit.weapons.pistol)>0&&t-lastShot>=INFIL_KIT.pistol.stats.shotIntervalMs){
+            let tg=null,bd=7;for(const e of level.enemies){if(!e.stealth||!(e.health>0)||['asleep','groggy'].includes(e.stealth.state))continue;const dd=Math.hypot(e.x-p.x,e.z-p.z);
+              if(dd<bd&&clear(p,e,walls())&&(inSightCone(e,q,coneRangeOf(e,round)+1,STEALTH.coneHalfDeg+12)||dd<1.4)){tg=e;bd=dd;}}
+            if(tg){const w=kit.weapons.pistol;if(w.ammo>0)w.ammo--;else w.reserve--;shots++;lastShot=t;queueAlert(st,p,t,'shot',INFIL_KIT.pistol.alertRadius);if(hitEnemy(round,tg.id,t,1,p)&&!(tg.health>0))kills++;waited=Math.min(waited,4.5);}}
+          else if(waited>3&&t>=g.jackReadyAt&&tryJack(round,g,p,t).ok){jacks++;waited=0;}}
       }
     }
     // LOUD: shoot any guard that is onto us
-    if(loud&&t-lastShot>300)for(const e of level.enemies){if(!e.stealth||!(e.health>0)||e.stealth.state==='asleep')continue;
+    if(L&&t-lastShot>300)for(const e of level.enemies){if(!e.stealth||!(e.health>0)||e.stealth.state==='asleep')continue;
       if(Math.hypot(e.x-p.x,e.z-p.z)<8&&clear(p,e,walls())&&(!guardUnaware(e)||inSightCone(e,p,coneRangeOf(e,round),STEALTH.coneHalfDeg))){
         if(kit){
           if(ammoLeft(activeWeapon(kit))<=0)autoSwapIfDry(kit);
@@ -73,14 +84,24 @@ export function play(route,loud,opts={}){
           if(w.ammo>0)w.ammo--;else w.reserve--;shots++;lastShot=t;queueAlert(st,p,t,'shot',shotAlertRadius(kit));
           if(hitEnemy(round,e.id,t,1,p)&&!(e.health>0))kills++;break;}
         lastShot=t;queueAlert(st,p,t,'shot');if(hitEnemy(round,e.id,t,e.infilHeavy?1:2,p)&&!(e.health>0))kills++;break;}}
+    if(opts.fight){
+      for(const e of level.enemies){
+        if(!e.stealth||!(e.health>0)||e.stealth.state!=='alert'){nextHit.delete(e.id);continue;}
+        if(Math.hypot(e.x-p.x,e.z-p.z)>6.5||!clear(e,p,walls())||smokeBlocks(round,e,p,t)){nextHit.delete(e.id);continue;}
+        if(!nextHit.has(e.id))nextHit.set(e.id,t+600);
+        if(t>=nextHit.get(e.id)){nextHit.set(e.id,t+2000);hp-=e.infilHeavy?16:12;hits++;hpMin=Math.min(hpMin,hp);}
+      }
+      if(hp<=40&&!healed&&hp>0){healed=true;hp=Math.min(100,hp+50);}
+      if(hp<=0){died=true;break;}
+    }
     round.gameNow=t;if(opts.smoke)stepTools(round,t);stepStealth(round,st,p,t,DT,{moving,running});
     stepGadgets(round,g,st,p,t,DT,{moving,running});
-    if(!loud&&!detected)for(const e of level.enemies)if(e.health>0&&e.stealth&&['alert','hunt'].includes(e.stealth.state))detected=e.id;
+    if(!L&&!detected)for(const e of level.enemies)if(e.health>0&&e.stealth&&['alert','hunt'].includes(e.stealth.state))detected=e.id;
     if(st.alarm&&!tripped)tripped={reason:st.alarm.reason,at:t,where:{...p},wp:i};
   }
-  return {extracted:inDepthExtract(round,p),t,alarm:st.alarm,tripped,bag:{...round.bag},keysUsed:!level.doors.find(d=>d.infilGate).locked,
+  return {extracted:inDepthExtract(round,p),t,alarm:st.alarm,tripped,bag:{...round.bag},keysUsed:!level.doors.find(d=>d.infilGate)?.locked,
     vaultOpen:!level.doors.find(d=>d.infilVaultDoor).locked,jacks,kills,takedowns,detected,wp:i,p:{...p},
-    shots,knifed,smokes,waited:waitedTotal,waitedBy,ammoLeft:kit?ammoLeft(kit.weapons.pistol)+ammoLeft(kit.weapons.mp):null,hunters:level.enemies.filter(e=>e.infilHunter).length};
+    shots,knifed,smokes,waited:waitedTotal,waitedBy,ammoLeft:kit?ammoLeft(kit.weapons.pistol)+ammoLeft(kit.weapons.mp):null,hunters:level.enemies.filter(e=>e.infilHunter).length,hpMin,hits,died,rebuilt:level.enemies.filter(e=>String(e.id).includes('~')).length,hp};
 }
 function segD(p,a,b){const vx=b.x-a.x,vz=b.z-a.z,l2=vx*vx+vz*vz||1,u=Math.max(0,Math.min(1,((p.x-a.x)*vx+(p.z-a.z)*vz)/l2));return Math.hypot(p.x-a.x-vx*u,p.z-a.z-vz*u);}
 
@@ -118,4 +139,44 @@ test('QUIET + smoke: dropping smoke instead of waiting is faster and still unsee
   assert.ok(smoke.smokes>=1,'used smoke');
   assert.ok(smoke.t<=wait.t,`smoke ${Math.round(smoke.t/1000)} s beats waiting ${Math.round(wait.t/1000)} s`);
   assert.ok(smoke.waited<wait.waited,'less time standing still');
+});
+
+// ---- Level 2 "Tryckkärlet" ----
+const p2=(x,z,o={})=>({x,z,...o});
+export const L2_BYPASS=[p2(-2,0),p2(3,0),p2(7,0),p2(7,6),p2(7,11),p2(7,14),p2(12,16),p2(18,16),p2(24,16),p2(31,16),p2(32,12),p2(32,5),p2(33.4,2.6),p2(36.6,.6),p2(38,0),p2(44,0)];
+export const L2_ARCHIVE=[p2(-2,0),p2(3,0),p2(7,0),p2(13,0),p2(18,0),p2(23,.5),p2(25,-2),p2(25,-8.4,{hack:true}),p2(25,-15),p2(22,-17.6),p2(25,-9),p2(25,-3),p2(30,2.7),p2(33.4,2.6),p2(36.6,.6),p2(38,0),p2(44,0)];
+const L2_DIRECT=[p2(-2,0),p2(3,0),p2(7,0),p2(13,0),p2(18,0),p2(26,0),p2(33,0),p2(38,0),p2(44,0)];
+const vaultN=r=>(r.bag.encrypted_drive||0)+(r.bag.power_relay||0)+(r.bag.rifle_marksman||0);
+const TOOLS={level:2,smoke:true,pistol:true,escape:true,kit:true,fight:true};
+
+test('L2 ARCHIVE with the kit: quiet door, loot taken, hunters answered, out alive in under 2 min',()=>{
+  const r=play(L2_ARCHIVE,false,TOOLS);
+  assert.ok(r.extracted,'extracted');
+  assert.equal(r.alarm,null,'no alarm');
+  assert.ok(vaultN(r)>=1,'archive loot kept');
+  assert.ok(r.hunters>=4,'hunt wave from behind');
+  assert.ok(r.t<120000,`took ${r.t}`);
+  assert.ok(r.waited<20,'waiting is a small part of the run');
+});
+test('L2 BYPASS (side room, duct, laser): extracts alive, may be seen at the exit but is never stuck',()=>{
+  const r=play(L2_BYPASS,false,TOOLS);
+  assert.ok(r.extracted);assert.ok(!r.died);assert.equal(vaultN(r),0);
+  assert.ok(r.t<120000);
+});
+test('L2 AGGRESSIVE: MP straight down the corridor, guards fight back, extracts alive in under a minute',()=>{
+  const r=play(L2_DIRECT,true,{level:2,kit:true,fight:true});
+  assert.ok(r.extracted);assert.ok(!r.died);
+  assert.ok(r.hpMin<100,'fight-back costs health');assert.ok(r.hits>=1);
+  assert.ok(r.t<60000);
+});
+test('L2 LOUD at the Archive: an alarm before the door opens seals it -- no loot, the way out stays open',()=>{
+  const r=play(L2_ARCHIVE,true,{level:2,kit:true,fight:true});
+  assert.equal(vaultN(r),0);
+  assert.ok(r.alarm);
+});
+test('L2 no tools: waiting and walking alone cannot finish it -- the level makes you use the kit',()=>{
+  for(const route of [L2_ARCHIVE,L2_BYPASS]){
+    const r=play(route,false,{level:2});
+    assert.ok(!r.extracted,'a tool-less quiet run should stall');
+  }
 });

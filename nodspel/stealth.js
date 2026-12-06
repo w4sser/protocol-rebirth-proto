@@ -4,13 +4,13 @@
 // combat.js still does the shooting for a guard while `aggro` is true; this module decides when that is.
 // Detection is Commandos-style vision cones only. Shots (and a loud vault hack) alert guards who can see
 // the source, or who stand within a small fixed radius -- no noise rings, no per-frame ring cost.
-import {RULES} from './levels.js?v=2.28.99';
-import {movePlayer,traceTargets} from './physics.mjs?v=2.28.99';
-import {angleDiff,angleTo,turnToward,inSightCone} from './encounters.js?v=2.28.99';
-import {detectionMultiplier} from './stakes.js?v=2.28.99';
-import {doorSolids} from './round.js?v=2.28.99';
-import {smokeBlocks} from './tools.js?v=2.28.99';
-import {infilGuidePath,infilAreaAt,INFIL_KEY} from './infiltrate-level.js?v=2.28.99';
+import {RULES} from './levels.js?v=2.28.100';
+import {movePlayer,traceTargets} from './physics.mjs?v=2.28.100';
+import {angleDiff,angleTo,turnToward,inSightCone} from './encounters.js?v=2.28.100';
+import {detectionMultiplier} from './stakes.js?v=2.28.100';
+import {doorSolids} from './round.js?v=2.28.100';
+import {smokeBlocks} from './tools.js?v=2.28.100';
+import {infilGuidePath,infilAreaAt,INFIL_KEY} from './infiltrate-level.js?v=2.28.100';
 
 export const STEALTH=Object.freeze({
   coneRange:5,coneHalfDeg:38,bumpRadius:.9,
@@ -37,8 +37,13 @@ export const isStealthGuard=e=>!!e?.stealth;
 export const guardUnaware=e=>!!e?.stealth&&!AWARE.has(e.stealth.state);
 
 export function createStealth(level,now=0){
-  for(const e of level.enemies)if(e.infilGuard)initGuard(e,now);
-  return {status:'calm',alarm:null,events:[],pendingAlerts:[],takedown:null,spawnSerial:0,maxSuspicion:0,bodiesSeen:new Set()};
+  const RS=level.infil?.respawn;
+  for(const e of level.enemies)if(e.infilGuard){
+    // levels 2+: downed guards in the listed areas are rebuilt from this template (stepRespawn)
+    const home=RS&&!e.infilSleeper&&RS.areas.includes(e.infilRoom)?{...e,route:(e.route??[{x:e.x,z:e.z}]).map(p=>({...p}))}:null;
+    initGuard(e,now);if(home){delete home.stealth;e.home=home;}
+  }
+  return {respawnSerial:0,status:'calm',alarm:null,events:[],pendingAlerts:[],takedown:null,spawnSerial:0,maxSuspicion:0,bodiesSeen:new Set()};
 }
 function initGuard(e,now){
   const route=(e.route??[{x:e.x,z:e.z}]).map(p=>({...p}));
@@ -105,7 +110,7 @@ export function fmtClock(ms){const s=Math.max(0,Math.ceil(ms/1000));return Math.
 // Hangar seal: 'open' | 'sealing' (still walkable, counting down to the close) | 'sealed' | 'reopened'.
 export function hangarSealState(round,now=round?.gameNow??0){
   const a=round?.stealth?.alarm,door=round?.level?.doors?.find(d=>d.infilHangarSeal);
-  if(!a)return {phase:'open',left:0,door,text:''};
+  if(!a||round?.level?.infil?.lockdown===false)return {phase:'open',left:0,door,text:''};
   if(a.sealed){const left=Math.max(0,(a.reopenAt??now)-now);return {phase:'sealed',left,door,text:'OPENS IN '+fmtClock(left)};}
   if(a.reopenAt!=null)return {phase:'reopened',left:0,door,text:'OPEN'};
   const left=Math.max(0,a.lockdownAt-now);return {phase:'sealing',left,door,text:'SEALS IN '+fmtClock(left)};
@@ -160,7 +165,7 @@ const SPAWNS=[{x:-2,z:1,area:'dock',name:'THE DOCK'},{x:-6,z:-14,area:'hall',nam
 export function reinforcementBase(round,player){
   const obstacles=stealthObstacles(round.level);
   const open=p=>!(round.level.doors??[]).some(d=>d.infilBulkhead===p.area&&d.locked);
-  const far=SPAWNS.filter(p=>open(p)&&Math.hypot(p.x-player.x,p.z-player.z)>=10&&infilAreaAt(player)!==p.area)
+  const far=(round.level.infil?.spawns??SPAWNS).filter(p=>open(p)&&Math.hypot(p.x-player.x,p.z-player.z)>=10&&infilAreaAt(player)!==p.area)
     .sort((a,b)=>Math.hypot(b.x-player.x,b.z-player.z)-Math.hypot(a.x-player.x,a.z-player.z));
   return far.find(p=>traceTargets(player,p,obstacles,[]))??far[0]??null;
 }
@@ -199,7 +204,7 @@ function stepAlarm(round,st,player,now){
   while(a.queue.length&&now>=a.queue[0].at){const q=a.queue.shift();spawnOne(round,st,q.base,q.idx,player,now);}
   if(a.incoming?.spawned&&!a.queue.length)a.incoming=null;
   // Lockdown: the hangar door seals for sealMs, then reopens (JACK on the door can cut jackCutMs). Loot is kept.
-  if(!a.sealed&&a.reopenAt==null&&now>=a.lockdownAt){
+  if(round.level.infil?.lockdown!==false&&!a.sealed&&a.reopenAt==null&&now>=a.lockdownAt){
     a.sealed=true;a.reopenAt=now+S.alarm.sealMs;
     if(round.depth)round.depth.extractOpen=false;
     const door=round.level.doors.find(d=>d.infilHangarSeal);if(door){door.locked=true;door.sealedAt=now;}
@@ -211,6 +216,23 @@ function reopenHangar(round,st,now){
   a.sealed=false;if(round.depth)round.depth.extractOpen=true;
   const door=round.level.doors.find(d=>d.infilHangarSeal);if(door){door.locked=false;door.openedAt=now;door.openedBy='timer';}
   st.events.push({type:'reopened',at:now});return true;
+}
+// ---- respawn (levels 2+): a downed guard is rebuilt at its post RS.ms later, warned RS.warnMs ahead, never in your face ----
+function stepRespawn(round,st,player,now){
+  const RS=round.level.infil?.respawn;if(!RS)return;
+  const list=round.level.enemies;
+  for(let i=0,n=list.length;i<n;i++){
+    const e=list[i];if(!e.home||e.health>0||e.rebuilt)continue;
+    if(e.rebuildAt==null){e.rebuildAt=(e.stealth?.state==='dead'?e.stealth.since:now)+RS.ms;e.rebuildWarned=false;}
+    const h=e.home,p0=h.route[0];
+    if(!e.rebuildWarned&&now>=e.rebuildAt-RS.warnMs){e.rebuildWarned=true;st.events.push({type:'respawn-warning',id:e.id,room:h.infilRoom,x:p0.x,z:p0.z,spawnAt:e.rebuildAt,at:now});}
+    if(now<e.rebuildAt)continue;
+    if(Math.hypot(p0.x-player.x,p0.z-player.z)<RS.nearM){e.rebuildAt=now+1500;continue;}
+    e.rebuilt=true;
+    const ng={...h,route:h.route.map(p=>({...p})),id:`${h.id}~${++st.respawnSerial}`,x:p0.x,z:p0.z,health:h.health,aggro:false,windupAt:null,attackPhase:null,active:true,spawnedAt:now,graceMs:900,home:h};
+    initGuard(ng,now);list.push(ng);
+    st.events.push({type:'respawned',enemies:[ng],room:h.infilRoom,at:now});
+  }
 }
 // ---- hunt wave: looting a protected room ----
 // Fires once per room, the first time any of its loot (box.infilProtected===room.id) is picked up.
@@ -362,6 +384,7 @@ export function stepStealth(round,st,player,now,dt,input={},obstacles=stealthObs
   }
   st.maxSuspicion=maxSus;
   stepHuntWave(round,st,player,now);
+  stepRespawn(round,st,player,now);
   stepAlarm(round,st,player,now);
   st.status=st.alarm?'alarm':anyAlert?'alert':anySearch?'search':'calm';
   return st.events;

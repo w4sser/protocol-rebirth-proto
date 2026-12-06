@@ -5,11 +5,11 @@
 //  - a suspicion arc at each guard's feet + yellow "?" / red "!" glyphs; a radio ring while an alerted guard calls it in
 //  - smoke clouds (toolkit) as a grey disc + slow puffs
 //  - a takedown ring, the powered-down sleeper's charging dock, a hangar-seal countdown on the door itself
-import {infilObjective,infilGuidePath,samplePath,doorRequirement,DOOR_COLORS,INFIL_SLEEPER,hangarPhase} from './infiltrate-level.js?v=2.28.99';
-import {aimConePoints} from './physics.mjs?v=2.28.99';
-import {STEALTH,coneRangeOf} from './stealth.js?v=2.28.99';
-import {GADGETS,laserOn,laserWarn} from './infiltrate-gadgets.js?v=2.28.99';
-import {INFIL_SIGNS} from './infiltrate-level.js?v=2.28.99';
+import {infilObjective,infilGuidePath,samplePath,doorRequirement,DOOR_COLORS,INFIL_SLEEPER,hangarPhase} from './infiltrate-level.js?v=2.28.100';
+import {aimConePoints} from './physics.mjs?v=2.28.100';
+import {STEALTH,coneRangeOf} from './stealth.js?v=2.28.100';
+import {GADGETS,laserOn,laserWarn} from './infiltrate-gadgets.js?v=2.28.100';
+import {INFIL_SIGNS} from './infiltrate-level.js?v=2.28.100';
 
 const GUIDE='#3FE0D0',DANGER='#E4705F',BONE='#F2E6C8',JAM='#3FE0D0',GOLD='#F2C14E',SMOKE='#9aa6ad';
 const CHEVRONS=4,CONE_CAP=220,RING_SEG=48;
@@ -41,7 +41,8 @@ function arcGeometry(THREE,inner,outer,seg=RING_SEG){
 const setArc=(mesh,f)=>{const n=Math.max(0,Math.min(RING_SEG,Math.round(f*RING_SEG)));mesh.geometry.setDrawRange(0,n*6);mesh.visible=n>0;};
 const basic=(THREE,color,opacity)=>new THREE.MeshBasicMaterial({color,transparent:true,opacity,side:THREE.DoubleSide,depthWrite:false,toneMapped:false,fog:false});
 
-export function createInfiltrateFx(THREE,scene){
+export function createInfiltrateFx(THREE,scene,infil=null){
+  const SLEEPER=infil?infil.sleeper:INFIL_SLEEPER,SIGNS=infil?infil.signs??[]:INFIL_SIGNS;
   const group=new THREE.Group();group.name='infiltrate-fx';scene.add(group);
   const disposables=[];const keep=x=>{disposables.push(x);return x;};
   // ---- chevrons ----
@@ -73,7 +74,7 @@ export function createInfiltrateFx(THREE,scene){
   const tdOutline=new THREE.Mesh(keep(arcGeometry(THREE,.9,1.04)),keep(basic(THREE,GUIDE,.3)));tdOutline.renderOrder=5;group.add(tdOutline);
   const tdTag=sprite(tex.takedown,2.1,.52);
   // ---- charging dock for the powered-down sleeper (primitives only) ----
-  const dock=new THREE.Group();dock.position.set(INFIL_SLEEPER.x,0,INFIL_SLEEPER.z);group.add(dock);
+  const dock=new THREE.Group();if(SLEEPER){dock.position.set(SLEEPER.x,0,SLEEPER.z);group.add(dock);}
   const pad=new THREE.Mesh(keep(new THREE.BoxGeometry(1.6,.08,1.6)),keep(new THREE.MeshStandardMaterial({color:'#2a333b',roughness:.8,metalness:.2})));pad.position.y=.04;dock.add(pad);
   const strip=new THREE.Mesh(keep(new THREE.BoxGeometry(1.4,.02,.08)),keep(basic(THREE,GUIDE,.7)));strip.position.set(0,.09,-.7);dock.add(strip);
   for(const sx of [-.72,.72]){const post=new THREE.Mesh(keep(new THREE.BoxGeometry(.14,1.1,.14)),keep(new THREE.MeshStandardMaterial({color:'#3a4650',roughness:.7,metalness:.3})));post.position.set(sx,.55,-.74);dock.add(post);
@@ -105,7 +106,7 @@ export function createInfiltrateFx(THREE,scene){
     const emit=[l.a,l.b].map(p=>{const m=new THREE.Mesh(emitGeo,keep(basic(THREE,'#2a1f22',1)));m.position.set(p.x,.55,p.z);group.add(m);return m;});
     f={beams,floor,emit,mat:emit.map(m=>m.material)};laserFx.set(l.id,f);return f;
   }
-  for(const sg of INFIL_SIGNS){
+  for(const sg of SIGNS){
     const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d'),col=sg.tone==='quiet'?GUIDE:DANGER;
     x.font='900 54px system-ui, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='rgba(10,14,18,.55)';x.fillRect(0,8,512,80);
     x.strokeStyle=col;x.lineWidth=5;x.strokeRect(4,10,504,76);x.fillStyle=col;x.fillText(sg.text,256,50);
@@ -114,7 +115,7 @@ export function createInfiltrateFx(THREE,scene){
     const m=new THREE.Mesh(keep(new THREE.PlaneGeometry(3.8,.72)),keep(new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false,fog:false})));m.rotation.x=-Math.PI/2;m.renderOrder=4;holder.add(m);group.add(holder);
     sg.mesh=holder;
   }
-  const signMeshes=INFIL_SIGNS.map(sg=>sg.mesh);
+  const signMeshes=SIGNS.map(sg=>sg.mesh);
   const zapGeo=new THREE.BufferGeometry();zapGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));keep(zapGeo);
   const zap=new THREE.Line(zapGeo,keep(new THREE.LineBasicMaterial({color:GUIDE,transparent:true,opacity:1,toneMapped:false,fog:false})));zap.frustumCulled=false;zap.renderOrder=8;group.add(zap);
   const hackRing=new THREE.Mesh(keep(arcGeometry(THREE,1.0,1.18)),keep(basic(THREE,DANGER,.95)));hackRing.renderOrder=6;group.add(hackRing);

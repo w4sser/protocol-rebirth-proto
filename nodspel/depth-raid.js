@@ -1,11 +1,12 @@
 // Walking choices, always-live current beam and loud hold-to-hack terminals.
-import '../data/raid-depth.js?v=2.28.99';
-import {generateDepthLevel,areaAt,depthDoor,applyAreaCombat,wakeArea,scaleDepthRules,placeDepthCover,combatRoomsWithCover,depthConnectorPaths,LINK_WIDTH,DEPTH_CLEAR_WIDTH,DEPTH_COVER_LANE_HALF,DEPTH_EXTRACT_COVER_CLEAR,ARCH_LINK_WIDTH} from './depth-level.js?v=2.28.99';
-import {timeoutRound,extractDepthZone} from './round.js?v=2.28.99';
-import {rarityOf} from './rarity.js?v=2.28.99';
-import {buildInfiltrateLevel} from './infiltrate-level.js?v=2.28.99';
-import {createStealth} from './stealth.js?v=2.28.99';
-import {createGadgets} from './infiltrate-gadgets.js?v=2.28.99';
+import '../data/raid-depth.js?v=2.28.100';
+import {generateDepthLevel,areaAt,depthDoor,applyAreaCombat,wakeArea,scaleDepthRules,placeDepthCover,combatRoomsWithCover,depthConnectorPaths,LINK_WIDTH,DEPTH_CLEAR_WIDTH,DEPTH_COVER_LANE_HALF,DEPTH_EXTRACT_COVER_CLEAR,ARCH_LINK_WIDTH} from './depth-level.js?v=2.28.100';
+import {timeoutRound,extractDepthZone} from './round.js?v=2.28.100';
+import {rarityOf} from './rarity.js?v=2.28.100';
+import {buildInfiltrateLevel} from './infiltrate-level.js?v=2.28.100';
+import './infiltrate-level2.js?v=2.28.100';
+import {createStealth} from './stealth.js?v=2.28.100';
+import {createGadgets} from './infiltrate-gadgets.js?v=2.28.100';
 
 export const DEPTH=globalThis.DATA.raidDepth;
 export {generateDepthLevel,areaAt,depthDoor,applyAreaCombat,wakeArea,scaleDepthRules,placeDepthCover,combatRoomsWithCover,depthConnectorPaths,LINK_WIDTH,DEPTH_CLEAR_WIDTH,DEPTH_COVER_LANE_HALF,DEPTH_EXTRACT_COVER_CLEAR,ARCH_LINK_WIDTH};
@@ -41,10 +42,10 @@ export function initDepthRound(round,enabled,now,opts={}){
   const area=opts.area??round.level?.area??(round.level?.archipelago?'archipelago':'bunker');
   // PRB-14: ?mode=infiltrate swaps the stitched 3-area map for one fixed hand-authored floor (one area, no
   // area clock -- the stealth alarm owns the only timer, see nodspel/stealth.js).
-  const level=opts.infiltrate?buildInfiltrateLevel(round.seed):generateDepthLevel(round.seed,{area,hard:opts.hard??round.hard,completedRaids:round.completedRaids,ftue:!!round.ftue});
+  const level=opts.infiltrate?buildInfiltrateLevel(round.seed,opts.infilLevel??1):generateDepthLevel(round.seed,{area,hard:opts.hard??round.hard,completedRaids:round.completedRaids,ftue:!!round.ftue});
   round.level=level;
   round.depth=createDepthState(now);
-  if(opts.infiltrate){round.infiltrate=true;round.depth.zoneDurationMs=INFIL_NO_CLOCK_MS;round.depth.zoneDeadline=now+INFIL_NO_CLOCK_MS;round.depth.zoneRemainingMs=INFIL_NO_CLOCK_MS;round.stealth=createStealth(level,now);round.gadgets=createGadgets();}
+  if(opts.infiltrate){round.infiltrate=true;round.depth.zoneDurationMs=INFIL_NO_CLOCK_MS;round.depth.zoneDeadline=now+INFIL_NO_CLOCK_MS;round.depth.zoneRemainingMs=INFIL_NO_CLOCK_MS;round.stealth=createStealth(level,now);round.gadgets=createGadgets(level.infil);}
   round.pauseAt=null;
   activateAreaExit(round,1);
   wakeArea(level,1);
