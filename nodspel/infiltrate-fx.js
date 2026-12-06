@@ -3,14 +3,15 @@
 //  - floor chevrons toward the next objective (cyan = system)
 //  - guard vision cones clipped by walls/cover, brightening with suspicion (coral = danger)
 //  - a suspicion arc at each guard's feet + yellow "?" / red "!" glyphs; a radio ring while an alerted guard calls it in
+//  - smoke clouds (toolkit) as a grey disc + slow puffs
 //  - a takedown ring, the powered-down sleeper's charging dock, a hangar-seal countdown on the door itself
-import {infilObjective,infilGuidePath,samplePath,doorRequirement,DOOR_COLORS,INFIL_SLEEPER,hangarPhase} from './infiltrate-level.js?v=2.28.98';
-import {aimConePoints} from './physics.mjs?v=2.28.98';
-import {STEALTH,coneRangeOf} from './stealth.js?v=2.28.98';
-import {GADGETS,laserOn,laserWarn} from './infiltrate-gadgets.js?v=2.28.98';
-import {INFIL_SIGNS} from './infiltrate-level.js?v=2.28.98';
+import {infilObjective,infilGuidePath,samplePath,doorRequirement,DOOR_COLORS,INFIL_SLEEPER,hangarPhase} from './infiltrate-level.js?v=2.28.99';
+import {aimConePoints} from './physics.mjs?v=2.28.99';
+import {STEALTH,coneRangeOf} from './stealth.js?v=2.28.99';
+import {GADGETS,laserOn,laserWarn} from './infiltrate-gadgets.js?v=2.28.99';
+import {INFIL_SIGNS} from './infiltrate-level.js?v=2.28.99';
 
-const GUIDE='#3FE0D0',DANGER='#E4705F',BONE='#F2E6C8',JAM='#3FE0D0',GOLD='#F2C14E';
+const GUIDE='#3FE0D0',DANGER='#E4705F',BONE='#F2E6C8',JAM='#3FE0D0',GOLD='#F2C14E',SMOKE='#9aa6ad';
 const CHEVRONS=4,CONE_CAP=220,RING_SEG=48;
 
 function glyphTexture(THREE,text,color,size=128){
@@ -150,6 +151,15 @@ export function createInfiltrateFx(THREE,scene){
   // HUD markers (read by game.mjs): the next doorway toward the objective, and where reinforcements are about to arrive
   const markers={obj:{on:false,x:0,z:0,label:''},inc:{on:false,x:0,z:0,label:''}};
   let cachedKey='',cachedPath=null;
+  // ---- smoke clouds (toolkit): a grey floor disc + a few low puffs per cloud, pooled (2 charges per run) ----
+  const SMOKE_PUFFS=6,smokeDiscGeo=keep(new THREE.CircleGeometry(1,40)),smokePuffGeo=keep(new THREE.IcosahedronGeometry(1,1));smokeDiscGeo.rotateX(-Math.PI/2);
+  const smokes=[];
+  function smokeFx(i){
+    let c=smokes[i];if(c)return c;
+    const disc=new THREE.Mesh(smokeDiscGeo,keep(basic(THREE,SMOKE,.42)));disc.renderOrder=6;group.add(disc);
+    const puffs=[];for(let k=0;k<SMOKE_PUFFS;k++){const m=new THREE.Mesh(smokePuffGeo,keep(basic(THREE,SMOKE,.5)));m.renderOrder=7;group.add(m);puffs.push(m);}
+    c={disc,puffs};smokes[i]=c;return c;
+  }
   function update(round,position,clock,{solids=[],takedown=null}={}){
     const on=!!round?.infiltrate;group.visible=on;
     if(!on)return null;
@@ -265,6 +275,13 @@ export function createInfiltrateFx(THREE,scene){
       if(show){const key=seal.phase+':'+seal.text+(seal.phase==='sealed'?' · JACK -10 s':' · GET OUT');
         if(sealKey!==key){sealKey=key;paintSeal(key,seal.phase==='sealed'?DANGER:GOLD);}
         sealTag.position.set(d.x,2.15,d.z);}}
+    // smoke
+    {const list=over?null:round.toolFx?.smokes;let n=0;
+      if(list)for(const c of list){if(clock<c.at||clock>=c.until)continue;const fx=smokeFx(n++),life=(clock-c.at)/(c.until-c.at),grow=Math.min(1,(clock-c.at)/350),fade=life>.8?(1-life)/.2:1;
+        fx.disc.visible=true;fx.disc.position.set(c.x,.06,c.z);fx.disc.scale.setScalar(c.radius*grow);fx.disc.material.opacity=.42*fade;
+        for(let k=0;k<SMOKE_PUFFS;k++){const m=fx.puffs[k],a=k/SMOKE_PUFFS*Math.PI*2+clock/2600,r=c.radius*(.25+.45*((k%3)/2))*grow;
+          m.visible=true;m.position.set(c.x+Math.cos(a)*r,.45+.25*Math.sin(clock/700+k),c.z+Math.sin(a)*r);m.scale.setScalar((.7+.2*Math.sin(clock/500+k*1.7))*grow);m.material.opacity=.48*fade;}}
+      for(let i=n;i<smokes.length;i++){smokes[i].disc.visible=false;for(const m of smokes[i].puffs)m.visible=false;}}
     // takedown
     const td=takedown&&!over?takedown:null;
     tdRing.visible=tdOutline.visible=tdTag.visible=!!td;

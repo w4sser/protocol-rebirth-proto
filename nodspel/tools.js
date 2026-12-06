@@ -1,19 +1,22 @@
 // Toolkit (grenade / EMP / decoy): pure logic on round + level state, no DOM. Config lives in RULES.tools (levels.js).
 // One tool per raid (?tool=id:n). Throws land instantly (no bounce); the grenade then waits out its fuse.
-import {RULES} from './levels.js?v=2.28.98';
-import {aimEndpoint} from './physics.mjs?v=2.28.98';
-import {hitEnemy} from './round.js?v=2.28.98';
+import {RULES} from './levels.js?v=2.28.99';
+import {aimEndpoint} from './physics.mjs?v=2.28.99';
+import {hitEnemy} from './round.js?v=2.28.99';
 
 const PULSE_SHOW_MS=600;
 const alive=e=>e.health>0&&e.active!==false;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-export const toolDef=id=>(id&&Object.hasOwn(RULES.tools.defs,id)?RULES.tools.defs[id]:null);
+// INFILTRATE smoke lives outside RULES.tools.defs so the base shop / data/items.js tool list stays untouched.
+export const INFIL_SMOKE=Object.freeze({id:'tool_infil_smoke',kind:'smoke',label:'Smoke',charges:2,radius:2.3,durationMs:8000});
+const EXTRA_DEFS=Object.freeze({[INFIL_SMOKE.id]:INFIL_SMOKE});
+export const toolDef=id=>(id&&Object.hasOwn(RULES.tools.defs,id)?RULES.tools.defs[id]:id&&Object.hasOwn(EXTRA_DEFS,id)?EXTRA_DEFS[id]:null);
 
 // launchTool: {id,n} from readTool (or null). Sets up the per-round tool state.
 export function initTool(round,launchTool){
   const def=launchTool&&toolDef(launchTool.id);
   round.tool=def?{id:launchTool.id,kind:def.kind,charges:Math.min(def.charges,Math.max(0,launchTool.n)),thrown:0}:null;
-  round.toolFx={level:round.level,fuses:[],decoys:[],pulses:[]};
+  round.toolFx={level:round.level,fuses:[],decoys:[],pulses:[],smokes:[]};
   return round.tool;
 }
 export const toolCharges=round=>round?.tool?.charges??0;
@@ -59,11 +62,12 @@ export function throwTool(round,origin,point,now,obstacles=[]){
   if(def.kind==='grenade'){e.detonateAt=now+def.fuseMs;e.damage=def.damage;fx.fuses.push(e);}
   else if(def.kind==='emp'){Object.assign(e,applyEmp(round,at,def,now));e.until=now+PULSE_SHOW_MS;fx.pulses.push(e);round.feedback?.emp(at.x,at.z);}
   else if(def.kind==='decoy'){e.until=now+def.lureMs;fx.decoys.push(e);applyLures(round,now);}
+  else if(def.kind==='smoke'){e.until=now+def.durationMs;(fx.smokes??=[]).push(e);}
   return e;
 }
 function clearFx(round){
   for(const en of round.level.enemies){delete en.lureTarget;delete en.lureUntil;}
-  round.toolFx={level:round.level,fuses:[],decoys:[],pulses:[]};
+  round.toolFx={level:round.level,fuses:[],decoys:[],pulses:[],smokes:[]};
 }
 // EMP: sentries/turrets and node shields in range go dark for stunMs.
 function applyEmp(round,at,def,now){
@@ -103,9 +107,24 @@ export function stepTools(round,now){
     g.hits=hits;g.until=now+PULSE_SHOW_MS;fx.pulses.push(g);blasts.push(g);
   }
   fx.decoys=fx.decoys.filter(d=>now<d.until);
+  if(fx.smokes?.length&&fx.smokes.some(c=>now>=c.until))fx.smokes=fx.smokes.filter(c=>now<c.until);
   fx.pulses=fx.pulses.filter(p=>now<p.until);
   applyLures(round,now);
   return blasts;
 }
 export const isStunned=(enemy,now)=>now<(enemy.stunnedUntil??0);
 export const shieldIsDown=(node,now)=>now<(node.shieldDownUntil??0);
+
+// Smoke: a sight line a->b is blocked when it passes through (or starts/ends inside) a live cloud.
+export function smokeBlocks(round,a,b,now=round?.gameNow??0){
+  const list=round?.toolFx?.smokes;if(!list?.length)return false;
+  for(const c of list){
+    if(now<c.at||now>=c.until)continue;
+    const dx=b.x-a.x,dz=b.z-a.z,len2=dx*dx+dz*dz;
+    const t=len2>1e-9?Math.max(0,Math.min(1,((c.x-a.x)*dx+(c.z-a.z)*dz)/len2)):0;
+    if(Math.hypot(a.x+dx*t-c.x,a.z+dz*t-c.z)<=c.radius)return true;
+  }
+  return false;
+}
+// Tap on the smoke button: drop it at your own feet (the cloud hides you); drag places it.
+export const inSmoke=(round,p,now)=>smokeBlocks(round,p,p,now);
