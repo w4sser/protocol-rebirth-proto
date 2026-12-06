@@ -4,19 +4,19 @@
 // combat.js still does the shooting for a guard while `aggro` is true; this module decides when that is.
 // Detection is Commandos-style vision cones only. Shots (and a loud vault hack) alert guards who can see
 // the source, or who stand within a small fixed radius -- no noise rings, no per-frame ring cost.
-import {RULES} from './levels.js?v=2.28.100';
-import {movePlayer,traceTargets} from './physics.mjs?v=2.28.100';
-import {angleDiff,angleTo,turnToward,inSightCone} from './encounters.js?v=2.28.100';
-import {detectionMultiplier} from './stakes.js?v=2.28.100';
-import {doorSolids} from './round.js?v=2.28.100';
-import {smokeBlocks} from './tools.js?v=2.28.100';
-import {infilGuidePath,infilAreaAt,INFIL_KEY} from './infiltrate-level.js?v=2.28.100';
+import {RULES} from './levels.js?v=2.28.101';
+import {movePlayer,traceTargets} from './physics.mjs?v=2.28.101';
+import {angleDiff,angleTo,turnToward,inSightCone} from './encounters.js?v=2.28.101';
+import {detectionMultiplier} from './stakes.js?v=2.28.101';
+import {doorSolids} from './round.js?v=2.28.101';
+import {smokeBlocks} from './tools.js?v=2.28.101';
+import {infilGuidePath,infilAreaAt,INFIL_KEY} from './infiltrate-level.js?v=2.28.101';
 
 export const STEALTH=Object.freeze({
   coneRange:5,coneHalfDeg:38,bumpRadius:.9,
   fillNearS:.8,fillFarS:1.2,decayPerS:.45,           // seconds to fill the meter at 0 m / at full range
   sneakMul:.75,runMul:1.35,searchConeMul:1.25,
-  alertSightRange:8,lostSightMs:3000,radioMs:2500,
+  alertSightRange:8,lostSightMs:3000,radioMs:2500,combatSightRange:7.5,
   investigateLookMs:3200,searchLookMs:7000,suspiciousStopS:.35,
   walkSpeed:1.1,investigateSpeed:1.6,searchSpeed:2.0,huntSpeed:2.4,turnRadPerS:4,
   patrolPauseMs:2000,patrolLookDeg:28,
@@ -60,12 +60,14 @@ function seesPoint(e,p,obstacles){
   return hit?.kind==='player';
 }
 // Guard vision of the player this tick: in the cone (or bumped into) with a clear line.
+const noRadio=(round,st)=>!!st.alarm||round?.level?.infil?.style==='combat';
 export function guardSees(e,player,obstacles,round){
   const s=e.stealth;if(!s||s.state==='asleep'||s.state==='groggy'||!(e.health>0))return false;
   const d=Math.hypot(player.x-e.x,player.z-e.z);
   const range=coneRangeOf(e,round);
   if(AWARE.has(s.state)){if(d>S.alertSightRange||smokeBlocks(round,e,player))return false;return seesPoint(e,player,obstacles);}
-  const inView=inSightCone(e,player,range,S.coneHalfDeg)||d<=S.bumpRadius;
+  // ?style=combat (levels 2-3): no cones. Anyone with a clear line within combatSightRange simply sees you, all round
+  const inView=round?.level?.infil?.style==='combat'?d<=S.combatSightRange:inSightCone(e,player,range,S.coneHalfDeg)||d<=S.bumpRadius;
   return inView&&!smokeBlocks(round,e,player)&&seesPoint(e,player,obstacles);
 }
 export function coneRangeOf(e,round){
@@ -101,7 +103,7 @@ export function alertFromPoint(round,st,origin,now,{kind='shot',player=origin,ra
     if(s.state==='groggy')continue;
     s.lastKnown={x:player.x,z:player.z};s.lastSeenAt=now;
     if(AWARE.has(s.state))continue;
-    setState(e,'alert',now,{sus:1,lastKnown:{x:player.x,z:player.z},lastSeenAt:now,radioAt:st.alarm?null:now+S.radioMs});
+    setState(e,'alert',now,{sus:1,lastKnown:{x:player.x,z:player.z},lastSeenAt:now,radioAt:noRadio(round,st)?null:now+S.radioMs});
     e.aggro=true;e.attackWakeAt=now;e.spawnedAt=-Infinity;
     st.events.push({type:'alert',id:e.id,kind,at:now});
   }
@@ -154,6 +156,8 @@ export function sealBulkheads(round,st,player){
     if(!d.infilBulkhead||d.locked)continue;
     const room=d.infilBulkhead,corridor=`c-${room}`;
     if(here===room||here===corridor)continue;
+    if(d.infilKeyDoor){const kd=round.level.doors.find(x=>x.id===d.infilKeyDoor);if(!kd||!kd.locked)continue;} // opened colour rooms stay open
+    if(round.level.infil?.style==='combat')continue;
     if(room==='barracks'&&!cardTaken)continue;
     d.locked=true;d.sealedAt=round.gameNow??0;changed.push(d.id);
   }
@@ -307,7 +311,7 @@ export function stepStealth(round,st,player,now,dt,input={},obstacles=stealthObs
     // hit or near-missed while not alert -> straight to alert (hitEnemy/alertEnemy set aggro)
     if(((e.hitSerial??0)!==s.hitSerial||(e.aggro&&!AWARE.has(s.state)))&&s.state!=='alert'){
       s.hitSerial=e.hitSerial??0;if(s.state==='asleep'||s.state==='groggy')e.infilAwake=true;
-      setState(e,'alert',now,{sus:1,lastKnown:{x:player.x,z:player.z},lastSeenAt:now,radioAt:st.alarm?null:now+S.radioMs});
+      setState(e,'alert',now,{sus:1,lastKnown:{x:player.x,z:player.z},lastSeenAt:now,radioAt:noRadio(round,st)?null:now+S.radioMs});
       st.events.push({type:'alert',id:e.id,at:now});
     }
     s.hitSerial=e.hitSerial??0;
@@ -325,9 +329,9 @@ export function stepStealth(round,st,player,now,dt,input={},obstacles=stealthObs
     }
     if(!AWARE.has(s.state)){
       if(seen){
-        s.sus+=suspicionRate(d,range,{moving,running,bag})*dt*(s.state==='search'||s.state==='investigate'?1.3:1);
+        s.sus+=round.level.infil?.style==='combat'?1:suspicionRate(d,range,{moving,running,bag})*dt*(s.state==='search'||s.state==='investigate'?1.3:1);
         if(s.sus>=1){
-          setState(e,'alert',now,{sus:1,lastKnown:{x:player.x,z:player.z},lastSeenAt:now,radioAt:st.alarm?null:now+S.radioMs});
+          setState(e,'alert',now,{sus:1,lastKnown:{x:player.x,z:player.z},lastSeenAt:now,radioAt:noRadio(round,st)?null:now+S.radioMs});
           e.aggro=true;e.attackWakeAt=now;e.spawnedAt=-Infinity;st.events.push({type:'alert',id:e.id,at:now});
         }else if(s.state==='patrol'||s.state==='return'){setState(e,'suspicious',now,{sus:s.sus,lastKnown:{x:player.x,z:player.z}});}
       }else s.sus=Math.max(0,s.sus-S.decayPerS*dt*(s.state==='suspicious'?.6:1));

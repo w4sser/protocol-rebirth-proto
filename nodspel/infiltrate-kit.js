@@ -3,9 +3,9 @@
 //  - out of ammo: the knife (fire button, melee reach) plus BIT's JACK (EMP) are what is left.
 //  - smoke: 2 charges; a cloud blocks guard and camera sight lines through it (tools.js kind 'smoke').
 // Hunt wave on protected loot lives in stealth.js (stepHuntWave); this file only holds the kit.
-import {INFIL_SMOKE} from './tools.js?v=2.28.100';
-import {createWeapon} from './weapon.js?v=2.28.100';
-import {hitEnemy} from './round.js?v=2.28.100';
+import {INFIL_SMOKE} from './tools.js?v=2.28.101';
+import {createWeapon} from './weapon.js?v=2.28.101';
+import {hitEnemy} from './round.js?v=2.28.101';
 
 export const INFIL_KIT=Object.freeze({
   // stats override RULES.weapon (createWeapon). total = magazine + reserve for the whole run.
@@ -17,9 +17,10 @@ export const INFIL_KIT=Object.freeze({
 export const KIT_ORDER=Object.freeze(['pistol','mp']);
 export const ammoLeft=w=>(w?.ammo??0)+(w?.reserve??0);
 
-export function createInfilKit(){
+// combat=true (?style=combat): normal ammo, like a regular raid -- the totals are unlimited, the guns keep their feel
+export function createInfilKit(combat=false){
   const weapons={};
-  for(const k of KIT_ORDER){const d=INFIL_KIT[k];weapons[k]=createWeapon(d.total,{...d.stats,id:d.id});weapons[k].kitKey=k;weapons[k].label=d.label;}
+  for(const k of KIT_ORDER){const d=INFIL_KIT[k];weapons[k]=createWeapon(combat?Infinity:d.total,{...d.stats,id:d.id});weapons[k].kitKey=k;weapons[k].label=d.label;}
   return {active:'pistol',weapons,knifeAt:-Infinity,knives:0,swaps:0,dryNoted:false};
 }
 export const activeWeapon=kit=>kit.weapons[kit.active];

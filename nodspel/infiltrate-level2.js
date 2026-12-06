@@ -5,8 +5,8 @@
 //             SIDE ROOM -- long quiet bypass (blinking laser) -- joins the corridor's east end, EXIT side only
 // The exit is never locked: the alarm sends a hunt wave instead of a lockdown. Downed guards in the junction and
 // corridor are rebuilt after 25 s (stealth.js stepRespawn). Pure data + geometry, same shape as level 1.
-import {RULES} from './levels.js?v=2.28.100';
-import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,guard,HIGH,INFIL_LINES} from './infiltrate-level.js?v=2.28.100';
+import {RULES} from './levels.js?v=2.28.101';
+import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,guard,HIGH,INFIL_LINES} from './infiltrate-level.js?v=2.28.101';
 
 const h=INFIL_LW/2,t=INFIL_T;
 export const L2_START={x:-8,z:0};
@@ -51,8 +51,10 @@ export const L2_RESPAWN=Object.freeze({ms:25000,warnMs:3000,nearM:8,areas:Object
 export const L2_LINES=Object.freeze({
   introId:'infil_goal2',intro:"The archive is north off the corridor. Best loot on the station, so naturally it is watched. Take it, then walk out the east end. Or skip it. I won't judge. Much.",
   huntId:'infil_hunt2',hunt:"The archive noticed. Four hunters, coming from behind. Keep walking east.",
+  alarmId:'infil_alarm2',alarm:"Well. That was the quiet part. The exit stays open, which they know too. Walk east.",
 });
 
+const L2_COMBAT_LINES=Object.freeze({introId:'infil_goal2c',intro:"Combat style. Doors open, no cones, normal ammo. The archive is north off the corridor, the exit is east. Everyone is awake."});
 const PATROL=RULES.encounters.patrol;
 function enemies(){
   return [
@@ -86,8 +88,9 @@ export function objective2(round,position,now=round?.gameNow??0){
   return {id:'extract',step:2,total:2,label:'EXTRACT',short:'EXIT',text:alarm||looted?'RUN · EXIT AT THE EAST END':'EXTRACT · EAST END OF THE CORRIDOR',hint:'EAST',point:exit,optional:null};
 }
 
-function build(seed='infiltrate'){
+function build(seed='infiltrate',style='active'){
   lootId=0;
+  const combat=style==='combat';
   const rooms=L2_ROOMS.map(r=>({...rect(r),id:r.id,name:r.name,doors:[],depthArea:1}));
   const floors=[...L2_ROOMS.map(r=>({...rect(r),name:r.name,depthArea:1})),...L2_CORRIDORS.map(c=>({...rect(c),name:c.name??'CORRIDOR',depthArea:1}))];
   const walls=[...L2_ROOMS.flatMap(roomWalls),...L2_CORRIDORS.flatMap(c=>c.walls.map(([a,b,c2,d])=>box(a,b,c2,d,HIGH)))];
@@ -95,7 +98,7 @@ function build(seed='infiltrate'){
   const doors=[
     // bulkhead seals the archive on the alarm (unless you are inside); the door is JACK (quiet) or hold-hack (loud), like the K-4 vault
     {id:'infil-bh-arkiv',x:25,z:-11.8,w:INFIL_LW,d:.3,h:1.6,locked:false,infilBulkhead:'arkiv'},
-    {id:'infil-arkiv-door',x:25,z:-9.4,w:INFIL_LW,d:.3,h:1.6,locked:true,infilVaultDoor:true,infilName:'ARCHIVE'},
+    {id:'infil-arkiv-door',x:25,z:-9.4,w:INFIL_LW,d:.3,h:1.6,locked:!combat,infilVaultDoor:true,infilName:'ARCHIVE'},
   ];
   const lootBoxes=[
     loot(-9.4,-2.8,'ammo_pack'),loot(-6.2,2.8,'medkit'),
@@ -115,8 +118,8 @@ function build(seed='infiltrate'){
     start:{...L2_START},exit,depthExits:[{...exit,cacheSpot:{x:exit.x-2,z:exit.z}}],depthStarts:[{...L2_START,depthArea:1}],
     depthLinks:[],extracts:[{...exit}],depthAreaRules:[rules],depthTerminals:[],
     infilProtected:L2_PROTECTED.map(r=>({...r,spawns:r.spawns.map(p=>({...p}))})),
-    infil:{no:2,name:'PRESSURE VESSEL',sleeper:null,signs:[],spawns:L2_SPAWNS,cameras:L2_CAMERAS,lasers:L2_LASERS,lockdown:false,extractText:'EXTRACT · EAST END OF THE CORRIDOR',respawn:L2_RESPAWN,objective:objective2,
-      lines:{...INFIL_LINES,...L2_LINES}},
+    infil:{no:2,style:combat?'combat':'active',name:'PRESSURE VESSEL',sleeper:null,signs:[],spawns:L2_SPAWNS,cameras:combat?[]:L2_CAMERAS,lasers:combat?[]:L2_LASERS,lockdown:false,extractText:'EXTRACT · EAST END OF THE CORRIDOR',respawn:L2_RESPAWN,objective:objective2,
+      lines:{...INFIL_LINES,...L2_LINES,...(combat?L2_COMBAT_LINES:{})}},
   };
 }
 registerInfilLevel({no:2,rooms:L2_ROOMS,corridors:L2_CORRIDORS,nodes:L2_NODES,areas:L2_AREAS,start:L2_START,exit:L2_EXIT,build});

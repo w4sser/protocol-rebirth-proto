@@ -5,11 +5,11 @@
 //  - a suspicion arc at each guard's feet + yellow "?" / red "!" glyphs; a radio ring while an alerted guard calls it in
 //  - smoke clouds (toolkit) as a grey disc + slow puffs
 //  - a takedown ring, the powered-down sleeper's charging dock, a hangar-seal countdown on the door itself
-import {infilObjective,infilGuidePath,samplePath,doorRequirement,DOOR_COLORS,INFIL_SLEEPER,hangarPhase} from './infiltrate-level.js?v=2.28.100';
-import {aimConePoints} from './physics.mjs?v=2.28.100';
-import {STEALTH,coneRangeOf} from './stealth.js?v=2.28.100';
-import {GADGETS,laserOn,laserWarn} from './infiltrate-gadgets.js?v=2.28.100';
-import {INFIL_SIGNS} from './infiltrate-level.js?v=2.28.100';
+import {infilObjective,infilGuidePath,samplePath,doorRequirement,DOOR_COLORS,INFIL_SLEEPER,hangarPhase} from './infiltrate-level.js?v=2.28.101';
+import {aimConePoints} from './physics.mjs?v=2.28.101';
+import {STEALTH,coneRangeOf} from './stealth.js?v=2.28.101';
+import {GADGETS,laserOn,laserWarn} from './infiltrate-gadgets.js?v=2.28.101';
+import {INFIL_SIGNS} from './infiltrate-level.js?v=2.28.101';
 
 const GUIDE='#3FE0D0',DANGER='#E4705F',BONE='#F2E6C8',JAM='#3FE0D0',GOLD='#F2C14E',SMOKE='#9aa6ad';
 const CHEVRONS=4,CONE_CAP=220,RING_SEG=48;
@@ -175,13 +175,13 @@ export function createInfiltrateFx(THREE,scene,infil=null){
     for(let i=0;i<CHEVRONS;i++){const m=chevrons[i],p=pts[i];m.visible=!!p;if(!p)continue;m.position.set(p.x,.05,p.z);m.rotation.y=p.angle;
       const phase=(i/CHEVRONS-wave+1)%1;m.material.opacity=(.4+.55*(1-phase))*(1-i*.1);}
     // guards
-    const live=new Set();
+    const combatStyle=round.level.infil?.style==='combat',live=new Set();
     for(const e of round.level.enemies){
       const s=e.stealth;if(!s)continue;live.add(e.id);
       const g=guardFx(e),alive=e.health>0&&!over,asleep=s.state==='asleep',groggy=s.state==='groggy';
       const aware=s.state==='alert'||s.state==='hunt';
       // cone
-      const showCone=alive&&!asleep&&!groggy&&!aware;
+      const showCone=alive&&!asleep&&!groggy&&!aware&&!combatStyle;
       g.fill.visible=g.edge.visible=showCone;
       if(showCone){
         const range=coneRangeOf(e,round),half=STEALTH.coneHalfDeg*Math.PI/180,dir={x:Math.sin(e.facing??0),z:Math.cos(e.facing??0)};
@@ -249,14 +249,16 @@ export function createInfiltrateFx(THREE,scene,infil=null){
     }
     // locked doors say what they need: a coloured frame by requirement (gold keycard / cyan JACK-HACK / coral sealed)
     for(const d of round.level.doors){
+      if(combatStyle&&!d.locked){if(doorFx.has(d.id))doorFx.get(d.id).g.visible=false;continue;}
       const f=doorFxOf(d),req=doorRequirement(round,d);f.g.visible=!!req&&!over;
       if(req){const c=DOOR_COLORS[req.kind]??GOLD,pulse=.6+.4*Math.abs(Math.sin(clock/360));
         f.bar.material.color.set(c);f.bar.material.opacity=.55+.35*pulse;for(const m of f.posts){m.material.color.set(c);m.material.opacity=.5+.4*pulse;}}
     }
     // the keycard: pulsing gold ring + tag until it is picked up
-    {const card=round.level.lootBoxes.find(b=>b.infilCard&&!b.collected),on=!!card&&!over;
+    {let card=null,cd=Infinity;for(const b of round.level.lootBoxes){if(!b.infilCard||b.collected)continue;const dd=Math.hypot(b.x-position.x,b.z-position.z);if(dd<cd){cd=dd;card=b;}} // nearest uncollected card
+      const on=!!card&&!over;
       cardRing.visible=cardTag.visible=on;
-      if(on){const pulse=1+.12*Math.sin(clock/260);cardRing.position.set(card.x,.08,card.z);cardRing.scale.setScalar(pulse);setArc(cardRing,1);cardTag.position.set(card.x,1.7,card.z);}}
+      if(on){const pulse=1+.12*Math.sin(clock/260);cardRing.material.color.set(DOOR_COLORS[card.infilColor]??GOLD);cardRing.position.set(card.x,.08,card.z);cardRing.scale.setScalar(pulse);setArc(cardRing,1);cardTag.position.set(card.x,1.7,card.z);}}
     // reinforcements about to arrive: a pulsing coral ring + tag where they come in
     {const inc=st?.alarm?.incoming,on=!!inc&&!over;
       incRing.visible=incTag.visible=on;markers.inc.on=on;

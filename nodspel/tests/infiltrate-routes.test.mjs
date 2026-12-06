@@ -25,12 +25,12 @@ export const LOUD=[{x:-2,z:-4.5},{x:-2,z:-9},{x:-3.6,z:-15},{x:-4,z:-19},{x:-4,z
 // opts.kit: shots spend the real INFILTRATE kit (MP first when loud, auto-hop, knife when dry) and alert by gun.
 // opts.smoke: the quiet bot drops smoke instead of waiting when a cone blocks the way.
 export function play(route,loud,opts={}){
-  const round=createRound(`routes-${loud?'loud':'quiet'}`,0);initDepthRound(round,true,0,{infiltrate:true,infilLevel:opts.level??1});
+  const round=createRound(`routes-${loud?'loud':'quiet'}`,0);initDepthRound(round,true,0,{infiltrate:true,infilLevel:opts.level??1,infilStyle:opts.style});
   const level=round.level,st=round.stealth,g=round.gadgets;round.bag??={};
-  const kit=(opts.kit||opts.pistol)?createInfilKit():null;if(kit&&loud)swapWeapon(kit);if(opts.smoke)initTool(round,infilSmokeLaunch());
+  const kit=(opts.kit||opts.pistol)?createInfilKit(opts.style==='combat'):null;if(kit&&loud)swapWeapon(kit);if(opts.smoke)initTool(round,infilSmokeLaunch());
   let shots=0,knifed=0,smokes=0,waitedTotal=0;const waitedBy={};
   // opts.fight: alert guards within 6.5 m with a clear line hurt back (12 per 2 s after a 0.6 s windup, heavy 16); one medkit at <=40 HP
-  let hp=100,hpMin=100,hits=0,died=false,healed=false;const nextHit=new Map();
+  let hp=100,hpMin=100,hits=0,died=false,medkits=1;const lootAt={};const nextHit=new Map();
   const p={...level.start};let t=0,i=0,waited=0,td=null,lastShot=-1e9,tripped=null,jacks=0,kills=0,takedowns=0,detected=0;
   const solids=()=>[...level.walls,...level.boxes,...doorSolids(level)];
   const walls=()=>[...level.walls,...doorSolids(level)];
@@ -49,7 +49,7 @@ export function play(route,loud,opts={}){
     // opts.escape: once protected loot is in the bag the bot stops tiptoeing and runs for the exit (shooting what is onto it)
     const L=loud||(opts.escape&&(!!st.alarm||level.lootBoxes.some(b=>b.infilProtected&&b.collected)));
     // pickups (bag + keycard), doors, extract
-    for(const b of level.lootBoxes)if(!b.collected&&Math.hypot(b.x-p.x,b.z-p.z)<.9){b.collected=true;if(b.key)(round.keys??=[]).push(b.key);else round.bag[b.item]=(round.bag[b.item]??0)+1;}
+    for(const b of level.lootBoxes)if(!b.collected&&Math.hypot(b.x-p.x,b.z-p.z)<.9){b.collected=true;if(b.infilProtected)(lootAt[b.infilProtected]??=t);if(b.infilColor)(lootAt['card-'+b.infilColor]??=t);if(b.key)(round.keys??=[]).push(b.key);else if(b.item==='ammo_pack'&&kit)activeWeapon(kit).reserve+=b.ammoRounds??4;else if(b.item==='medkit')medkits++;else round.bag[b.item]=(round.bag[b.item]??0)+1;}
     stepDoors(round,p,t);
     if(i>=route.length-1&&inDepthExtract(round,p))break;
     const goal=route[Math.min(i,route.length-1)];
@@ -59,7 +59,7 @@ export function play(route,loud,opts={}){
     else{
       td=null;
       const dx=goal.x-p.x,dz=goal.z-p.z,d=Math.hypot(dx,dz);
-      if(d<.3){if(goal.hack&&level.doors.find(x=>x.infilVaultDoor).locked){/* stand still: hold-hack */}else i++;}
+      if(d<.3){if(goal.hack&&level.doors.find(x=>x.infilVaultDoor).locked){/* stand still: hold-hack */}else{i++;opts.onWp?.(i,p,t);}}
       else{
         const sp=L?3.6:2.4,step=Math.min(d,sp*DT),q={x:p.x+dx/d*step,z:p.z+dz/d*step};
         const why=L?false:danger(q);
@@ -91,7 +91,7 @@ export function play(route,loud,opts={}){
         if(!nextHit.has(e.id))nextHit.set(e.id,t+600);
         if(t>=nextHit.get(e.id)){nextHit.set(e.id,t+2000);hp-=e.infilHeavy?16:12;hits++;hpMin=Math.min(hpMin,hp);}
       }
-      if(hp<=40&&!healed&&hp>0){healed=true;hp=Math.min(100,hp+50);}
+      if(hp<=40&&medkits>0&&hp>0){medkits--;hp=Math.min(100,hp+50);}
       if(hp<=0){died=true;break;}
     }
     round.gameNow=t;if(opts.smoke)stepTools(round,t);stepStealth(round,st,p,t,DT,{moving,running});
@@ -99,7 +99,7 @@ export function play(route,loud,opts={}){
     if(!L&&!detected)for(const e of level.enemies)if(e.health>0&&e.stealth&&['alert','hunt'].includes(e.stealth.state))detected=e.id;
     if(st.alarm&&!tripped)tripped={reason:st.alarm.reason,at:t,where:{...p},wp:i};
   }
-  return {extracted:inDepthExtract(round,p),t,alarm:st.alarm,tripped,bag:{...round.bag},keysUsed:!level.doors.find(d=>d.infilGate)?.locked,
+  return {lootAt:Object.fromEntries(Object.entries(lootAt).map(([k,v])=>[k,Math.round(v/1000)])),cardsGot:level.lootBoxes.filter(b=>b.infilCard&&b.collected).map(b=>b.infilColor),keys:[...(round.keys??[])],doorsOpen:level.doors.filter(d=>!d.locked).map(d=>d.id),medkits,extracted:inDepthExtract(round,p),t,alarm:st.alarm,tripped,bag:{...round.bag},keysUsed:!level.doors.find(d=>d.infilGate)?.locked,
     vaultOpen:!level.doors.find(d=>d.infilVaultDoor).locked,jacks,kills,takedowns,detected,wp:i,p:{...p},
     shots,knifed,smokes,waited:waitedTotal,waitedBy,ammoLeft:kit?ammoLeft(kit.weapons.pistol)+ammoLeft(kit.weapons.mp):null,hunters:level.enemies.filter(e=>e.infilHunter).length,hpMin,hits,died,rebuilt:level.enemies.filter(e=>String(e.id).includes('~')).length,hp};
 }
@@ -179,4 +179,37 @@ test('L2 no tools: waiting and walking alone cannot finish it -- the level makes
     const r=play(route,false,{level:2});
     assert.ok(!r.extracted,'a tool-less quiet run should stall');
   }
+});
+
+// ---- Level 3 "Colour Cards" ----
+export const L3_SPINE=[p2(-2,0),p2(3,0),p2(8,0),p2(13,0),p2(15.6,0,{hack:true}),p2(19,0),p2(24,0.2),p2(30,0),p2(36,0),p2(40,0),p2(44,0),p2(50,0),p2(56,0),p2(60,0),p2(64,0),p2(70,0),p2(74,0),p2(78,0),p2(82,0)];
+// every card, every colour room, the long walk back to the red kit room, then out
+export const L3_FULL=[p2(-2,0),p2(3,0),p2(9,5),p2(12.8,7.2),p2(13,2),p2(13,0),p2(15.6,0,{hack:true}),p2(19,0),p2(24,0.2),p2(28,1),p2(28,6),p2(28,9.6),p2(28,12.6),p2(24.2,13.2),p2(24.2,17.2),p2(28,14),p2(29.4,14),p2(31.6,14),p2(32.6,17.1),p2(31.6,14),p2(28.4,13.4),p2(28,9.6),p2(28,5),p2(30,0),p2(36,0),p2(40,0),p2(44,0),p2(50,-2),p2(50,-8.6),p2(50,-12.4),p2(47,-17),p2(46.4,-17.6),p2(53.6,-17.6),p2(50,-14),p2(50,-8),p2(50,-3),p2(52,0),p2(56,0),p2(60,0),p2(64,0),p2(68,-1),p2(71,-3),p2(72.6,-3.6),p2(71,-1),p2(68,0),p2(64,0),p2(60,0),p2(56,0),p2(50,0),p2(44,0),p2(40,0),p2(36,0),p2(30,0),p2(24,0.2),p2(19,0),p2(15.6,0),p2(13,0),p2(8,-2),p2(7,-8),p2(7,-12.6),p2(7,-17),p2(5,-19.4),p2(8.6,-19.4),p2(10.4,-16),p2(4,-16),p2(7,-12),p2(7,-8),p2(8,0),p2(13,0),p2(19,0),p2(24,0.2),p2(30,0),p2(36,0),p2(40,0),p2(44,0),p2(50,0),p2(56,0),p2(60,0),p2(64,0),p2(70,0),p2(74,0),p2(78,0),p2(82,0)];
+const TOOLS3={level:3,smoke:true,pistol:true,escape:true,kit:true,fight:true};
+const roomLoot=(r,room)=>r.lootAt[room]!==undefined;
+
+test('L3 SPINE with the kit: blast door, four halls, out alive; the alarm may come but the hangar lock never beats a 54 s run',()=>{
+  const r=play(L3_SPINE,false,TOOLS3);
+  assert.ok(r.extracted&&!r.died);assert.ok(r.t<120000,`took ${r.t}`);assert.ok(r.t>=25000,'not a corridor stroll');
+});
+test('L3 FULL (bot, kit, pistol-first): all three cards, blue+green+red rooms looted, the walk back to RED, out alive -- at least 2 min',()=>{
+  const r=play(L3_FULL,false,{...TOOLS3,smokeAfter:.6,pistolAfter:2});
+  assert.ok(r.extracted&&!r.died,JSON.stringify({x:r.extracted,t:r.t,hp:r.hp}));
+  for(const c of ['blue','green','red'])assert.ok(r.cardsGot.includes(c),'card '+c);
+  assert.ok(roomLoot(r,'green')&&roomLoot(r,'red'),'both protected rooms looted');
+  assert.ok(r.lootAt.red>r.lootAt['card-red']+15,'the red room comes well after the red card (the walk back)');
+  assert.ok(r.t>=120000,`a full run is long: ${r.t}`);assert.ok(r.hunters>=7,'both hunt waves came');
+});
+test('L3 alarm before the red card is used: the red room is sealed -- the kit is gone for that raid',()=>{
+  const r=play(L3_FULL,false,{...TOOLS3,smokeAfter:1.2,pistolAfter:.8});
+  assert.ok(r.cardsGot.includes('red'),'it did get the red card');assert.ok(!roomLoot(r,'red'),'but the room was sealed by then');assert.ok(!r.extracted||r.t>0);
+});
+test('L3 AGGRESSIVE: MP down the spine, fight-back, extracts alive inside a minute; no tools and no waiting trick finishes quietly',()=>{
+  const r=play(L3_SPINE,true,{level:3,kit:true,fight:true});assert.ok(r.extracted&&!r.died);assert.ok(r.t<60000);assert.ok(r.hits>=1);
+  const n=play(L3_SPINE,false,{level:3});assert.ok(!n.extracted,'tool-less quiet run stalls');
+});
+test('L3 COMBAT style: the full route needs no cards, takes no alarm, ends alive; level 2 combat likewise',()=>{
+  const r=play(L3_FULL,true,{level:3,style:'combat',kit:true,fight:true});
+  assert.ok(r.extracted&&!r.died,JSON.stringify({x:r.extracted,t:r.t,hp:r.hp,wp:r.wp}));assert.equal(r.alarm,null);assert.ok(r.cardsGot.length===3&&roomLoot(r,'red'));assert.ok(r.t>=60000);
+  const c2=play(L2_ARCHIVE,true,{level:2,style:'combat',kit:true,fight:true});assert.ok(c2.extracted&&!c2.died);assert.equal(c2.alarm,null);assert.ok(vaultN(c2)>=1);
 });
