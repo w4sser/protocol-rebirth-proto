@@ -1,11 +1,11 @@
 // PRB-14 INFILTRATE gadgets (pure: no DOM, no three): sweeping cameras, laser tripwires, the vault door and
 // BIT JACK. Primitives only -- the visuals live in nodspel/infiltrate-fx.js. Everything that goes wrong here
 // ends in the same one-way alarm as a guard's radio (nodspel/stealth.js triggerAlarm).
-import {traceTargets} from './physics.mjs?v=2.28.99';
-import {angleDiff,angleTo} from './encounters.js?v=2.28.99';
-import {doorSolids} from './round.js?v=2.28.99';
-import {smokeBlocks} from './tools.js?v=2.28.99';
-import {triggerAlarm,queueAlert,cutHangarSeal,stunGuard,guardUnaware} from './stealth.js?v=2.28.99';
+import {traceTargets} from './physics.mjs?v=2.28.100';
+import {angleDiff,angleTo} from './encounters.js?v=2.28.100';
+import {doorSolids} from './round.js?v=2.28.100';
+import {smokeBlocks} from './tools.js?v=2.28.100';
+import {triggerAlarm,queueAlert,cutHangarSeal,stunGuard,guardUnaware} from './stealth.js?v=2.28.100';
 
 export const GADGETS=Object.freeze({
   camRange:7,camHalfDeg:22,camFillS:1.2,camDecayPerS:.6,camSweepDeg:50,camPeriodMs:7000,
@@ -27,10 +27,11 @@ export const INFIL_LASERS=Object.freeze([
 ]);
 export const JACK_ORDER=Object.freeze(['laser','camera','seal','door','guard']);
 
-export function createGadgets(){
+export function createGadgets(spec=null){
+  const cams=spec?.cameras??INFIL_CAMERAS,las=spec?.lasers??INFIL_LASERS;
   return {
-    cameras:INFIL_CAMERAS.map(c=>({...c,facing:c.base,meter:0,blindUntil:0,seen:false})),
-    lasers:INFIL_LASERS.map(l=>({...l,a:{...l.a},b:{...l.b},offUntil:0})),
+    cameras:cams.map(c=>({...c,facing:c.base,meter:0,blindUntil:0,seen:false})),
+    lasers:las.map(l=>({...l,a:{...l.a},b:{...l.b},offUntil:0})),
     jackReadyAt:0,lastJack:null,hack:{progress:0,lastNoiseAt:-Infinity,active:false},prev:null,events:[],
   };
 }
