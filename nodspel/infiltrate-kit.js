@@ -3,9 +3,9 @@
 //  - out of ammo: the knife (fire button, melee reach) plus BIT's JACK (EMP) are what is left.
 //  - smoke: 2 charges; a cloud blocks guard and camera sight lines through it (tools.js kind 'smoke').
 // Hunt wave on protected loot lives in stealth.js (stepHuntWave); this file only holds the kit.
-import {INFIL_SMOKE} from './tools.js?v=2.28.101';
-import {createWeapon} from './weapon.js?v=2.28.101';
-import {hitEnemy} from './round.js?v=2.28.101';
+import {INFIL_SMOKE} from './tools.js?v=2.28.102';
+import {createWeapon} from './weapon.js?v=2.28.102';
+import {hitEnemy} from './round.js?v=2.28.102';
 
 export const INFIL_KIT=Object.freeze({
   // stats override RULES.weapon (createWeapon). total = magazine + reserve for the whole run.

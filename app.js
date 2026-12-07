@@ -12,7 +12,7 @@ const MODS  = {}; D.modules.forEach(m => MODS[m.id] = m);
 const ZONES = {}; D.raidZones.forEach(z => ZONES[z.id] = z);
 const PROG  = D.progression;
 const TAL   = D.bitTalents;
-const APP_VERSION = "2.28.101"; // keep in sync with ?v= in index.html and nodspel/
+const APP_VERSION = "2.28.102"; // keep in sync with ?v= in index.html and nodspel/
 const SAVE_KEY = "pr_meta_save";
 // Read-only, in-memory test state for sharing a live Deploy preview from a PR.
 // Normal save files and the first-time user experience are never touched.
@@ -3674,7 +3674,7 @@ function warmRaidPrep3D(){
   if(deployPreloadPromise || typeof window === "undefined" || !window.WebGLRenderingContext ||
      /jsdom/i.test(navigator.userAgent || "") ||
      new URLSearchParams(location.search).get("q")==="low")return;
-  deployPreloadPromise=import("./ui/raid-prep-op01.mjs?v=2.28.101-hero-stage")
+  deployPreloadPromise=import("./ui/raid-prep-op01.mjs?v=2.28.102-hero-stage")
     .then(mod=>mod.preloadOP01Menu())
     .catch(error=>{deployPreloadPromise=null;console.warn("OP01 menu preload unavailable:",error?.message||error);});
 }
@@ -3688,7 +3688,7 @@ function mountRaidPrep3D(){
   // morph into the authored operator. Keep art only for genuine fallbacks.
   hero?.classList.add("awaiting-3d");
   host.dataset.presentation="loading";
-  import("./ui/raid-prep-scene.mjs?v=2.28.101-hero-stage")
+  import("./ui/raid-prep-scene.mjs?v=2.28.102-hero-stage")
     .then(async mod=>{
       if(session.screen!=="prep" || !host.isConnected)return;
       const view=await mod.mountRaidPrepScene(host);
@@ -3729,7 +3729,7 @@ function lobbyHtml(gear, miss, locked){
       '<div class="pr-destination"><span class="pr-overline">DESTINATION</span>' +
         areaPickerHtml() + '<div class="pr-dest-preview" data-area="' + esc(area.id) + '" aria-hidden="true"></div></div>' +
       '<button type="button" class="mission-btn pr-mission-btn" onclick="A.planToggle(true)" aria-controls="mission-panel">' +
-        '<i aria-hidden="true">' + IC("mission") + '</i><span><small>MISSION · TAP TO PLAN</small><b>' + (raidModeParam() === 'infiltrate' ? 'INFILTRATE' : depthRaidSelected() ? 'DEPTH RAID' : area.name.toUpperCase()) + '</b></span></button>' + (raidModeParam() === 'infiltrate' ? '<p class="pr-infil-note" role="status">This raid is the INFILTRATE floor in the Bunker. Your selected area is unchanged.</p>' : '') +
+        '<i aria-hidden="true">' + IC("mission") + '</i><span><small>MISSION · TAP TO PLAN</small><b>' + (raidModeParam() === 'infiltrate' ? 'INFILTRATE' : depthRaidSelected() ? 'DEPTH RAID' : area.name.toUpperCase()) + '</b></span></button>' + (raidModeParam() === 'infiltrate' ? infilPickerHtml() : '') +
       progressionGoalHtml(true) +
       '<button type="button" class="playbtn node-raid-launch" onclick="A.deployNodeRaid()" aria-label="Raid"><b>RAID</b></button>' +
     '</div></div></div>';
@@ -4225,22 +4225,94 @@ function depthRaidOverride(){
 function depthRaidSelected(){ return depthRaidAvailable() && depthRaidOverride() !== "0"; }
 // PRB-14: ?mode=infiltrate on the meta URL is sticky (localStorage pr.raidMode), so coming home from a raid
 // (the return path drops the query) keeps launching the INFILTRATE floor; ?mode=off clears it.
+// Slack/HTML often encodes "&" as "&amp;" -- decodeSearch repairs that so &amp;level=2 still works.
+// URL params always win over the sticky level/style; the sticky values are only the fallback.
+const INFIL_FLOORS = Object.freeze({1:"K-4", 2:"PRESSURE VESSEL", 3:"COLOUR CARDS"});
+const INFIL_FLOOR_SHORT = Object.freeze({1:"K-4", 2:"VESSEL", 3:"CARDS"});
+function decodeSearch(search){
+  let s = String(search == null ? "" : search);
+  for(let i = 0; i < 4; i++){ const n = s.replace(/&(?:amp|#0*38|#x0*26);/gi, "&"); if(n === s) break; s = n; }
+  const q = s.indexOf("?"); if(q >= 0) s = s.slice(q + 1);
+  const h = s.indexOf("#"); if(h >= 0) s = s.slice(0, h);
+  return new URLSearchParams(s);
+}
+function queryParams(){ try{ return decodeSearch(location.search); }catch(e){ return new URLSearchParams(); } }
+function raidModeFromUrl(){ return queryParams().get("mode") === "infiltrate"; }
 function raidModeParam(){
   try{
-    const q = new URLSearchParams(location.search).get("mode");
+    const q = queryParams().get("mode");
     if(q === "infiltrate"){ localStorage.setItem("pr.raidMode", "infiltrate"); return q; }
     if(q === "off" || q === "depth"){ localStorage.removeItem("pr.raidMode"); return null; }
     return localStorage.getItem("pr.raidMode") === "infiltrate" ? "infiltrate" : null;
   }catch(e){ return null; }
 }
+function infilLevelSelected(){
+  const raw = queryParams().get("level");
+  if(raw != null){
+    const n = Number(raw), v = Number.isInteger(n) && INFIL_FLOORS[n] ? n : 1;
+    try{ localStorage.setItem("pr.infilLevel", String(v)); }catch(e){}
+    return v;
+  }
+  try{
+    const n = Number(localStorage.getItem("pr.infilLevel"));
+    if(Number.isInteger(n) && INFIL_FLOORS[n]) return n;
+  }catch(e){}
+  return 1;
+}
+function infilStyleSelected(){
+  const level = infilLevelSelected(), q = queryParams(), raw = q.get("style");
+  if(raw != null){
+    const v = level > 1 && raw === "combat" ? "combat" : "active";
+    try{ localStorage.setItem("pr.infilStyle", v); }catch(e){}
+    return v;
+  }
+  // A tester deep link (?mode or ?level) with no style is stealth, not leftover sticky combat.
+  if(q.get("mode") === "infiltrate" || q.get("level") != null){
+    try{ localStorage.setItem("pr.infilStyle", "active"); }catch(e){}
+    return "active";
+  }
+  try{ if(level > 1 && localStorage.getItem("pr.infilStyle") === "combat") return "combat"; }catch(e){}
+  return "active";
+}
+function writeInfilPrefs(level, style){
+  if(!INFIL_FLOORS[level]) level = 1;
+  style = level > 1 && style === "combat" ? "combat" : "active";
+  try{ localStorage.setItem("pr.infilLevel", String(level)); localStorage.setItem("pr.infilStyle", style); }catch(e){}
+  try{
+    if(raidModeParam() !== "infiltrate") return;
+    const url = new URL(location.href);
+    url.searchParams.set("mode", "infiltrate");
+    if(level > 1) url.searchParams.set("level", String(level)); else url.searchParams.delete("level");
+    if(style === "combat") url.searchParams.set("style", "combat"); else url.searchParams.delete("style");
+    history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }catch(e){}
+}
+function infilPickerHtml(){
+  const lvl = infilLevelSelected(), style = infilStyleSelected(), combatOn = style === "combat", combatDis = lvl <= 1;
+  let btns = "";
+  for(const n of Object.keys(INFIL_FLOORS)){
+    btns += '<button type="button" class="pr-infil-lvl' + (lvl === Number(n) ? " on" : "") + '" onclick="A.setInfilLevel(' + n + ')" aria-pressed="' + (lvl === Number(n)) + '" aria-label="Level ' + n + ' ' + INFIL_FLOORS[n] + '"><span>' + n + '</span><small>' + (INFIL_FLOOR_SHORT[n] || INFIL_FLOORS[n]) + '</small></button>';
+  }
+  return '<div class="pr-infil-pick">' +
+    '<p class="pr-infil-note" role="status">INFILTRATE · ' + INFIL_FLOORS[lvl] + (combatOn ? " · COMBAT" : "") + '</p>' +
+    '<div class="pr-infil-row" role="group" aria-label="INFILTRATE level">' + btns +
+      '<button type="button" class="pr-infil-style' + (combatOn ? " on" : "") + (combatDis ? " off" : "") + '" onclick="A.setInfilStyle(\'' + (combatOn ? "active" : "combat") + '\')" aria-pressed="' + combatOn + '"' + (combatDis ? ' disabled aria-disabled="true" title="Combat style is on levels 2 and 3"' : "") + '><span>COMBAT</span><small>' + (combatDis ? "LVL 2-3" : (combatOn ? "ON" : "OFF")) + '</small></button>' +
+    '</div></div>';
+}
 function coreLaunchUrl(raidId, seed, returnPath, opts){
   opts = opts || {};
   // INFILTRATE wins over a saved/non-bunker area, ?depth=0 and BIG MAP: this raid is the bunker
   // floor, and those flags must not strip or cancel the mode. The player's S.area / nr_area are left alone.
-  const infiltrate = !opts.ftue && !opts.intro && raidModeParam() === "infiltrate";
+  // URL or sticky INFILTRATE always wins: a progress reset used to force FTUE/intro and drop
+  // the floor, and level/style were never forwarded so every tester link played level 1.
+  const infiltrate = raidModeParam() === "infiltrate";
   const area = infiltrate ? "bunker" : opts.area;
   const bigMap = infiltrate ? false : opts.bigMap;
   const depth = infiltrate ? null : opts.depth;
+  const ftue = infiltrate ? false : opts.ftue;
+  const intro = infiltrate ? false : opts.intro;
+  const infilLevel = infiltrate ? infilLevelSelected() : 1;
+  const infilStyle = infiltrate ? infilStyleSelected() : "active";
   if(debugMode()) returnPath = window.PR_DEBUG.withMode(returnPath);
   return "./nodspel/?seed=" + encodeURIComponent(seed) + "&raidId=" + encodeURIComponent(raidId) +
     "&return=" + encodeURIComponent(returnPath) + "&raids=" + encodeURIComponent(S.raids || 0) +
@@ -4256,9 +4328,10 @@ function coreLaunchUrl(raidId, seed, returnPath, opts){
     (area ? "&area=" + encodeURIComponent(area) : "") + (opts.hard ? "&hard=1" : "") +
     (opts.quest ? "&quest=" + encodeURIComponent(opts.quest) : "") +
     (opts.payoff ? "&payoff=" + encodeURIComponent(opts.payoff) : "") +
-    (opts.goal ? "&goal=" + encodeURIComponent(JSON.stringify(opts.goal)) : "") + (opts.intro ? "&intro=1" : "") + (opts.ftue ? "&ftue=1" : "") + (bigMap ? "&levels=big" : "") +
+    (opts.goal ? "&goal=" + encodeURIComponent(JSON.stringify(opts.goal)) : "") + (intro ? "&intro=1" : "") + (ftue ? "&ftue=1" : "") + (bigMap ? "&levels=big" : "") +
     (depth === "0" ? "&depth=0" : depth === "1" ? "&depth=1" : "") +
-    (infiltrate ? "&mode=infiltrate" : "") +
+    (infiltrate ? "&mode=infiltrate&level=" + encodeURIComponent(infilLevel) : "") +
+    (infiltrate && infilStyle === "combat" ? "&style=combat" : "") +
     (opts.vestGuarantee ? "&vestGuarantee=" + encodeURIComponent(JSON.stringify(opts.vestGuarantee)) : "");
 }
 /* ---------- player stats & skills (data/progression.js -> playerStats) ---------- */
@@ -5536,6 +5609,16 @@ window.A = {
     A.go("prep");
   },
   toggleHard(){ if(!hardAvailable(raidArea())) return; session.hard = !hardOn(); act("HARD_TOGGLED", { area:raidArea(), on:session.hard }); refresh(); },
+  setInfilLevel(n){
+    n = Number(n); if(!INFIL_FLOORS[n]) return;
+    writeInfilPrefs(n, n <= 1 ? "active" : infilStyleSelected());
+    refresh();
+  },
+  setInfilStyle(s){
+    if(infilLevelSelected() <= 1) return;
+    writeInfilPrefs(infilLevelSelected(), s);
+    refresh();
+  },
   toggleBigMap(){ const on = !bigMapOn(); setBigMap(on); act("BIGMAP_TOGGLED", { on }); refresh(); },
 
   setArea(id){ if(!AREA_DEFS[id] || !areaUnlocked(id)) return; S.area = id; if(!AREA_DEFS[id].requires || areaEarned(id)){ S.areaSeen = S.areaSeen || {}; S.areaSeen[id] = true; } act("AREA_SELECTED", { area:id }); refresh(); },
@@ -6558,7 +6641,9 @@ if(typeof document !== "undefined" && document.getElementById("app") && !handleR
   // Only profiles app.js created fresh (pr_ftue_v1 written by initFtueMetrics) are FTUE-eligible; an old
   // save that never dismissed the legacy intro keeps the legacy flow.
   let ftueTracked = false; try{ ftueTracked = window.localStorage.getItem(FTUE_KEY) !== null; }catch(e){}
-  const ftueDirect = !DEPLOY_PREVIEW && ftueTracked && !S.introSeen && S.raids === 0 && !(coreIngest && coreIngest.ok);
+  const ftueDirect = !DEPLOY_PREVIEW && ftueTracked && !S.introSeen && S.raids === 0 && !(coreIngest && coreIngest.ok) && !raidModeFromUrl();
+  // Tester / deep link: skip the cold open so Raid Prep can offer the INFILTRATE floors immediately.
+  if(raidModeFromUrl() && !S.introSeen) S.introSeen = true;
   { const ver = document.getElementById("app-version"); if(ver) ver.textContent = "v" + APP_VERSION; }
   if(DEBUG_AREAS) renderFtueDebug();
   tryBitImage();
@@ -6627,7 +6712,7 @@ if(typeof document !== "undefined" && document.getElementById("app") && !handleR
     if(splashCtl) window.addEventListener("pr:splash-finished", () => A.startFtueDirect(), { once:true });
     else A.startFtueDirect();
   } else {
-    session.screen = DEPLOY_PREVIEW ? "prep" : (S.introSeen ? "base" : "intro");
+    session.screen = DEPLOY_PREVIEW || raidModeFromUrl() ? "prep" : (S.introSeen ? "base" : "intro");
     refresh();
   }
   // v1.56: timers that finish while the app is open surface within ~15 s (toast + re-render, never mid-drag/popup).
@@ -6661,4 +6746,4 @@ if(typeof document !== "undefined" && document.getElementById("app") && !handleR
   maybeShowHandIn();
 }
 /* export pure logic for headless tests */
-if(typeof module !== "undefined") module.exports = { prepareDebugState, goalEffectTiles, goalTilesHtml, progressionGoalHtml, progressionGoal, navAllowed, goalNeedsRaidLoot, raidFindable, ruinLevel, areaUnlocked, wmNewUnlockTarget, applyAreaProgress, areaReqs, raidArea, hardAvailable, hardOn, depthRaidAvailable, depthRaidSelected, depthRaidOverride, raidModeParam, _getSession: () => session, raidBagCapacity, operatorSpeedBonus, craftCost, craftDiscount, masteryStars, masteredWeapon, weaponParam, migrateSkills, migrateChips, freshState, resolveRaid, rollPushDeeper, stageCount, planStages, bestLead, effTable, trackedChanceP, chanceLabel, routeOf, baseState, transitionBaseState, advanceBaseState, _setState: st => { S = st; }, _getState: () => S, applyRaidResult, canAfford, costParts, bondLevel: () => bondLevel(), bunkerStage, roomRequirementMet, roomUnlocked, migrateState, migrateChains, load, ingestRaidResult, ingestPendingCoreResult, RAID_RESULT_KEY, coreLaunchUrl, newCoreLaunch, metaReturnPath, APP_VERSION, coreResultSummary, coreResultStripHtml, coreRaidXp, playerStats, bitShieldBurst, bitSkillOn, scoutLead, confirmScav, scavPending, rollScavenge, skillLevel, statsParam, skillXpFrom, statsCardHtml, clearProgressStorage, PR_STORAGE_KEYS, have, addItem, removeItem, chipCanBuy, chipBuy, chipExchange, grantWeeklyChips, grantUnlock, isoWeekId, stashSlotsUsed, operatorLevel, questUnlocksText, unlockBits, powerValue, powerTier, roomPowered, tickPower, drainPowerRaid, gainPower, doReinforce, canReinforce, maintainDef, maintainReady, completeMaintain, loopPhase, trackedGoalHtml, restState, restBuff, canRest, doRest, roomExplainHtml, BP, powerState, migratePower, gearLevel, gearMax, gearEffect, gearCost, gearBlock, gearUpgrade, migrateGearUp, migrateCableRetro, migrateBitCardsSeen, maybeShowFirstDeathCard, chainState };
+if(typeof module !== "undefined") module.exports = { prepareDebugState, goalEffectTiles, goalTilesHtml, progressionGoalHtml, progressionGoal, navAllowed, goalNeedsRaidLoot, raidFindable, ruinLevel, areaUnlocked, wmNewUnlockTarget, applyAreaProgress, areaReqs, raidArea, hardAvailable, hardOn, depthRaidAvailable, depthRaidSelected, depthRaidOverride, raidModeParam, raidModeFromUrl, decodeSearch, infilLevelSelected, infilStyleSelected, INFIL_FLOORS, _getSession: () => session, raidBagCapacity, operatorSpeedBonus, craftCost, craftDiscount, masteryStars, masteredWeapon, weaponParam, migrateSkills, migrateChips, freshState, resolveRaid, rollPushDeeper, stageCount, planStages, bestLead, effTable, trackedChanceP, chanceLabel, routeOf, baseState, transitionBaseState, advanceBaseState, _setState: st => { S = st; }, _getState: () => S, applyRaidResult, canAfford, costParts, bondLevel: () => bondLevel(), bunkerStage, roomRequirementMet, roomUnlocked, migrateState, migrateChains, load, ingestRaidResult, ingestPendingCoreResult, RAID_RESULT_KEY, coreLaunchUrl, newCoreLaunch, metaReturnPath, APP_VERSION, coreResultSummary, coreResultStripHtml, coreRaidXp, playerStats, bitShieldBurst, bitSkillOn, scoutLead, confirmScav, scavPending, rollScavenge, skillLevel, statsParam, skillXpFrom, statsCardHtml, clearProgressStorage, PR_STORAGE_KEYS, have, addItem, removeItem, chipCanBuy, chipBuy, chipExchange, grantWeeklyChips, grantUnlock, isoWeekId, stashSlotsUsed, operatorLevel, questUnlocksText, unlockBits, powerValue, powerTier, roomPowered, tickPower, drainPowerRaid, gainPower, doReinforce, canReinforce, maintainDef, maintainReady, completeMaintain, loopPhase, trackedGoalHtml, restState, restBuff, canRest, doRest, roomExplainHtml, BP, powerState, migratePower, gearLevel, gearMax, gearEffect, gearCost, gearBlock, gearUpgrade, migrateGearUp, migrateCableRetro, migrateBitCardsSeen, maybeShowFirstDeathCard, chainState };

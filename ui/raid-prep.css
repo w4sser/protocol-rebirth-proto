@@ -171,6 +171,26 @@ body #app.s-prep{
 #app.s-prep .pr-cinematic .pr-mission-btn>span{display:flex;flex-direction:column;gap:3px}
 #app.s-prep .pr-cinematic .pr-mission-btn small{font:600 clamp(7px,.75vw,11px) "IBM Plex Mono",monospace;color:color-mix(in srgb,var(--ad-bit) 45%,var(--ad-bone));letter-spacing:.19em}
 #app.s-prep .pr-cinematic .pr-mission-btn b{font:800 clamp(10px,1.15vw,18px) "Archivo",sans-serif;letter-spacing:.12em}
+#app.s-prep .pr-cinematic .lobby-bottom:has(.pr-infil-pick) .pr-dest-preview{flex:0 1 40px;min-height:22px;max-height:48px;overflow:hidden}
+#app.s-prep .pr-cinematic .pr-infil-pick{display:flex;flex-direction:column;gap:4px;flex:none;min-width:0}
+#app.s-prep .pr-cinematic .pr-infil-note{margin:0;font:600 clamp(7px,.7vw,11px) "IBM Plex Mono",monospace;letter-spacing:.06em;color:color-mix(in srgb,var(--ad-bit) 55%,var(--ad-bone));line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app.s-prep .pr-cinematic .pr-infil-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;align-items:stretch}
+#app.s-prep .pr-cinematic .pr-infil-lvl,
+#app.s-prep .pr-cinematic .pr-infil-style{
+  min-width:0;min-height:32px;padding:3px 5px;border-radius:7px;border:1px solid var(--line);
+  background:var(--solid);color:var(--txt);font:800 10px "Archivo",sans-serif;letter-spacing:.04em;
+  display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;cursor:pointer
+}
+#app.s-prep .pr-cinematic .pr-infil-style{grid-column:2 / 4;min-width:0}
+#app.s-prep .pr-cinematic .pr-infil-lvl small,
+#app.s-prep .pr-cinematic .pr-infil-style small{font:600 7px "IBM Plex Mono",monospace;letter-spacing:.06em;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#app.s-prep .pr-cinematic .pr-infil-lvl.on,
+#app.s-prep .pr-cinematic .pr-infil-style.on{border-color:#75CFCC;color:#75CFCC}
+#app.s-prep .pr-cinematic .pr-infil-style.on{border-color:#E4705F;color:#E4705F}
+#app.s-prep .pr-cinematic .pr-infil-lvl:focus-visible,
+#app.s-prep .pr-cinematic .pr-infil-style:focus-visible{outline:2px solid var(--ad-bone);outline-offset:2px}
+#app.s-prep .pr-cinematic .pr-infil-style.off,
+#app.s-prep .pr-cinematic .pr-infil-style:disabled{opacity:.45;cursor:default}
 #app.s-prep .pr-cinematic .progress-goal.compact{
   flex:none;max-width:none;width:100%;min-height:0;margin:0;box-sizing:border-box;
   padding:4px 6px!important;gap:2px;background:color-mix(in srgb,var(--ad-ink) 60%,transparent);
@@ -454,7 +474,3 @@ body #app.s-prep{
   #app.s-prep .pr-cinematic .pr-gear-strip>.lslot[data-slot="c1"] .qty{bottom:12%}
 }
 
-#app.s-prep .pr-cinematic .pr-infil-note{
-  margin:6px 0 0;padding:0;font:600 clamp(8px,.8vw,11px) "IBM Plex Mono",monospace;
-  letter-spacing:.08em;color:color-mix(in srgb,var(--ad-bit) 70%,var(--ad-bone));line-height:1.35;
-}

@@ -8,7 +8,7 @@ function boot(save, url){
   const w = dom.window; if(save) w.localStorage.setItem("pr_meta_save", JSON.stringify(save));
   for(const s of DATA_FILES) w.eval(fs.readFileSync(path + "/" + s, "utf8"));
   w.PR_NAVIGATE = u => { w.__nav = u; };
-  w.eval(fs.readFileSync(path + "/app.js", "utf8") + "\n;window.__T={ S:()=>S, coreLaunchUrl, raidModeParam, depthRaidSelected };");
+  w.eval(fs.readFileSync(path + "/app.js", "utf8") + "\n;window.__T={ S:()=>S, coreLaunchUrl, raidModeParam, raidModeFromUrl, decodeSearch, infilLevelSelected, infilStyleSelected, depthRaidSelected };");
   return { w, A:w.A, S:() => w.__T.S(), T:w.__T, d:w.document };
 }
 const g = boot(null); g.A.dismissIntro();
@@ -66,13 +66,93 @@ const q = u => { const x = new URL(u, "http://localhost/index.html"); return x.s
   assert.equal(b.S().area, "archipelago");
 }
 
-// FTUE / intro launches never carry the mode, even if the link set it.
+// A plain FTUE launch (no ?mode=infiltrate) still does not carry the mode.
 {
-  const b = boot(null, "http://localhost/index.html?mode=infiltrate");
+  const b = boot(null, "http://localhost/index.html");
   b.A.dismissIntro();
   b.A.go("prep");
+  b.A.deployNodeRaid({ ftue:true });
+  assert(!/mode=infiltrate/.test(b.w.__nav || ""), "FTUE deploy without the mode stays a normal raid: " + b.w.__nav);
+}
+
+// URL params always win: ?mode=infiltrate&level=2&style=combat is forwarded, even on a fresh
+// (pre-Fabricator / intro) profile, and is not cancelled by ftue/intro flags.
+{
+  const b = boot(null, "http://localhost/index.html?mode=infiltrate&level=2&style=combat");
+  assert.equal(b.T.raidModeFromUrl(), true);
+  assert.equal(b.T.raidModeParam(), "infiltrate");
+  assert.equal(b.T.infilLevelSelected(), 2);
+  assert.equal(b.T.infilStyleSelected(), "combat");
+  b.A.go("prep");
+  assert(b.d.querySelector(".pr-infil-pick"), "prep shows the level picker");
+  assert.equal(b.d.querySelectorAll(".pr-infil-lvl").length, 3);
+  assert(b.d.querySelector('.pr-infil-lvl[aria-pressed="true"]')?.textContent.includes("2"));
+  assert.equal(b.d.querySelector(".pr-infil-style")?.getAttribute("aria-pressed"), "true");
+  b.A.deployNodeRaid({ ftue:true });
+  const p = q(b.w.__nav);
+  assert.equal(p.get("mode"), "infiltrate", "URL mode wins over a fresh/FTUE profile: " + b.w.__nav);
+  assert.equal(p.get("level"), "2");
+  assert.equal(p.get("style"), "combat");
+  assert.equal(p.get("ftue"), null, "infiltrate launch must not send ftue=1");
+  assert.equal(p.get("intro"), null, "infiltrate launch must not send intro=1");
+}
+
+// Slack/HTML &amp; in the query is repaired, and the URL level wins over a sticky saved level.
+{
+  const b = fresh(st => {}, "http://localhost/index.html?mode=infiltrate&amp;level=3&amp;style=combat");
+  b.w.localStorage.setItem("pr.infilLevel", "2");
+  b.w.localStorage.setItem("pr.infilStyle", "active");
+  assert.equal(b.T.decodeSearch(b.w.location.search).get("level"), "3");
+  assert.equal(b.T.infilLevelSelected(), 3, "URL level wins over sticky");
+  assert.equal(b.T.infilStyleSelected(), "combat", "URL style wins over sticky");
+  b.A.go("prep");
   b.A.deployNodeRaid();
-  assert(!/mode=infiltrate/.test(b.w.__nav || ""), "guided/intro deploy must not carry infiltrate: " + b.w.__nav);
+  const p = q(b.w.__nav);
+  assert.equal(p.get("level"), "3", "deploy forwards the Slack-mangled level: " + b.w.__nav);
+  assert.equal(p.get("style"), "combat");
+}
+
+// Sticky level/style are used when the return path dropped the query, and the picker can change them.
+{
+  const b = fresh(null, "http://localhost/index.html");
+  b.w.localStorage.setItem("pr.raidMode", "infiltrate");
+  b.w.localStorage.setItem("pr.infilLevel", "3");
+  b.w.localStorage.setItem("pr.infilStyle", "combat");
+  assert.equal(b.T.infilLevelSelected(), 3);
+  assert.equal(b.T.infilStyleSelected(), "combat");
+  b.A.go("prep");
+  b.A.setInfilLevel(2);
+  assert.equal(b.T.infilLevelSelected(), 2);
+  assert.match(b.w.location.search, /level=2/);
+  b.A.setInfilStyle("active");
+  b.A.deployNodeRaid();
+  const p = q(b.w.__nav);
+  assert.equal(p.get("mode"), "infiltrate");
+  assert.equal(p.get("level"), "2");
+  assert.equal(p.get("style"), null);
+}
+
+// A tester link without style= is stealth, even if sticky combat is left over.
+{
+  const b = fresh(null, "http://localhost/index.html?mode=infiltrate&level=2");
+  b.w.localStorage.setItem("pr.infilStyle", "combat");
+  assert.equal(b.T.infilStyleSelected(), "active", "deep link without style defaults to stealth");
+  b.A.go("prep");
+  b.A.deployNodeRaid();
+  assert.equal(q(b.w.__nav).get("style"), null);
+}
+
+// After a progress reset, opening the tester link still deploys the named floor (no FTUE capture).
+{
+  const b = boot(null, "http://localhost/index.html?mode=infiltrate&level=2");
+  // simulate a cleared profile that still has the tester URL (reset keeps search params)
+  assert.equal(b.T.raidModeFromUrl(), true);
+  b.A.go("prep");
+  b.A.deployNodeRaid({ ftue:true });
+  const p = q(b.w.__nav);
+  assert.equal(p.get("mode"), "infiltrate");
+  assert.equal(p.get("level"), "2");
+  assert.equal(p.get("ftue"), null);
 }
 
 console.log("INFILTRATE MODE LAUNCH TEST PASSED");
