@@ -1,11 +1,11 @@
-import {audioEvent} from './audio.js?v=2.28.103';
+import {audioEvent} from './audio.js?v=2.28.104';
 // v2.7.0 stakes PR1 (docs/design-stakes-perks-oct27.md section 4): heal budget, alarm + hunter waves, bag
 // weight. No heat mechanic - waves run on a fixed clock. All tuning lives in data/raid-stakes.js.
-import {traceTargets} from './physics.mjs?v=2.28.103';
-import {RULES,randomFromSeed} from './levels.js?v=2.28.103';
-import {bagItems,bagValue,ITEM_SELL} from './raid.js?v=2.28.103';
-import '../data/raid-stakes.js?v=2.28.103';
-import '../data/raid-camera.js?v=2.28.103';
+import {traceTargets} from './physics.mjs?v=2.28.104';
+import {RULES,randomFromSeed} from './levels.js?v=2.28.104';
+import {bagItems,bagValue,ITEM_SELL} from './raid.js?v=2.28.104';
+import '../data/raid-stakes.js?v=2.28.104';
+import '../data/raid-camera.js?v=2.28.104';
 export const RAID_CAMERA = globalThis.DATA.raidCamera;
 export const STAKES = globalThis.DATA.raidStakes;
 

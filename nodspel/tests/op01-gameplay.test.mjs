@@ -436,7 +436,9 @@ test('OP01 visual turn uses real elapsed time while keeping a maximum frame step
   }
   // The previous 40ms gameplay-step cap made returning very slow when
   // screenshots or a weak GPU produced fewer rAF callbacks.
-  for(let i=0;i<4;i++){
+  // Two steps (not four): since the Dec 2026 turn-speed raise (6 rad/s) a 180-degree turn completes
+  // in ~0.5 s, so four 0.2 s steps would legitimately finish the turn.
+  for(let i=0;i<2;i++){
     standard.resolve(false,north,null,.04,true);
     slowDevice.resolve(false,north,null,.2,true);
   }

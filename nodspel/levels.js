@@ -1,14 +1,14 @@
-import {ENEMY_TUNING,ENEMIES} from './enemies.js?v=2.28.103';
-import {generateBigLevel} from './big-level.js?v=2.28.103';
-import '../data/items.js?v=2.28.103';
-import '../data/raid-ftue.js?v=2.28.103';
-import {clearPassageProps} from './archipelago-passages.js?v=2.28.103';
-import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.28.103-bridge1-timber-v2';
-import {townizeLevel} from './town-layout.js?v=2.28.103';
-import {applyEncounters,ensureRearClearance,walkMap} from './encounters.js?v=2.28.103';
-import '../data/raid-combat.js?v=2.28.103';
-import '../data/raid-junction.js?v=2.28.103';
-import '../data/raid-shelf.js?v=2.28.103';
+import {ENEMY_TUNING,ENEMIES} from './enemies.js?v=2.28.104';
+import {generateBigLevel} from './big-level.js?v=2.28.104';
+import '../data/items.js?v=2.28.104';
+import '../data/raid-ftue.js?v=2.28.104';
+import {clearPassageProps} from './archipelago-passages.js?v=2.28.104';
+import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.28.104-bridge1-timber-v2';
+import {townizeLevel} from './town-layout.js?v=2.28.104';
+import {applyEncounters,ensureRearClearance,walkMap} from './encounters.js?v=2.28.104';
+import '../data/raid-combat.js?v=2.28.104';
+import '../data/raid-junction.js?v=2.28.104';
+import '../data/raid-shelf.js?v=2.28.104';
 // Seeded level design: dimensions, connections, cover and placement live here.
 export const RULES=Object.freeze({
   earlyLoot:globalThis.DATA.raidFtue.earlyLoot,
@@ -176,12 +176,12 @@ export const RULES=Object.freeze({
   drum:{r:.62,hitsToDetonate:1,blastRadius:2.5,damage:5,knockback:1.5,playerDamage:18,playerKnockback:1.4,chainRadius:3,chainDelayMs:320,introRange:6},
   // v2.6.0 combat feel (docs/design-combat-feel-oct28.md §2.1/2.2/2.4.1): kill confirmation, hitstop and dodge i-frames.
   feedback:{hitFlashMs:240,damageNumberMs:700,meshFlashMs:80,deathAnimMs:350,killMarkerMs:300,muzzleFlashMs:50,muzzleOffset:.88,recoilMs:60,recoilDistance:.08,firePulseMs:120,hapticShotMs:12,hapticKillMs:25,roomClearMs:1000,
-    burst:{particles:12,size:.08,speed:2.5,lifeSeconds:.5,lift:1.8,gravity:6},cameraShake:{hit:{distance:.05,ms:80},kill:{distance:.12,ms:150},playerDamage:{distance:.15,ms:200}}},
+    burst:{particles:12,size:.08,speed:2.5,lifeSeconds:.5,lift:1.8,gravity:6},cameraShake:{hit:{distance:.09,ms:110},kill:{distance:.22,ms:200},playerDamage:{distance:.26,ms:240}}},
   // Perk picker waits killDelayMs after the last kill in the room, and safePick() must stay true for calmMs straight
   // before the picker opens (the raid timer keeps running during this wait; see perks.js pickReady()).
   perkPick:{killDelayMs:1000,calmMs:600},
   // Hitstop: a brief freeze of the paused game clock (perks.js hitstop()), not a second clock. Kill confirmation.
-  hitstop:{hitMs:40,killMs:90,lastKillMs:140},
+  hitstop:{hitMs:45,killMs:100,lastKillMs:150},
   dash:{distance:4.8,durationSeconds:.22,cooldownMs:2500,iframeMs:150},
   bit:{healPerSecond:5,followDistance:1.6,followSpeed:7,radius:.18,
     // M40 expressive-companion tuning (docs/art-direction.md "M40"): threatRange/extractRange are the

@@ -5,8 +5,8 @@
 // lies by the exit and opens the RED kit room back by the start (the long walk back, then out again). Unopened colour rooms seal
 // on the alarm; the hangar locks down like level 1 (60 s, then sealed 30 s). Downed guards on the spine are rebuilt after 25 s.
 // ?style=combat: every door open, no cones/cameras/lasers/alarm lock, normal ammo (see build(seed,style)).
-import {RULES} from './levels.js?v=2.28.103';
-import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,guard,HIGH,INFIL_LINES,hangarPhase,fmtInfilClock} from './infiltrate-level.js?v=2.28.103';
+import {RULES} from './levels.js?v=2.28.104';
+import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,guard,HIGH,INFIL_LINES,hangarPhase,fmtInfilClock} from './infiltrate-level.js?v=2.28.104';
 
 const h=INFIL_LW/2,t=INFIL_T;
 export const L3_START={x:-8,z:0};

@@ -1,11 +1,11 @@
 // PRB-14 INFILTRATE gadgets (pure: no DOM, no three): sweeping cameras, laser tripwires, the vault door and
 // BIT JACK. Primitives only -- the visuals live in nodspel/infiltrate-fx.js. Everything that goes wrong here
 // ends in the same one-way alarm as a guard's radio (nodspel/stealth.js triggerAlarm).
-import {traceTargets} from './physics.mjs?v=2.28.103';
-import {angleDiff,angleTo} from './encounters.js?v=2.28.103';
-import {doorSolids} from './round.js?v=2.28.103';
-import {smokeBlocks} from './tools.js?v=2.28.103';
-import {triggerAlarm,queueAlert,cutHangarSeal,stunGuard,guardUnaware} from './stealth.js?v=2.28.103';
+import {traceTargets} from './physics.mjs?v=2.28.104';
+import {angleDiff,angleTo} from './encounters.js?v=2.28.104';
+import {doorSolids} from './round.js?v=2.28.104';
+import {smokeBlocks} from './tools.js?v=2.28.104';
+import {triggerAlarm,queueAlert,cutHangarSeal,stunGuard,guardUnaware} from './stealth.js?v=2.28.104';
 
 export const GADGETS=Object.freeze({
   camRange:7,camHalfDeg:22,camFillS:1.2,camDecayPerS:.6,camSweepDeg:50,camPeriodMs:7000,

@@ -1,97 +1,97 @@
-import {archipelagoDepthMapSVG} from './archipelago-depth-map.mjs?v=2.28.103';
-import {shootShelf,stepShelves} from './round.js?v=2.28.103-ftue-opening-v1';
-import {shelfBitLine} from './shelf-intro.js?v=2.28.103';
+import {archipelagoDepthMapSVG} from './archipelago-depth-map.mjs?v=2.28.104';
+import {shootShelf,stepShelves} from './round.js?v=2.28.104-ftue-opening-v1';
+import {shelfBitLine} from './shelf-intro.js?v=2.28.104';
 // @hot frameInner renderFrame renderLabels renderEncounterLabels renderWeaponHUD renderStakesHUD renderEnemyFeedback renderKillMarker renderToolHUD renderToolFx shakeOffset computeBitThreat bitNearExtract
-import {initFtueRound} from './ftue.js?v=2.28.103-ftue-opening-v1';
-import {artilleryFlight} from './artillery-flight.mjs?v=2.28.103-bridge1';
-import {isShieldTurret,ENEMY_COLORS,visualFor} from './enemies.js?v=2.28.103';
-import {animateEnemyModel} from './enemy-animation.js?v=2.28.103';
-import {loadEnemyModel} from './enemy-models.js?v=2.28.103';
-import {applyEnemyDemo,applyEnemyDemoMixed} from './enemy-demo.js?v=2.28.103';
-import {createBigLevelRuntime} from './big-level-runtime.js?v=2.28.103';
-import {selectSkin,loadHumanOperator} from './operator.js?v=2.28.103-op01-default';
-import {loadOP01GameplayOperator,createOP01FacingLatch} from './op01-gameplay.js?v=2.28.103-scale-rim-experiment';
-import {createRobotPresence} from './robot-operator.js?v=2.28.103';
-import {createOperatorFX} from './operator-fx.js?v=2.28.103';
-import {createAudioSettings} from './audio-settings.js?v=2.28.103';
-import {createPixelFX} from './fx-pixel.js?v=2.28.103';
-import {createPixelFeedback} from './fx-feedback.js?v=2.28.103';
-import {createHaptics,createVibrationUI} from './haptics.js?v=2.28.103';
-import {audio,audioEvent,waitForRaidAudio} from './audio.js?v=2.28.103';
-import {createFireInputGate,bindHUDTap} from './controls.js?v=2.28.103';
-import {updateClears,pausePick,resumePick,gameTime,hitstop,advanceHitstop,inputPaused,roomAt,hasPerk,dashInterval,reloadInterval,PERKS,logCombat,resetPerks,lastCombatFeedback,reconLootVisible} from './perks.js?v=2.28.103';
+import {initFtueRound} from './ftue.js?v=2.28.104-ftue-opening-v1';
+import {artilleryFlight} from './artillery-flight.mjs?v=2.28.104-bridge1';
+import {isShieldTurret,ENEMY_COLORS,visualFor} from './enemies.js?v=2.28.104';
+import {animateEnemyModel} from './enemy-animation.js?v=2.28.104';
+import {loadEnemyModel} from './enemy-models.js?v=2.28.104';
+import {applyEnemyDemo,applyEnemyDemoMixed} from './enemy-demo.js?v=2.28.104';
+import {createBigLevelRuntime} from './big-level-runtime.js?v=2.28.104';
+import {selectSkin,loadHumanOperator} from './operator.js?v=2.28.104-op01-default';
+import {loadOP01GameplayOperator,createOP01FacingLatch} from './op01-gameplay.js?v=2.28.104-scale-rim-experiment';
+import {createRobotPresence} from './robot-operator.js?v=2.28.104';
+import {createOperatorFX} from './operator-fx.js?v=2.28.104';
+import {createAudioSettings} from './audio-settings.js?v=2.28.104';
+import {createPixelFX} from './fx-pixel.js?v=2.28.104';
+import {createPixelFeedback} from './fx-feedback.js?v=2.28.104';
+import {createHaptics,createVibrationUI} from './haptics.js?v=2.28.104';
+import {audio,audioEvent,waitForRaidAudio} from './audio.js?v=2.28.104';
+import {createFireInputGate,bindHUDTap} from './controls.js?v=2.28.104';
+import {updateClears,pausePick,resumePick,gameTime,hitstop,advanceHitstop,inputPaused,roomAt,hasPerk,dashInterval,reloadInterval,PERKS,logCombat,resetPerks,lastCombatFeedback,reconLootVisible} from './perks.js?v=2.28.104';
 import * as THREE from './vendor/three.module.js';
-import {loadTownAssets,townLoad,loadKit} from './town.js?v=2.28.103';
-import {loadBunkerAssets,bunkerSurfaces} from './bunker.js?v=2.28.103';
-import {setArea,setHard,isHard,setQuestLoot,setLevelMode,setScouted,setGuaranteeLoot,isBigLevelMode} from './levels.js?v=2.28.103';
-import {applyDifficulty} from './difficulty.js?v=2.28.103';
-import {loadState as loadDdaState,saveState as saveDdaState,recordRaid as recordDdaRaid,lootMultiplier as ddaLootMultiplier,checkLapse as checkDdaLapse} from './dda.js?v=2.28.103';
-import {nextPickupHint,hintText} from './item-hints.js?v=2.28.103';
-import {CHARACTERS,overheadAnchorY} from './characters.js?v=2.28.103';
-import {createRobotSocket} from './operator-gear.js?v=2.28.103';
+import {loadTownAssets,townLoad,loadKit} from './town.js?v=2.28.104';
+import {loadBunkerAssets,bunkerSurfaces} from './bunker.js?v=2.28.104';
+import {setArea,setHard,isHard,setQuestLoot,setLevelMode,setScouted,setGuaranteeLoot,isBigLevelMode} from './levels.js?v=2.28.104';
+import {applyDifficulty} from './difficulty.js?v=2.28.104';
+import {loadState as loadDdaState,saveState as saveDdaState,recordRaid as recordDdaRaid,lootMultiplier as ddaLootMultiplier,checkLapse as checkDdaLapse} from './dda.js?v=2.28.104';
+import {nextPickupHint,hintText} from './item-hints.js?v=2.28.104';
+import {CHARACTERS,overheadAnchorY} from './characters.js?v=2.28.104';
+import {createRobotSocket} from './operator-gear.js?v=2.28.104';
 // Item purpose lines (DATA.itemInfo) are derived from the real module costs + recipes.
-import '../data/modules.js?v=2.28.103';import '../data/recipes.js?v=2.28.103';import '../data/vendors.js?v=2.28.103';
-import {svgIcon,setIconText} from './svg-icons.js?v=2.28.103';
-import {houseSolids,stepHouse,doorAssist,HOUSE} from './house.js?v=2.28.103';
-import {moveWithActors,traceTargets,aimEndpoint} from './physics.mjs?v=2.28.103-organic-v2';
-import {rarityOf,updateReveal,RARITY_COLORS} from './rarity.js?v=2.28.103';
-import {safeSpawn} from './spawn.js?v=2.28.103';
-import {hitEnemy,extractRound,abandonRound,takeDamage,createRound,tickRound,enterExit,exitIsOpen,roundSummary,collectLoot,dropItem,swapLoot,useHealthKit,healthKitBlock,stepNodeInteraction,bagCapacityOf,lootAction,initEquip,swapGear,gearItem,gearSlotOf,doorSolids,stepDoors,stashWeapon,equipFromBackpack,compareWeapons,backpackCapacityOf,carriedCount,activateNode,detonateDrum,shootJunction} from './round.js?v=2.28.103-ftue-opening-v1';
-import {createInfiltrateFx} from './infiltrate-fx.js?v=2.28.103';
-import {infilObjective,doorRequirement,hangarPhase,INFIL_LINES,INFIL_KEY,hasInfilLevel} from './infiltrate-level.js?v=2.28.103';
-import {stepStealth,queueAlert,takedownCandidate,triggerAlarm,STEALTH} from './stealth.js?v=2.28.103';
-import {stepGadgets,tryJack,GADGETS} from './infiltrate-gadgets.js?v=2.28.103';
-import {depthModeEnabled,initDepthRound,stepDepthRaid,areaIsCleared,nextAreaPreview,scaleDepthRules,inDepthExtract,extractRadiusOf,DEPTH} from './depth-raid.js?v=2.28.103';
-import {resolveInfiltrateArea,decodeSearch,infilLevelFromSearch,infilStyleFromSearch} from './infiltrate-launch.js?v=2.28.103';
-import {createRunLog,recordEvent,recordFirst,recordAreaEntered,recordAreaCleared,recordDoorPassed,recordChoice,recordExtract,recordDeath,recordTimeout,recordLootCollected,recordPauseOpen,noteActivity,finishRunLog,saveRunLog,loadRunLogs,clearRunLogs,buildDeviceInfo} from './run-log.js?v=2.28.103';
-import {encountersOf,hintFor,deathTip} from './encounters.js?v=2.28.103';
-import {createCombat,stepCombat,stepHazards,guardShotDirections} from './combat.js?v=2.28.103-ftue-opening-v1';
-import {createTurretWarning,updateTurretWarning} from './turret-warning.mjs?v=2.28.103';
-import {initTool,toolCharges,canUseTool,autoThrowPoint,previewThrow,throwTool,stepTools,toolDef} from './tools.js?v=2.28.103';
-import {createInfilKit,activeWeapon,swapWeapon,autoSwapIfDry,kitDry,ammoLeft,shotAlertRadius,knifeStrike,infilSmokeLaunch,INFIL_KIT} from './infiltrate-kit.js?v=2.28.103';
-import {buildWorld,setNodeHold} from './world.js?v=2.28.103-ftue-opening-v1-glacial-merge1';
-import {RULES,totalNodes,hazardState,hazardTiming,extractScrapBonus} from './levels.js?v=2.28.103';
-import {createWeapon,fireAimedWeapon,stepWeapon,assistAim,assistPreview,playerDisplaced,playerShotObstacles} from './weapon.js?v=2.28.103-ftue-opening-v1';
-import {beginAim,dragAim,stepAim,releaseAim,facingDirection,stickOffset,finishGesture} from './controls.js?v=2.28.103';
-// import {readOrder,raidResult,resultJSON} from './raid.js?v=2.28.103';
-import {bagText,bagItems,ITEM_NAMES} from './raid.js?v=2.28.103';
-import {STAKES,RAID_CAMERA,speedMultiplier,carriedWeight,healBudget,healRemaining,stepStakes,waveCountdownMs,carryValuePulsed,carriedValue,hunterArrowScreenPoint} from './stakes.js?v=2.28.103-ftue-opening-v1';
-// import {stepScavenging} from './scavenging.js?v=2.28.103';
-import {buildRaidResult,writeRaidResult,readLaunch,readWeapon,handoffRaidResult} from './raid-result.js?v=2.28.103';
-import {tutorialNeeded,completeTutorial} from './tutorial.js?v=2.28.103';
-import {routeComplete} from './objectives.js?v=2.28.103';
-import {createDash,startDash,stepDash,dashCharge} from './dash.js?v=2.28.103';
-import {createDashAbility,createBitDistractAbility,mountAbility,renderAbilitySlot} from './abilities.js?v=2.28.103';
-import {createBIT,stepBIT} from './bit.js?v=2.28.103';
-import {bitAccompaniesRaid} from './bit-presence.js?v=2.28.103';
-import {createBitExpression,triggerBitThreat,triggerBitDamage,triggerBitLoot,triggerBitExtract,triggerBitFailure,currentBitExpression,bitExpressionPresentation,bitExpressionFace,mouthDepth,combatIsHot,forceBitExpression} from './bit-expression.js?v=2.28.103';
-import {createBitDistract,bitDistractCooldownMs,tryActivateBitDistract,stepBitDistract} from './bit-distract.js?v=2.28.103';
-import {createHealthSegments,renderHealthSegments,displayLevel,renderRoundClock,questChip,roomProgress,roomPips} from './hud.js?v=2.28.103';
-import {pushPickup,liveToasts,TOAST_MS} from './pickup-toast.js?v=2.28.103';
-import {sellValueText,neededForText,materialPickupBitLine} from './loot-value.js?v=2.28.103';
-import {powerPadBitLine} from './pad-intro.js?v=2.28.103';
-import {fuelDrumBitLine} from './drum-intro.js?v=2.28.103';
-import {ftueHintsEligible,hintsPreviouslyDone,markHintsDone,createFtueHintState,tickFtueHints,noteFtueHintShot,noteFtueHintHit,ftueHintKeepShooting,ftueHintDone} from './ftue-hints.js?v=2.28.103';
-import {FTUE_HINT_MOVE_BIT_LINE,FTUE_HINT_AIM_BIT_LINE} from './hint-bit-lines.js?v=2.28.103';
-import {isGameKey,isTypingTarget,releaseButtonFocus} from './input.js?v=2.28.103';
-import {PALETTE,pickQuality,qualitySettings,fogTuning,fpsMonitorStep,initialFpsMonitorState} from './art.js?v=2.28.103';
-import {applyEnvironmentLight,applyEnvironmentMap} from './environment-look.js?v=2.28.103';
-import {createRaidProfiler} from './raid-profiler.js?v=2.28.103';
-import {createPostFX,tagBloom} from './postfx.js?v=2.28.103';
-import {createDustField} from './dust.js?v=2.28.103';
-import {createQualityUI} from './quality-ui.js?v=2.28.103';
-import {archipelagoDressingConfig,useTexturedGround} from './archipelago-dressing-policy.mjs?v=2.28.103-granite8';
-import {MATERIALS,goalProgress,applyIntroEncounter,applyFirstPayoff} from './progression-goal.js?v=2.28.103';
-import {planLabels,labelOpacity,overHUD,resolveLabels,labelPriority,placeEnemyLabel,FIXED_LABEL_KINDS,settleLabelY} from './labels.js?v=2.28.103';
-import {resultView,renderResult,toggleResultDetails} from './result-screen.js?v=2.28.103';
-import {swapItemStatus,suggestSwap} from './swap-guidance.js?v=2.28.103';
-import {levelIntroTitle,LEVEL_INTRO_MS} from './level-intro.mjs?v=2.28.103';
-import {attachBitModel} from './bit-model.js?v=2.28.103';
+import '../data/modules.js?v=2.28.104';import '../data/recipes.js?v=2.28.104';import '../data/vendors.js?v=2.28.104';
+import {svgIcon,setIconText} from './svg-icons.js?v=2.28.104';
+import {houseSolids,stepHouse,doorAssist,HOUSE} from './house.js?v=2.28.104';
+import {moveWithActors,traceTargets,aimEndpoint} from './physics.mjs?v=2.28.104-organic-v2';
+import {rarityOf,updateReveal,RARITY_COLORS} from './rarity.js?v=2.28.104';
+import {safeSpawn} from './spawn.js?v=2.28.104';
+import {hitEnemy,extractRound,abandonRound,takeDamage,createRound,tickRound,enterExit,exitIsOpen,roundSummary,collectLoot,dropItem,swapLoot,useHealthKit,healthKitBlock,stepNodeInteraction,bagCapacityOf,lootAction,initEquip,swapGear,gearItem,gearSlotOf,doorSolids,stepDoors,stashWeapon,equipFromBackpack,compareWeapons,backpackCapacityOf,carriedCount,activateNode,detonateDrum,shootJunction} from './round.js?v=2.28.104-ftue-opening-v1';
+import {createInfiltrateFx} from './infiltrate-fx.js?v=2.28.104';
+import {infilObjective,doorRequirement,hangarPhase,INFIL_LINES,INFIL_KEY,hasInfilLevel} from './infiltrate-level.js?v=2.28.104';
+import {stepStealth,queueAlert,takedownCandidate,triggerAlarm,STEALTH} from './stealth.js?v=2.28.104';
+import {stepGadgets,tryJack,GADGETS} from './infiltrate-gadgets.js?v=2.28.104';
+import {depthModeEnabled,initDepthRound,stepDepthRaid,areaIsCleared,nextAreaPreview,scaleDepthRules,inDepthExtract,extractRadiusOf,DEPTH} from './depth-raid.js?v=2.28.104';
+import {resolveInfiltrateArea,decodeSearch,infilLevelFromSearch,infilStyleFromSearch} from './infiltrate-launch.js?v=2.28.104';
+import {createRunLog,recordEvent,recordFirst,recordAreaEntered,recordAreaCleared,recordDoorPassed,recordChoice,recordExtract,recordDeath,recordTimeout,recordLootCollected,recordPauseOpen,noteActivity,finishRunLog,saveRunLog,loadRunLogs,clearRunLogs,buildDeviceInfo} from './run-log.js?v=2.28.104';
+import {encountersOf,hintFor,deathTip} from './encounters.js?v=2.28.104';
+import {createCombat,stepCombat,stepHazards,guardShotDirections} from './combat.js?v=2.28.104-ftue-opening-v1';
+import {createTurretWarning,updateTurretWarning} from './turret-warning.mjs?v=2.28.104';
+import {initTool,toolCharges,canUseTool,autoThrowPoint,previewThrow,throwTool,stepTools,toolDef} from './tools.js?v=2.28.104';
+import {createInfilKit,activeWeapon,swapWeapon,autoSwapIfDry,kitDry,ammoLeft,shotAlertRadius,knifeStrike,infilSmokeLaunch,INFIL_KIT} from './infiltrate-kit.js?v=2.28.104';
+import {buildWorld,setNodeHold} from './world.js?v=2.28.104-ftue-opening-v1-glacial-merge1';
+import {RULES,totalNodes,hazardState,hazardTiming,extractScrapBonus} from './levels.js?v=2.28.104';
+import {createWeapon,fireAimedWeapon,stepWeapon,assistAim,assistPreview,playerDisplaced,playerShotObstacles} from './weapon.js?v=2.28.104-ftue-opening-v1';
+import {beginAim,dragAim,stepAim,releaseAim,facingDirection,stickOffset,finishGesture} from './controls.js?v=2.28.104';
+// import {readOrder,raidResult,resultJSON} from './raid.js?v=2.28.104';
+import {bagText,bagItems,ITEM_NAMES} from './raid.js?v=2.28.104';
+import {STAKES,RAID_CAMERA,speedMultiplier,carriedWeight,healBudget,healRemaining,stepStakes,waveCountdownMs,carryValuePulsed,carriedValue,hunterArrowScreenPoint} from './stakes.js?v=2.28.104-ftue-opening-v1';
+// import {stepScavenging} from './scavenging.js?v=2.28.104';
+import {buildRaidResult,writeRaidResult,readLaunch,readWeapon,handoffRaidResult} from './raid-result.js?v=2.28.104';
+import {tutorialNeeded,completeTutorial} from './tutorial.js?v=2.28.104';
+import {routeComplete} from './objectives.js?v=2.28.104';
+import {createDash,startDash,stepDash,dashCharge} from './dash.js?v=2.28.104';
+import {createDashAbility,createBitDistractAbility,mountAbility,renderAbilitySlot} from './abilities.js?v=2.28.104';
+import {createBIT,stepBIT} from './bit.js?v=2.28.104';
+import {bitAccompaniesRaid} from './bit-presence.js?v=2.28.104';
+import {createBitExpression,triggerBitThreat,triggerBitDamage,triggerBitLoot,triggerBitExtract,triggerBitFailure,currentBitExpression,bitExpressionPresentation,bitExpressionFace,mouthDepth,combatIsHot,forceBitExpression} from './bit-expression.js?v=2.28.104';
+import {createBitDistract,bitDistractCooldownMs,tryActivateBitDistract,stepBitDistract} from './bit-distract.js?v=2.28.104';
+import {createHealthSegments,renderHealthSegments,displayLevel,renderRoundClock,questChip,roomProgress,roomPips} from './hud.js?v=2.28.104';
+import {pushPickup,liveToasts,TOAST_MS} from './pickup-toast.js?v=2.28.104';
+import {sellValueText,neededForText,materialPickupBitLine} from './loot-value.js?v=2.28.104';
+import {powerPadBitLine} from './pad-intro.js?v=2.28.104';
+import {fuelDrumBitLine} from './drum-intro.js?v=2.28.104';
+import {ftueHintsEligible,hintsPreviouslyDone,markHintsDone,createFtueHintState,tickFtueHints,noteFtueHintShot,noteFtueHintHit,ftueHintKeepShooting,ftueHintDone} from './ftue-hints.js?v=2.28.104';
+import {FTUE_HINT_MOVE_BIT_LINE,FTUE_HINT_AIM_BIT_LINE} from './hint-bit-lines.js?v=2.28.104';
+import {isGameKey,isTypingTarget,releaseButtonFocus} from './input.js?v=2.28.104';
+import {PALETTE,pickQuality,qualitySettings,fogTuning,fpsMonitorStep,initialFpsMonitorState} from './art.js?v=2.28.104';
+import {applyEnvironmentLight,applyEnvironmentMap} from './environment-look.js?v=2.28.104';
+import {createRaidProfiler} from './raid-profiler.js?v=2.28.104';
+import {createPostFX,tagBloom} from './postfx.js?v=2.28.104';
+import {createDustField} from './dust.js?v=2.28.104';
+import {createQualityUI} from './quality-ui.js?v=2.28.104';
+import {archipelagoDressingConfig,useTexturedGround} from './archipelago-dressing-policy.mjs?v=2.28.104-granite8';
+import {MATERIALS,goalProgress,applyIntroEncounter,applyFirstPayoff} from './progression-goal.js?v=2.28.104';
+import {planLabels,labelOpacity,overHUD,resolveLabels,labelPriority,placeEnemyLabel,FIXED_LABEL_KINDS,settleLabelY} from './labels.js?v=2.28.104';
+import {resultView,renderResult,toggleResultDetails} from './result-screen.js?v=2.28.104';
+import {swapItemStatus,suggestSwap} from './swap-guidance.js?v=2.28.104';
+import {levelIntroTitle,LEVEL_INTRO_MS} from './level-intro.mjs?v=2.28.104';
+import {attachBitModel} from './bit-model.js?v=2.28.104';
 const keys=new Set(),sticks=[],fireInputGate=createFireInputGate();let mouseDown=false;
 
 // File integration is paused; no order fetch or result export runs.
 /*
-const orderResponse=await fetch('./order.json?v=2.28.103');
+const orderResponse=await fetch('./order.json?v=2.28.104');
 if(!orderResponse.ok)throw new Error('The raid order could not be loaded.');
 const raidOrder=readOrder(await orderResponse.json());
 let latestResult=null,resultURL=null;
@@ -314,8 +314,10 @@ function addShake(distance,ms,at){if(fxEnabled()&&distance>0)shakes.push({at,dis
 function shakeOffset(now){
   if(!fxEnabled()){shakes.length=0;return null;}
   // v2.22.4 hot path: compact expired shakes in place and return a reused offset (callers read it immediately).
-  let mag=0,n=0;for(let i=0;i<shakes.length;i++){const s=shakes[i];if(now-s.at<s.ms){shakes[n++]=s;mag+=s.distance*(1-(now-s.at)/s.ms);}}shakes.length=n;
-  if(!(mag>0))return null;shakeScratch.x=(Math.random()*2-1)*mag;shakeScratch.z=(Math.random()*2-1)*mag;return shakeScratch;
+  // Game feel pass (Dec 2026): quadratic falloff (sharp punch, soft tail) and summed sines at unrelated
+  // rates instead of a per-frame random offset, which read as static buzz.
+  let mag=0,n=0;for(let i=0;i<shakes.length;i++){const s=shakes[i];if(now-s.at<s.ms){shakes[n++]=s;const k=1-(now-s.at)/s.ms;mag+=s.distance*k*k;}}shakes.length=n;
+  if(!(mag>0))return null;const t=now*.001;shakeScratch.x=mag*(Math.sin(t*61)*.7+Math.sin(t*97+1.3)*.3);shakeScratch.z=mag*(Math.sin(t*73+2.1)*.7+Math.sin(t*113)*.3);return shakeScratch;
 }
 if(AREA_SEL==='town'){try{TOWN=await loadTownAssets(new URL('../assets/env/town/',import.meta.url));
     if(townLoad.failed.length){try{localStorage.setItem('nr_town_load',JSON.stringify({v:'2.0.0',at:gameClock(),...townLoad}));}catch{}if(DEBUG)areaNotice(`Town: stand-ins for ${townLoad.failed.map(f=>f.key).join(', ')} · ${townLoad.failed[0].error}`,12000);}}
@@ -323,7 +325,7 @@ if(AREA_SEL==='town'){try{TOWN=await loadTownAssets(new URL('../assets/env/town/
     areaNotice(DEBUG?`Town failed: ${String(e?.message??e).slice(0,160)}`:'Town failed to load – playing Bunker',DEBUG?15000:6000);}}
 let BUNKER=null;
 if(AREA_SEL==='bunker'){try{BUNKER=await loadBunkerAssets(new URL('../assets/env/bunker/',import.meta.url));}catch(e){console.warn('[bunker] kit failed, procedural fallback',e);BUNKER=null;}}
-if(AREA_SEL==='archipelago'){try{PINE=(await loadKit(new URL('../assets/env/town/',import.meta.url),[{key:'pine_tree',url:'pine_tree.glb?v=2.28.103',dims:[1.4,3,1.4]}],{report:{failed:[],retried:0,ms:0}})).pine_tree;if(PINE?.[0]?.standIn)PINE=null;}catch(e){PINE=null;}}
+if(AREA_SEL==='archipelago'){try{PINE=(await loadKit(new URL('../assets/env/town/',import.meta.url),[{key:'pine_tree',url:'pine_tree.glb?v=2.28.104',dims:[1.4,3,1.4]}],{report:{failed:[],retried:0,ms:0}})).pine_tree;if(PINE?.[0]?.standIn)PINE=null;}catch(e){PINE=null;}}
 setLevelMode(_infilArea.infiltrate?null:new URLSearchParams(location.search).get('levels'));
 setArea(AREA_SEL);document.documentElement.dataset.area=AREA_SEL;setHard(new URLSearchParams(location.search).get('hard')==='1');if(isHard())document.documentElement.dataset.hard='1';
 // Depth Raid (PRB-9 default mode, 28 Nov 2026): the default for a normal (non-FTUE, non-intro,
@@ -1205,7 +1207,12 @@ function renderEnemyFeedback(clock){
     const diedAge=clock-(v.enemy.diedAt??Infinity),dying=diedAge>=0&&diedAge<RULES.feedback.deathAnimMs;
     v.group.visible=alive||dying;v.group.position.set(v.enemy.x,0,v.enemy.z);v.group.rotation.y=v.enemy.facing??Math.atan2(position.x-v.enemy.x,position.z-v.enemy.z);
     if(dying){const t=Math.min(1,diedAge/RULES.feedback.deathAnimMs);v.group.scale.setScalar(Math.max(0,1-t));v.group.rotation.x=t*1.2;}
-    else{v.group.scale.setScalar(v.enemy.infilHeavy?1.3:1);v.group.rotation.x=0;}
+    else{const base=v.enemy.infilHeavy?1.3:1,ha=clock-(v.enemy.lastHitAt??-Infinity),HIT_POP_MS=140;v.group.rotation.x=0;
+      // Hit pop (visual only): squash-and-stretch plus a short knock away from the player, back to rest
+      // in HIT_POP_MS. Collision and AI keep using enemy.x/z untouched.
+      if(alive&&ha>=0&&ha<HIT_POP_MS){const e=1-ha/HIT_POP_MS,k=e*e,dx=v.enemy.x-position.x,dz=v.enemy.z-position.z,dl=Math.hypot(dx,dz)||1;
+        v.group.scale.set(base*(1+.2*k),base*(1-.16*k),base*(1+.2*k));v.group.position.x+=dx/dl*.16*k;v.group.position.z+=dz/dl*.16*k;}
+      else v.group.scale.setScalar(base);}
     animateEnemyModel(v,clock);
     // PRB-14: a powered-down sleeper sits on its charging dock with its optics dark.
     if(v.enemy.stealth){const dark=v.enemy.stealth.state==='asleep'&&alive;const parts=v.enemyModel?.parts;
@@ -1512,7 +1519,7 @@ const SHOCK_PADS=new URLSearchParams(location.search).get('pads')==='1';
 let groundPreviewV2=null;
 // Preview of asset PRs #184-#186: ?props=1 (archipelago only, visual-only, no colliders).
 const PROPS_PREVIEW=GROUND_V2_PARAMS.get('props')==='1';
-const propsModulePromise=PROPS_PREVIEW?import('./props-preview.js?v=2.28.103'):null;
+const propsModulePromise=PROPS_PREVIEW?import('./props-preview.js?v=2.28.104'):null;
 let propsPreview=null;
 // Default visual-only island identities and rare Coastal Life shoreline scenes.
 // ?polyfork=0 disables the external-asset layer; other areas never load the module.
@@ -2179,7 +2186,7 @@ if(new URLSearchParams(location.search).has('debug'))Object.assign(window.__NR,{
   // mid-raid result (Continue raid / Extract) opens deterministically without fighting. Debug-only hook.
   pendingResultDemo(){if(round.level.big)return null;for(const n of round.level.nodes)activateNode(round,n.id,gameClock());const r=enterExit(round,{x:round.level.exit.x,z:round.level.exit.z},gameClock());if(r)finishRound('extraction');return r;},
   extractDemo(ids=['cable','power_cell','servo','ai_fragment','fuse','optical_sensor','data_core','scrap_alloy','gear_box']){const known=new Set(globalThis.DATA.items.map(i=>i.id));round.levelsCleared=Math.max(1,round.levelsCleared);for(const id of ids)if(known.has(id))round.bag[id]=(round.bag[id]||0)+1;if(extractRound(round,gameClock()))finishRound('extract');},
-  async goLevel(n){const {generateLevel}=await import('./levels.js?v=2.28.103');round.level=generateLevel(n,round.seed);loadLevel();},
+  async goLevel(n){const {generateLevel}=await import('./levels.js?v=2.28.104');round.level=generateLevel(n,round.seed);loadLevel();},
   // M40 QA: force a BIT expression state (or 'idle') for 844x390 screenshots without playing a full raid.
   bitExpress(id){return forceBitExpression(bitExpr,id,gameClock());},
   bitExpression(){const clock=gameClock();return {state:currentBitExpression(bitExpr,clock),...bitExpressionPresentation(bitExpr,clock),...bitExpressionFace(currentBitExpression(bitExpr,clock))};},
