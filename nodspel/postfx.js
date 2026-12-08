@@ -115,9 +115,27 @@ const BLOOM_COMBINE_SHADER={vertexShader:GRADE_VERTEX,uniforms:{tDiffuse:{value:
 const BLOOM_TIERS={cheap:{scale:.5,strength:.55,radius:.35},full:{scale:.5,strength:.85,radius:.4}};
 const BLOOM_BG=new THREE.Color(0,0,0);
 
-export function createPostFX({renderer,scene,camera,width,height,area='bunker',bloomTier='full',gradeOn=true}){
-  const composer=new EffectComposer(renderer);
+// Pure description of the main composer chain, so tests can assert the default chain never changes. `toon` is only
+// ever truthy for ?look=toon (toon-look.js); finish = the toon scanline/vignette/split-tone pass.
+export function postPassPlan({bloomTier='full',gradeOn=true,toon=false,finish=false}={}){
+  const plan=['render'];
+  if(toon)plan.push('toon');
+  if(BLOOM_TIERS[bloomTier])plan.push('bloom-combine');
+  if(gradeOn)plan.push('grade');
+  if(toon&&finish)plan.push('toon-finish');
+  plan.push('output');return plan;
+}
+
+export function createPostFX({renderer,scene,camera,width,height,area='bunker',bloomTier='full',gradeOn=true,toon=null}){
+  let composer;
+  if(toon){
+    // Toon's ink pass needs scene depth: render into a target that owns a depth texture (the default target does not).
+    const pr=renderer.getPixelRatio();
+    composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(Math.max(1,Math.round(width*pr)),Math.max(1,Math.round(height*pr)),
+      {type:THREE.HalfFloatType,depthTexture:new THREE.DepthTexture(Math.max(1,Math.round(width*pr)),Math.max(1,Math.round(height*pr)))}));
+  }else composer=new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene,camera));
+  if(toon)composer.addPass(toon.toon);
   const tier=BLOOM_TIERS[bloomTier];
   let bloomComposer=null,combinePass=null,bloom=null;
   const bloomMask=tier?createBloomMask(scene):null;
@@ -133,8 +151,10 @@ export function createPostFX({renderer,scene,camera,width,height,area='bunker',b
     composer.addPass(combinePass);
   }
   if(gradeOn)composer.addPass(new ShaderPass(buildGradeShader(gradePresetFor(area))));
+  if(toon?.finish)composer.addPass(toon.finish);
   composer.addPass(new OutputPass());
   composer.setSize(width,height);
+  if(toon)toon.setSize(Math.round(width*renderer.getPixelRatio()),Math.round(height*renderer.getPixelRatio()));
   return {
     render(){
       if(bloomComposer){
@@ -148,6 +168,7 @@ export function createPostFX({renderer,scene,camera,width,height,area='bunker',b
     },
     setSize(w,h){
       composer.setSize(w,h);
+      if(toon)toon.setSize(Math.round(w*renderer.getPixelRatio()),Math.round(h*renderer.getPixelRatio()));
       if(bloomComposer){bloomComposer.setSize(Math.max(1,Math.round(w*tier.scale)),Math.max(1,Math.round(h*tier.scale)));}
     },
     dispose(){
