@@ -3,6 +3,8 @@ import * as THREE from './vendor/three.module.js';
 
 export const LIGHT_RIGS={
   bunker:{sky:'#9caccd',ground:'#242438',fill:1.15,key:'#bac9df',keyPower:1.5,exposure:1.18},
+  // painted surfaces (art direction v1): neutral-warm, lower fill so lamp pools and teal accents carry the room
+  bunkerPainted:{sky:'#b4bdc5',ground:'#1c2024',fill:1.0,key:'#dfe5ea',keyPower:1.4,exposure:1.2},
 };
 // PBR environment fill (v2.28.68). The textured enemies, OP01 and BIT use metal/roughness materials, which only
 // get their ambient fill and reflections from an environment map; with hemi + sun alone they read near-black.

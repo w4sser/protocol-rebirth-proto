@@ -1,21 +1,23 @@
-import {propReservations} from './props-placement.mjs?v=2.28.102';
+import {propReservations} from './props-placement.mjs?v=2.28.103';
 // @hot updateVfx
-import {attachEnemyModel} from './enemy-animation.js?v=2.28.102';
-import {isShieldTurret,ENEMY_COLORS} from './enemies.js?v=2.28.102';
+import {attachEnemyModel} from './enemy-animation.js?v=2.28.103';
+import {isShieldTurret,ENEMY_COLORS} from './enemies.js?v=2.28.103';
 import * as THREE from './vendor/three.module.js';
-import {RULES,hazardState,hazardTiming} from './levels.js?v=2.28.102';
-import {rarityOf,lootColor,RARITY_COLORS,RARITY_ORDER} from './rarity.js?v=2.28.102';
-import {buildTown} from './town.js?v=2.28.102';
-import {buildBunker,kitGroup,planKitProps,BUNKER_DIMS,LAYER} from './bunker.js?v=2.28.102';
-import {buildArchipelago,pineTree,propInPassage} from './archipelago.js?v=2.28.102-glacial-merge1';
-import {dressPines,dressFuelDrum,dressSupplyCrates,dressLockedDoor} from './granite-kit.js?v=2.28.102';
-import {planArchipelagoPines,archipelagoCoastalPine,setArchipelagoPineOpacity} from './archipelago-visual-v2.mjs?v=2.28.102-glacial-merge1';
-import {PALETTE,glow,propSpots,buildProp,PROP_KINDS,rngFrom,qualitySettings,lootTier,LOOT_COLORS,EXTRACT_COLOR} from './art.js?v=2.28.102';
-import {controlCablePath} from './control-cables.js?v=2.28.102';
-import {extractAvailable} from './big-level.js?v=2.28.102';
-import {createExtractBeam} from './vfx-extract-beam.js?v=2.28.102';
-import {createLootBurstPool} from './vfx-loot-burst.js?v=2.28.102';
-import {tagBloom,BLOOM_LAYER} from './postfx.js?v=2.28.102';
+import {RULES,hazardState,hazardTiming} from './levels.js?v=2.28.103';
+import {rarityOf,lootColor,RARITY_COLORS,RARITY_ORDER} from './rarity.js?v=2.28.103';
+import {buildTown} from './town.js?v=2.28.103';
+import {DEPTH_CLEAR_WIDTH} from './depth-level.js?v=2.28.103';
+import {paintedProp} from './bunker-surfaces.js?v=2.28.103';
+import {buildBunker,kitGroup,planKitProps,BUNKER_DIMS,LAYER,bunkerSurfaces} from './bunker.js?v=2.28.103';
+import {buildArchipelago,pineTree,propInPassage} from './archipelago.js?v=2.28.103-glacial-merge1';
+import {dressPines,dressFuelDrum,dressSupplyCrates,dressLockedDoor} from './granite-kit.js?v=2.28.103';
+import {planArchipelagoPines,archipelagoCoastalPine,setArchipelagoPineOpacity} from './archipelago-visual-v2.mjs?v=2.28.103-glacial-merge1';
+import {PALETTE,glow,propSpots,buildProp,PROP_KINDS,rngFrom,qualitySettings,lootTier,LOOT_COLORS,EXTRACT_COLOR} from './art.js?v=2.28.103';
+import {controlCablePath} from './control-cables.js?v=2.28.103';
+import {extractAvailable} from './big-level.js?v=2.28.103';
+import {createExtractBeam} from './vfx-extract-beam.js?v=2.28.103';
+import {createLootBurstPool} from './vfx-loot-burst.js?v=2.28.103';
+import {tagBloom,BLOOM_LAYER} from './postfx.js?v=2.28.103';
 const KEY_AMBER='#FF9D4D'; // AD palette: amber = loot (the keycard crate), coral = danger, cyan = system
 export function setNodeHold(visual,progress){
   const fill=visual.node.active?0:Math.max(0,Math.min(1,progress));
@@ -94,7 +96,8 @@ export function buildWorld(level,scene,{quality='high',town=null,pine=null,bunke
   const exit=level.exit;
   // Physical floor channels connect every gate control to its destination.
   const controlCables=nodes.map(v=>{
-    const path=controlCablePath(level,v.node),segments=[],lengths=[];
+    // painted bunker look (Robert, 8 Dec 2026): the dotted teal floor channels are gone
+    const path=K&&bunkerSurfaces()?[]:controlCablePath(level,v.node),segments=[],lengths=[];
     const liveMaterial=new THREE.MeshBasicMaterial({color:EXTRACT_COLOR,transparent:true,opacity:.18,toneMapped:false,depthWrite:false});
     let length=0;
     for(let i=1;i<path.length;i++){
@@ -189,7 +192,7 @@ export function buildWorld(level,scene,{quality='high',town=null,pine=null,bunke
   const routes=[];
   for(const choice of level.routeChoices){
     const color=choice.kind==='loot'?'#75cfcc':'#75cfcc';
-    const markers=[];for(let i=0;i<5;i++)markers.push(box(choice.sign.x+choice.dir.x*i*.5,.03,choice.sign.z-i*.3,.28,.035,.28,color));routes.push({choice,markers,level});
+    const markers=[];for(let i=0;i<5;i++)markers.push(box(choice.sign.x+choice.dir.x*i*.5,.03,choice.sign.z-i*.3,.28,.035,.28,color));routes.push({choice,markers,level,hidden:!!(K&&bunkerSurfaces())}); // painted look: no teal floor arrows
   }
   function enemyVisual(enemy){
     const g=new THREE.Group();g.position.set(enemy.x,0,enemy.z);group.add(g);
@@ -240,10 +243,13 @@ export function buildWorld(level,scene,{quality='high',town=null,pine=null,bunke
   // Encounter 3: locked doors are dark panels with a coral light; once opened only a cyan floor strip stays.
   const doors=(level.doors??[]).map(door=>{
     const g=new THREE.Group();g.position.set(door.x,0,door.z);group.add(g);
-    const panel=box(0,door.h/2,0,door.w,door.h,door.d,'#2b3339',g);
-    const strip=new THREE.Mesh(cube,new THREE.MeshBasicMaterial({color:'#E4705F',toneMapped:false}));strip.scale.set(door.w>door.d?door.w:.1,.05,door.w>door.d?.1:door.d);strip.position.y=door.h+.03;g.add(strip);
+    // Depth link doors keep their wide collider (LINK_WIDTH) but are drawn only across the clear
+    // opening, so the door no longer pokes out through the corridor walls (Robert, 8 Dec 2026).
+    const sz=door.depth?{w:door.w>door.d?Math.min(door.w,DEPTH_CLEAR_WIDTH+.1):door.w,d:door.w>door.d?door.d:Math.min(door.d,DEPTH_CLEAR_WIDTH+.1),h:Math.min(door.h,1.3)}:{w:door.w,d:door.d,h:door.h};
+    const panel=box(0,sz.h/2,0,sz.w,sz.h,sz.d,'#2b3339',g);
+    const strip=new THREE.Mesh(cube,new THREE.MeshBasicMaterial({color:'#E4705F',toneMapped:false}));strip.scale.set(sz.w>sz.d?sz.w:.1,.05,sz.w>sz.d?.1:sz.d);strip.position.y=sz.h+.03;g.add(strip);
     const mark=new THREE.Mesh(new THREE.PlaneGeometry(door.w>door.d?door.w:.5,door.w>door.d?.5:door.d),new THREE.MeshBasicMaterial({color:'#3FE0D0',transparent:true,opacity:.0,depthWrite:false,toneMapped:false}));mark.rotation.x=-Math.PI/2;mark.position.y=.03;g.add(mark);
-    const v={door,group:g,panel,strip,mark};dressLockedDoor(v); // v2.28.74: textured blast door replaces the panel
+    const v={door,group:g,panel,strip,mark,size:sz};dressLockedDoor(v); // v2.28.74: textured blast door replaces the panel
     return v;
   });
   // Encounter 5: a spawn point is a coral ring on the floor (pulses faster once armed -> warning); gone after the burst.
@@ -448,7 +454,8 @@ for(const v of nodes){nodeKit(v);if(v.node.active){v.coreMaterial.color.set('#75
     spots.splice(0,spots.length,...kept);
   }
   if(archInfo?.visualV2)spots.splice(0,spots.length,...planArchipelagoPines(level,spots));
-  const props=K?planKitProps(level,spots,prng).map(t=>{const p=kitGroup(K[t.kind]);p.position.set(t.x,0,t.z);p.rotation.y=t.ry;group.add(p);return p;}):spots.map(spot=>{if(isArch){const p=archInfo.visualV2?archipelagoCoastalPine(spot,{low:Q.props<1}):pineTree(spot,box,prng,pine);if(propInPassage(p,archInfo.passages)||propInPassage(p,archInfo.bridgeClearances))return null;group.add(p);return p;}const p=buildProp(PROP_KINDS[Math.floor(prng()*PROP_KINDS.length)],spot,box,prng);group.add(p);return p;}).filter(Boolean);
+  const PS=K&&bunkerSurfaces();
+  const props=K?planKitProps(level,spots,prng).map(t=>{const p=PS?paintedProp(t.kind,BUNKER_DIMS[t.kind],PS):kitGroup(K[t.kind]);p.position.set(t.x,0,t.z);p.rotation.y=t.ry;group.add(p);return p;}):spots.map(spot=>{if(isArch){const p=archInfo.visualV2?archipelagoCoastalPine(spot,{low:Q.props<1}):pineTree(spot,box,prng,pine);if(propInPassage(p,archInfo.passages)||propInPassage(p,archInfo.bridgeClearances))return null;group.add(p);return p;}const p=buildProp(PROP_KINDS[Math.floor(prng()*PROP_KINDS.length)],spot,box,prng);group.add(p);return p;}).filter(Boolean);
   // Opt-in v2 pines are cosmetic, but their crowns can block the isometric
   // camera. Check just their meshes at 10 Hz with orthographic-parallel rays,
   // then smoothly fade only the trees hiding nearby gameplay-critical targets.

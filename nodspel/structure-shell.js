@@ -21,7 +21,7 @@ export function shellFaces(boxes){
         const same=Math.abs((sign>0?c.max[axis]:c.min[axis])-at)<EPS&&j<i;
         if(outside||same)pieces=pieces.flatMap(r=>subtract(r,[c.min[u],c.max[u],c.min[v],c.max[v]]));
       }
-      for(const rect of pieces)faces.push({axis,sign,at,u,v,rect,material:b.material??0});
+      for(const rect of pieces)faces.push({axis,sign,at,u,v,rect,material:b.material??0,box:i});
     }
   });return faces;
 }
