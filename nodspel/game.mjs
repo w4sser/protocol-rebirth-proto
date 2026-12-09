@@ -22,7 +22,7 @@ import {createFireInputGate,bindHUDTap} from './controls.js?v=2.28.111';
 import {updateClears,pausePick,resumePick,gameTime,hitstop,advanceHitstop,inputPaused,roomAt,hasPerk,dashInterval,reloadInterval,PERKS,logCombat,resetPerks,lastCombatFeedback,reconLootVisible} from './perks.js?v=2.28.111';
 import * as THREE from './vendor/three.module.js';
 import {loadTownAssets,townLoad,loadKit} from './town.js?v=2.28.111';
-import {loadBunkerAssets,bunkerSurfaces} from './bunker.js?v=2.28.111';
+import {loadBunkerAssets,bunkerSurfaces,bunkerThemeActive} from './bunker.js?v=2.28.111';
 import {stripStartWing} from './start-room.js?v=2.28.111';
 import {setArea,setHard,isHard,setQuestLoot,setLevelMode,setScouted,setGuaranteeLoot,isBigLevelMode} from './levels.js?v=2.28.111';
 import {applyDifficulty} from './difficulty.js?v=2.28.111';
@@ -377,7 +377,7 @@ if(AREA_SEL==='archipelago'){
   scene.background.lerp(cool,amount*.5);scene.fog.color.lerp(cool,amount*.5);
 }
 
-if(AREA_SEL==='bunker')applyEnvironmentLight(bunkerSurfaces()?'bunkerPainted':AREA_SEL,{hemi,sun,renderer});
+if(AREA_SEL==='bunker')applyEnvironmentLight(bunkerThemeActive()==='fortet'?'bunkerFortet':bunkerSurfaces()?'bunkerPainted':AREA_SEL,{hemi,sun,renderer});
 
 // Needs AREA_SEL (per-world grade preset) and the per-area scene/fog/light setup above to already be
 // applied, so it's created here rather than at QUALITY's first read.
