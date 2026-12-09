@@ -10,7 +10,7 @@ export const FTUE_POPUPS=Object.freeze({
   shoot:{title:'SHOOT',body:'Drag the right stick to aim. Release to fire.',icon:'hint-tap',until:'shot'},
   hunt:{title:'FIND THE HOSTILE',body:'Something is moving in the next room. Take it down.',icon:'aim',timed:true},
   signal:{title:'A SIGNAL',body:'Something is calling from the last room. Find it.',icon:'bit-face',timed:true},
-  found:{title:'BIT FOUND',body:'Carry it to the exit.',icon:'bit-face',timed:true},
+  found:{title:'BIT IS AWAKE',body:'Get to the exit together.',icon:'bit-face',timed:true},
 });
 const ORDER=['move','shoot','hunt','signal','found'];
 
