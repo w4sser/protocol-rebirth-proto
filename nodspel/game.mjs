@@ -23,6 +23,7 @@ import {updateClears,pausePick,resumePick,gameTime,hitstop,advanceHitstop,inputP
 import * as THREE from './vendor/three.module.js';
 import {loadTownAssets,townLoad,loadKit} from './town.js?v=2.28.104';
 import {loadBunkerAssets,bunkerSurfaces} from './bunker.js?v=2.28.104';
+import {stripStartWing} from './start-room.js?v=2.28.104';
 import {setArea,setHard,isHard,setQuestLoot,setLevelMode,setScouted,setGuaranteeLoot,isBigLevelMode} from './levels.js?v=2.28.104';
 import {applyDifficulty} from './difficulty.js?v=2.28.104';
 import {loadState as loadDdaState,saveState as saveDdaState,recordRaid as recordDdaRaid,lootMultiplier as ddaLootMultiplier,checkLapse as checkDdaLapse} from './dda.js?v=2.28.104';
@@ -1516,6 +1517,7 @@ function groundStatus(message){
   box.textContent=message;
 }
 const SHOCK_PADS=new URLSearchParams(location.search).get('pads')==='1';
+const START_ENEMIES=new URLSearchParams(location.search).get('startEnemies')==='1';
 let groundPreviewV2=null;
 // Preview of asset PRs #184-#186: ?props=1 (archipelago only, visual-only, no colliders).
 const PROPS_PREVIEW=GROUND_V2_PARAMS.get('props')==='1';
@@ -1572,6 +1574,9 @@ function loadLevelInner(){
   // Shock pads + shoot-box junctions are cut for now (Robert, 8 Dec 2026). Level generation is untouched
   // (same seeds, same layouts); the hazards are only stripped before the level is built. ?pads=1 restores them.
   if(!SHOCK_PADS){round.level.hazards=[];round.level.junctions=[];}
+  // Exploration first (Graff playtest, 9 Dec 2026): never an enemy where you start. In a Depth Raid the
+  // first wing is for walking and looting; combat starts behind the first door. ?startEnemies=1 restores.
+  if(round.level.depth&&!START_ENEMIES)stripStartWing(round.level);
   world=buildWorld(round.level,scene,{quality:QUALITY,town:TOWN,pine:PINE,bunker:AREA_SEL==='bunker'?BUNKER:null,militaryStyle:MILITARY_STYLE});
   refreshArchipelagoDressing(round.level);
   if(GROUND_V2){

@@ -231,7 +231,7 @@ export function buildBunker(level,group,assets,Q){
   const floorTiles=planFloorTiles(level.floors);
   const S=surfaces,painted=[];
   for(const f of floorTiles){const r=rng(),k=f.corridor?'floor_grate_2m':r<.7?'floor_concrete_2m_a':r<.9?'floor_concrete_2m_b':'floor_concrete_2m_c';
-    if(S&&!f.corridor){painted.push(f);continue;}
+    if(S){painted.push(f);continue;} // painted look: corridors use the same painted floor as rooms
     add(k,{x:f.x,z:f.z,y:f.y-.05,sx:f.w/2,sz:f.d/2});}
   if(painted.length)group.add(floorMesh(painted,S));
   // walls: 2 m segments along the long axis, scaled to level height/thickness
@@ -241,7 +241,7 @@ export function buildBunker(level,group,assets,Q){
   // open for a snag-free capsule (v2.28.66) otherwise reads as a missing wall corner (v2.28.75).
   // renderWalls() closes the Depth doorway stub and clips mismatched-height L/T overlaps
   // (PRB-11) -- render-only, collision (level.walls) never changes.
-  const wallShell=S?wallShellMesh(renderWalls(level),S):shellMesh(wallSolids(renderWalls(level)),['#303c50','#354858','#69718a','#39545d']);
+  const wallShell=S?wallShellMesh(raiseBackWalls(level,renderWalls(level)),S):shellMesh(wallSolids(renderWalls(level)),['#303c50','#354858','#69718a','#39545d']);
   wallShell.name='bunker-wall-shell';wallShell.castShadow=!low;group.add(wallShell);
   // cover: kit piece fitted to the collision footprint so what you see is what blocks
   level.boxes.forEach(b=>{const k=COVER_KINDS[Math.floor(rng()*COVER_KINDS.length)];if(!S)add(k,{x:b.x,z:b.z,ry:0,...fit(k,b.w,b.h,b.d)});});
@@ -321,3 +321,14 @@ export function planPaintedDecals(level,rng,low=false){const out=[];
   for(let i=0;i<n;i++){const f=level.floors[Math.floor(rng()*level.floors.length)],size=1.3+rng()*1.4;
     out.push({x:f.x+(rng()-.5)*(f.w-1),z:f.z+(rng()-.5)*(f.d-1),y:LAYER.decal+(i%4)*.0007,size,rot:rng()*Math.PI*2,face:'up',cell:DECAL.floor[Math.floor(rng()*DECAL.floor.length)]});}
   return out;}
+
+// Painted look (Robert, 9 Dec 2026): the far (north, -z) wall of a room is drawn taller so rooms read as
+// solid halls instead of low trays. Render-only. Only walls with no floor behind them are raised, so a
+// raised wall can never hide a room or corridor the camera needs to see when the player is beyond it.
+export const BACK_WALL_H=2.1;
+export function raiseBackWalls(level,walls){
+  const onFloor=(x,z)=>level.floors.some(f=>Math.abs(x-f.x)<f.w/2&&Math.abs(z-f.z)<f.d/2);
+  return walls.map(w=>{if(w.w<w.d||w.h>=BACK_WALL_H)return w;
+    const t=w.d/2+1.2,front=onFloor(w.x,w.z+t),behind=onFloor(w.x,w.z-t)||onFloor(w.x-w.w*.35,w.z-t)||onFloor(w.x+w.w*.35,w.z-t);
+    return front&&!behind?{...w,h:BACK_WALL_H}:w;});
+}
