@@ -96,7 +96,9 @@ try{
         if(!(lateGap<.14))
           failures.push(tag+': last-shot facing remains after running ('+lateGap.toFixed(2)+')');
       }
-      if(angle(turnEarly.rotation,postShoot.rotation)>1.2)
+      // 10 rad/s turn (Dec 2026): ~110 ms after reversing (plus capture jitter) can legitimately cover
+      // well over 1.2 rad; a snap is the full ~pi flip, so flag only beyond 2.4 rad.
+      if(angle(turnEarly.rotation,postShoot.rotation)>2.4)
         failures.push(tag+': facing snapped when movement direction reversed');
       for(const [state,snap] of [['idle',idle],['run',run],['postShoot',postShoot]]){
         if(!(snap.healthAnchorErrorPx<5))
