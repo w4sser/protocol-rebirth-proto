@@ -98,7 +98,7 @@ try{
       }
       // The reversal-snap timing check was retired (Dec 2026, owner decision): at the
       // 10 rad/s turn a full reversal finishes within the capture jitter. The no-snap
-      // rule is still covered frame by frame in tests/op01-gameplay.test.mjs.
+      // rule is still covered frame by frame in nodspel/tests/op01-gameplay.test.mjs.
       for(const [state,snap] of [['idle',idle],['run',run],['postShoot',postShoot]]){
         if(!(snap.healthAnchorErrorPx<5))
           failures.push(tag+': health bar detached from head in '+state+' ('+snap.healthAnchorErrorPx+')');
