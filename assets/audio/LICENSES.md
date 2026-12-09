@@ -1,6 +1,6 @@
 # Shipping audio sources and licenses
 
-Most synthesis is local and free; a handful of combat/UI cues below are Lumina SFX renders (free offline OSS, commercial-game-use license, no credit required -- see `tools/audio/lumina-masters/credits.json` for the exact recipe/recording per file). We ship only the rendered cues; the Lumina catalog/sources/recipes are not vendored or redistributed.
+The four powder gunshots (carbine, SMG, rifle, shotgun) are ElevenLabs Sound Effects renders made on the project owner's paid plan (Dec 2026). Most synthesis is local and free; a handful of combat/UI cues below are Lumina SFX renders (free offline OSS, commercial-game-use license, no credit required -- see `tools/audio/lumina-masters/credits.json` for the exact recipe/recording per file). We ship only the rendered cues; the Lumina catalog/sources/recipes are not vendored or redistributed.
 Everything else (original procedural SFX and music) is dedicated to the public domain under CC0-1.0 by the project owner.
 Generator: `tools/audio/gen-sfx.py`, numpy seed 20261028 with SHA256 per-file seeds; Lumina-replaced cues ship from the committed master in `tools/audio/lumina-masters/` instead, so a regen cannot silently overwrite them.
 The existing F1 BIT recordings are preserved; AAC copies use ffmpeg locally.
@@ -112,14 +112,14 @@ CC0 dedication: https://creativecommons.org/publicdomain/zero/1.0/ . No Piper au
 | `sfx/reload-smg.ogg` | Original seeded numpy procedural synthesis | CC0-1.0 |
 | `sfx/shoot-air.m4a` | Original seeded numpy procedural synthesis | CC0-1.0 |
 | `sfx/shoot-air.ogg` | Original seeded numpy procedural synthesis | CC0-1.0 |
-| `sfx/shoot-carbine.m4a` | Lumina SFX render, recipe `patrol-autocarbine-close-dry-report`; "Two close range shots.wav" by moosegravy; "Explosion in a can" by SamsterBirdies; "Bouncing Shell Casings (Various Sizes)" by GryffDavid | CC0-1.0 |
-| `sfx/shoot-carbine.ogg` | Lumina SFX render, recipe `patrol-autocarbine-close-dry-report`; "Two close range shots.wav" by moosegravy; "Explosion in a can" by SamsterBirdies; "Bouncing Shell Casings (Various Sizes)" by GryffDavid | CC0-1.0 |
-| `sfx/shoot-rifle.m4a` | Lumina SFX render, recipe `marksman-rifle-close-dry-report`; "Rifle Gun Shot AK47. close recording in a shooting range." by felix.blume; "Distant Gunfire" by iainmccurdy; "Tank Tread" by 77Pacer | CC0-1.0 |
-| `sfx/shoot-rifle.ogg` | Lumina SFX render, recipe `marksman-rifle-close-dry-report`; "Rifle Gun Shot AK47. close recording in a shooting range." by felix.blume; "Distant Gunfire" by iainmccurdy; "Tank Tread" by 77Pacer | CC0-1.0 |
-| `sfx/shoot-shotgun.m4a` | Lumina SFX render, recipe `pump-scattergun-close-dry-report`; "Firecracker Explosion" by unfa; "Rifle Gun Shot AK47. close recording in a shooting range." by felix.blume; "Tank Tread" by 77Pacer | CC0-1.0 |
-| `sfx/shoot-shotgun.ogg` | Lumina SFX render, recipe `pump-scattergun-close-dry-report`; "Firecracker Explosion" by unfa; "Rifle Gun Shot AK47. close recording in a shooting range." by felix.blume; "Tank Tread" by 77Pacer | CC0-1.0 |
-| `sfx/shoot-smg.m4a` | Lumina SFX render, recipe `security-submachine-gun-close-dry-report`; "Two close range shots.wav" by moosegravy; "Pump Action Shotgun Reload" by AugustSandberg; "Bouncing Shell Casings (Various Sizes)" by GryffDavid | CC0-1.0 |
-| `sfx/shoot-smg.ogg` | Lumina SFX render, recipe `security-submachine-gun-close-dry-report`; "Two close range shots.wav" by moosegravy; "Pump Action Shotgun Reload" by AugustSandberg; "Bouncing Shell Casings (Various Sizes)" by GryffDavid | CC0-1.0 |
+| `sfx/shoot-carbine.m4a` | ElevenLabs Sound Effects v3 render (prompt: single indoor shot, compact military carbine, concrete bunker), trimmed/compressed locally; master in `tools/audio/elevenlabs-masters/` | Generated on the project owner's paid ElevenLabs plan (commercial use); © Robert Wasser |
+| `sfx/shoot-carbine.ogg` | ElevenLabs Sound Effects v3 render (prompt: single indoor shot, compact military carbine, concrete bunker), trimmed/compressed locally; master in `tools/audio/elevenlabs-masters/` | Generated on the project owner's paid ElevenLabs plan (commercial use); © Robert Wasser |
+| `sfx/shoot-rifle.m4a` | ElevenLabs Sound Effects v3 render (prompt: single indoor shot, heavy battle rifle, concrete bunker), trimmed/compressed locally; master in `tools/audio/elevenlabs-masters/` | Generated on the project owner's paid ElevenLabs plan (commercial use); © Robert Wasser |
+| `sfx/shoot-rifle.ogg` | ElevenLabs Sound Effects v3 render (prompt: single indoor shot, heavy battle rifle, concrete bunker), trimmed/compressed locally; master in `tools/audio/elevenlabs-masters/` | Generated on the project owner's paid ElevenLabs plan (commercial use); © Robert Wasser |
+| `sfx/shoot-shotgun.m4a` | ElevenLabs Sound Effects v3 render (prompt: single indoor shot, pump-action combat shotgun, concrete bunker), trimmed/compressed locally; master in `tools/audio/elevenlabs-masters/` | Generated on the project owner's paid ElevenLabs plan (commercial use); © Robert Wasser |
+| `sfx/shoot-shotgun.ogg` | ElevenLabs Sound Effects v3 render (prompt: single indoor shot, pump-action combat shotgun, concrete bunker), trimmed/compressed locally; master in `tools/audio/elevenlabs-masters/` | Generated on the project owner's paid ElevenLabs plan (commercial use); © Robert Wasser |
+| `sfx/shoot-smg.m4a` | ElevenLabs Sound Effects v3 render (prompt: single indoor shot, compact submachine gun, concrete bunker), trimmed/compressed locally; master in `tools/audio/elevenlabs-masters/` | Generated on the project owner's paid ElevenLabs plan (commercial use); © Robert Wasser |
+| `sfx/shoot-smg.ogg` | ElevenLabs Sound Effects v3 render (prompt: single indoor shot, compact submachine gun, concrete bunker), trimmed/compressed locally; master in `tools/audio/elevenlabs-masters/` | Generated on the project owner's paid ElevenLabs plan (commercial use); © Robert Wasser |
 | `sfx/ui-back.m4a` | Lumina SFX render, recipe `settings-toggle-off-cork`; "Light Switch ON / OFF" by FillSoko | CC0-1.0 |
 | `sfx/ui-back.ogg` | Lumina SFX render, recipe `settings-toggle-off-cork`; "Light Switch ON / OFF" by FillSoko | CC0-1.0 |
 | `sfx/ui-confirm.m4a` | Lumina SFX render, recipe `settings-toggle-engage-brass`; "Light Switch On Off.flac" by qubodup | CC0-1.0 |
@@ -127,4 +127,4 @@ CC0 dedication: https://creativecommons.org/publicdomain/zero/1.0/ . No Piper au
 | `sfx/ui-tap.m4a` | Lumina SFX render, recipe `physical-light-switch`; "Light Switch On Off.flac" by qubodup | CC0-1.0 |
 | `sfx/ui-tap.ogg` | Lumina SFX render, recipe `physical-light-switch`; "Light Switch On Off.flac" by qubodup | CC0-1.0 |
 
-Total shipping audio: 734,095 bytes, 116 files (both formats included).
+Total shipping audio: 764,274 bytes, 116 files (both formats included).

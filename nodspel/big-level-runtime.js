@@ -1,8 +1,8 @@
-import {createRoomVisibility} from './big-level-culling.js?v=2.28.105';
+import {createRoomVisibility} from './big-level-culling.js?v=2.28.106';
 import * as THREE from './vendor/three.module.js';
-import {levelMapSVG,mapIconSymbols} from './level-map.js?v=2.28.105';
-import {graphRoomAt} from './zone-graph.js?v=2.28.105';
-import {updateBigCulling,extractAvailable} from './big-level.js?v=2.28.105';
+import {levelMapSVG,mapIconSymbols} from './level-map.js?v=2.28.106';
+import {graphRoomAt} from './zone-graph.js?v=2.28.106';
+import {updateBigCulling,extractAvailable} from './big-level.js?v=2.28.106';
 
 export function createBigLevelRuntime(level,world,makeLabel){
   if(!level.big)return null;

@@ -1,6 +1,6 @@
-import {ENEMIES,ENEMY_TUNING} from './enemies.js?v=2.28.105';
-import {RULES} from './levels.js?v=2.28.105';
-import {traceTargets} from './physics.mjs?v=2.28.105';
+import {ENEMIES,ENEMY_TUNING} from './enemies.js?v=2.28.106';
+import {RULES} from './levels.js?v=2.28.106';
+import {traceTargets} from './physics.mjs?v=2.28.106';
 // Explicitly gated: no extra enemies, randomness or tuning changes in a normal raid.
 export function applyEnemyDemo(level,search,area='bunker'){
   const q=new URLSearchParams(search);
