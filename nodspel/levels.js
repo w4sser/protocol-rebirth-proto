@@ -19,6 +19,8 @@ export const RULES=Object.freeze({
   payoff:{loot_cluster:{count:6,offsetZ:-2.4,spacing:1.4,margin:1.3,clear:1.4,startClear:0.3,items:['cable','scrap_alloy','polymer_plate','cable','scrap_alloy','salvage_crate','polymer_plate','cable','scrap_alloy','salvage_crate'],source:'BIT · BAG CACHE',notice:'Bigger bag. Grab it all.'},
     free_tool:{notice:'Fresh tool. Use it.'}},
   levels:[
+    // Rule (Robert, 9 Dec 2026): extract never sits in the first room. Level 1 gets a second room beyond the
+    // start room that holds only the extract (node and enemy stay in room 0, as before). Bunker only for now.
     {rooms:1,nodes:1,enemies:1,enemyHealth:2,size:{w:[12,15],d:[10,14]},passage:0,partition:false,deadEnd:false,enemySpeed:.8,enemyCooldownMs:2400,enemyDamage:10,enemyWindupMs:500,firstGraceMs:5000,title:'Control Room'},
     // v2.25.1 baseline (docs/difficulty-bots.md §9): owner playtest said depths 2-3 were TOO EASY; fixed sim bots
     // extracted 94-100%. L2/L3 now hit harder (level dmgMul 1.15/1.2, which also scales encounter damagePct --
@@ -338,7 +340,8 @@ export function generateLevel(number,roundSeed,area=AREA,hard=HARD,big=BIG_LEVEL
   const t=RULES.wallThickness,door=area==='archipelago'
     ? Math.max(BRIDGE_MIN_WIDTH,(SR?SR.closet.width:rule.passage)+.6)
     : (SR?SR.closet.width:rule.passage),closets=[];
-  for(let i=0;i<rule.rooms;i++){
+  const roomCount=SR&&!depthArchipelago?Math.max(2,rule.rooms):rule.rooms;
+  for(let i=0;i<roomCount;i++){
     const ar=lay.rooms?.[i],sized=depthArchipelago?depthIslandSize(rng):null;
     const room={x:between(...RULES.startRoomOffset),z:between(...RULES.startRoomOffset),
       w:sized?sized.w:(ar?ar.w*sm:between(...rule.size.w)),
@@ -348,7 +351,7 @@ export function generateLevel(number,roundSeed,area=AREA,hard=HARD,big=BIG_LEVEL
     if(i){
       const prev=rooms[i-1];
       const choices=RULES.directions.filter(dir=>!equal(dir,prev.incoming??{x:0,z:1}));
-      const dir=number===2?{x:-shortSide,z:0}:lay.dirs?.[i-1]??pick(choices);
+      const dir=number===2?{x:-shortSide,z:0}:number===1?{x:0,z:-1}:lay.dirs?.[i-1]??pick(choices);
       const [glo,ghi]=DEPTH_ARCHIPELAGO_ISLAND.bridgeGapM;
       const spacing=depthArchipelago
         ?(dir.x?prev.w/2+room.w/2:prev.d/2+room.d/2)+glo+rng()*(ghi-glo)
@@ -445,12 +448,13 @@ export function generateLevel(number,roundSeed,area=AREA,hard=HARD,big=BIG_LEVEL
       room.partition={x:x+gap,z:z+pz};
       for(const [lo,hi] of [[left,gap-gapWidth/2],[gap+gapWidth/2,right]])walls.push({x:x+(lo+hi)/2,z:z+pz,w:hi-lo,d:t,h:1.7});
     }
-    if(!rule.nodesBeyondPassage||i===rooms.length-1){
+    const extractOnly=number===1&&i>0; // level 1: the far room only holds the extract
+    if(!extractOnly&&(!rule.nodesBeyondPassage||i===rooms.length-1)){
       const count=rule.nodesBeyondPassage?rule.nodes:1;
       const no=number!==2&&lay.nodes?.[i];
       for(let j=0;j<count;j++)nodes.push({id:`node-${nodes.length+1}`,...no?{x:x+no.x,z:z+no.z}:{x:x+(number===1?2.5:rule.nodesBeyondPassage?(j===0?-2.3:2.3):side*2.5),z:z+(number===1?.7:rule.partition?-3.2:between(-1.1,1.1))},r:.8,active:false});
     }
-    for(let j=0;j<rule.enemies/rule.rooms;j++){const eo=number!==2&&lay.enemies?.[enemies.length];enemies.push({id:`enemy-${enemies.length+1}`,kind:'enemy',...eo?{x:x+eo.x,z:z+eo.z}:{x:x+(j===0?-1:1)*(number===1?2.8:between(2.8,3.6)),z:z+(number===1?.7:rule.enemySpawnZ??(rule.partition?1.1:between(-4,-2.9)))},r:.48,health:rule.enemyHealth??RULES.enemyHealth,speed:rule.enemySpeed});}
+    for(let j=0;j<(extractOnly?0:SR?1:rule.enemies/rule.rooms);j++){const eo=number!==2&&lay.enemies?.[enemies.length];enemies.push({id:`enemy-${enemies.length+1}`,kind:'enemy',...eo?{x:x+eo.x,z:z+eo.z}:{x:x+(j===0?-1:1)*(number===1?2.8:between(2.8,3.6)),z:z+(number===1?.7:rule.enemySpawnZ??(rule.partition?1.1:between(-4,-2.9)))},r:.48,health:rule.enemyHealth??RULES.enemyHealth,speed:rule.enemySpeed});}
     // Corner bands protect the center cross, every edge doorway, partition
     // approach and node branch. Crates cannot disconnect the walkable graph.
     for(const sign of [-1,1])boxes.push({x:x+sign*between(2.8,w/2-1.3),z:z+between(Math.max(3.5,d/2-2),d/2-1.3),w:1.1,d:1.1,h:1.1});
