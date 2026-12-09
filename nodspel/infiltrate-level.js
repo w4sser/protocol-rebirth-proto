@@ -5,7 +5,7 @@
 //
 // Plan view (x right, z toward the camera). Routes: Dock -> Hall -> Barracks (keycard) -> Hall ->
 // QUIET duct or LOUD Control -> Airlock gate -> Hangar extract. Vault (greedy) is off Control.
-import {RULES} from './levels.js?v=2.28.108';
+import {RULES} from './levels.js?v=2.28.109';
 
 export const INFIL_T=RULES.wallThickness; // 0.4
 export const INFIL_CLEAR=2.4;              // corridor clear width (= Depth clear width)
