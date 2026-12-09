@@ -96,10 +96,9 @@ try{
         if(!(lateGap<.14))
           failures.push(tag+': last-shot facing remains after running ('+lateGap.toFixed(2)+')');
       }
-      // 10 rad/s turn (Dec 2026): ~110 ms after reversing (plus capture jitter) can legitimately cover
-      // well over 1.2 rad; a snap is the full ~pi flip, so flag only beyond 2.4 rad.
-      if(angle(turnEarly.rotation,postShoot.rotation)>2.4)
-        failures.push(tag+': facing snapped when movement direction reversed');
+      // The reversal-snap timing check was retired (Dec 2026, owner decision): at the
+      // 10 rad/s turn a full reversal finishes within the capture jitter. The no-snap
+      // rule is still covered frame by frame in tests/op01-gameplay.test.mjs.
       for(const [state,snap] of [['idle',idle],['run',run],['postShoot',postShoot]]){
         if(!(snap.healthAnchorErrorPx<5))
           failures.push(tag+': health bar detached from head in '+state+' ('+snap.healthAnchorErrorPx+')');
