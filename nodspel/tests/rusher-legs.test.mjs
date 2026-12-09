@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as THREE from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
-import {ENEMIES} from '../enemies.js?v=2.28.107';
-import {createEnemyModelLoader} from '../enemy-models.js?v=2.28.107';
-import {attachEnemyModel,animateEnemyModel} from '../enemy-animation.js?v=2.28.107';
+import {ENEMIES} from '../enemies.js?v=2.28.108';
+import {createEnemyModelLoader} from '../enemy-models.js?v=2.28.108';
+import {attachEnemyModel,animateEnemyModel} from '../enemy-animation.js?v=2.28.108';
 
 // GLTFLoader reads embedded textures via self.URL; browsers have `self`, Node does not.
 globalThis.self??=globalThis;

@@ -1,13 +1,13 @@
 // Walking choices, always-live current beam and loud hold-to-hack terminals.
-import '../data/raid-depth.js?v=2.28.107';
-import {generateDepthLevel,areaAt,depthDoor,applyAreaCombat,wakeArea,scaleDepthRules,placeDepthCover,combatRoomsWithCover,depthConnectorPaths,LINK_WIDTH,DEPTH_CLEAR_WIDTH,DEPTH_COVER_LANE_HALF,DEPTH_EXTRACT_COVER_CLEAR,ARCH_LINK_WIDTH} from './depth-level.js?v=2.28.107';
-import {timeoutRound,extractDepthZone} from './round.js?v=2.28.107';
-import {rarityOf} from './rarity.js?v=2.28.107';
-import {buildInfiltrateLevel} from './infiltrate-level.js?v=2.28.107';
-import './infiltrate-level2.js?v=2.28.107';
-import './infiltrate-level3.js?v=2.28.107';
-import {createStealth} from './stealth.js?v=2.28.107';
-import {createGadgets} from './infiltrate-gadgets.js?v=2.28.107';
+import '../data/raid-depth.js?v=2.28.108';
+import {generateDepthLevel,areaAt,depthDoor,applyAreaCombat,wakeArea,scaleDepthRules,placeDepthCover,combatRoomsWithCover,depthConnectorPaths,LINK_WIDTH,DEPTH_CLEAR_WIDTH,DEPTH_COVER_LANE_HALF,DEPTH_EXTRACT_COVER_CLEAR,ARCH_LINK_WIDTH} from './depth-level.js?v=2.28.108';
+import {timeoutRound,extractDepthZone} from './round.js?v=2.28.108';
+import {rarityOf} from './rarity.js?v=2.28.108';
+import {buildInfiltrateLevel} from './infiltrate-level.js?v=2.28.108';
+import './infiltrate-level2.js?v=2.28.108';
+import './infiltrate-level3.js?v=2.28.108';
+import {createStealth} from './stealth.js?v=2.28.108';
+import {createGadgets} from './infiltrate-gadgets.js?v=2.28.108';
 
 export const DEPTH=globalThis.DATA.raidDepth;
 export {generateDepthLevel,areaAt,depthDoor,applyAreaCombat,wakeArea,scaleDepthRules,placeDepthCover,combatRoomsWithCover,depthConnectorPaths,LINK_WIDTH,DEPTH_CLEAR_WIDTH,DEPTH_COVER_LANE_HALF,DEPTH_EXTRACT_COVER_CLEAR,ARCH_LINK_WIDTH};

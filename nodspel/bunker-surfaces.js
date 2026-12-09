@@ -3,7 +3,7 @@
 // two wall paintings per zone are mixed with world-space noise, so nothing reads as copy-pasted.
 // Render-only: collision (level.walls / level.floors) is untouched.
 import * as THREE from './vendor/three.module.js';
-import {shellFaces} from './structure-shell.js?v=2.28.107';
+import {shellFaces} from './structure-shell.js?v=2.28.108';
 
 export const SURFACE_ZONES={
   signal:{floor:['floor_a','floor_b'],wall:['wall_a','wall_b'],floorScale:2.5,capTint:'#77746e'},
@@ -20,13 +20,13 @@ let cache=null;
 export function loadSurfaceTextures(base,zone='signal',{anisotropy=1}={}){
   if(cache)return cache;
   const z=SURFACE_ZONES[zone],loader=new THREE.TextureLoader(),out={};
-  const load=name=>{const t=loader.load(new URL(`${zone}/${name}.jpg?v=2.28.107`,base).href);
+  const load=name=>{const t=loader.load(new URL(`${zone}/${name}.jpg?v=2.28.108`,base).href);
     t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=anisotropy;return t;};
   [out.floorA,out.floorB]=z.floor.map(load);[out.wallA,out.wallB]=z.wall.map(load);
   out.wallA.wrapT=out.wallB.wrapT=THREE.ClampToEdgeWrapping;
-  out.decals=loader.load(new URL(`${zone}/decals.webp?v=2.28.107`,base).href);
+  out.decals=loader.load(new URL(`${zone}/decals.webp?v=2.28.108`,base).href);
   out.decals.colorSpace=THREE.SRGBColorSpace;out.decals.anisotropy=anisotropy;
-  out.props=loader.load(new URL(`${zone}/props.jpg?v=2.28.107`,base).href);
+  out.props=loader.load(new URL(`${zone}/props.jpg?v=2.28.108`,base).href);
   out.props.colorSpace=THREE.SRGBColorSpace;out.props.anisotropy=anisotropy;
   out.zone=z;cache=out;return out;
 }

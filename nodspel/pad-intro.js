@@ -1,6 +1,6 @@
 // A calm, first-sight moment. The profile owns persistence through RaidResult.bitSeen.
-import {RULES,hazardState} from './levels.js?v=2.28.107';
-import {traceTargets} from './physics.mjs?v=2.28.107';
+import {RULES,hazardState} from './levels.js?v=2.28.108';
+import {traceTargets} from './physics.mjs?v=2.28.108';
 export const POWER_PAD_BIT_LINE="Water plus power. Nature's little I-told-you-so.";
 const NO_TARGETS=[];
 export function powerPadBitLine(round,position,alreadySeen,solids=round.level.walls,now=0){
