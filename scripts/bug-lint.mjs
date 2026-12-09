@@ -490,8 +490,8 @@ export const RULES=[
    check(ctx={}){const goal=ctx.goalSrc??read('nodspel/progression-goal.js'),ftue=ctx.ftueSrc??read('nodspel/ftue.js'),data=ctx.dataSrc??read('data/raid-ftue.js');const out=[];
      if(!/maxCratesPerRoom\s*:\s*3/.test(data))out.push('early loot data must cap rooms at three crates');
      if(!goal.includes('quantity')||!goal.includes('level.lootBoxes.length<RULES.earlyLoot.maxCratesPerRoom')||goal.includes('level.lootBoxes.push({id:`payoff-'))out.push('intro and payoff must group supply units instead of adding excess crates');
-     // Graff playtest (Dec 2026): the three-room FTUE groups its haul as the guard's single drop plus authored pickups.
-     if(!ftue.includes('level.lootBoxes=o.pickups.map')||!ftue.includes('drops:{...o.drop'))out.push('FTUE must use the guaranteed grouped supply data');return out;}},
+     // Graff playtest (Dec 2026): the three-room FTUE takes its (now empty) pickups from authored data; the Core's alloy is topped up on extraction.
+     if(!ftue.includes('level.lootBoxes=o.pickups.map'))out.push('FTUE must use the guaranteed grouped supply data');return out;}},
   {id:'no-post-pickup-chest-sprite',pr:'v2.28.4x loot feedback',why:'pixel reveal adapter spawned a treasure chest on top of the 3D pickup burst',
    check(ctx={}){const fx=ctx.fxSrc??read('nodspel/fx-feedback.js'),game=ctx.gameSrc??read('nodspel/game.mjs');const out=[];
      if(/pixel\.spawn\(['"]chest['"]/.test(fx)||/demoNames\s*=.*['"]chest['"]/.test(fx))out.push('loot feedback must never spawn a pixel chest');

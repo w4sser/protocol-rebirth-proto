@@ -1,6 +1,6 @@
-import {RULES,generateLevel} from './levels.js?v=2.28.111';
+import {RULES,generateLevel} from './levels.js?v=2.28.112';
 // Load the authored config after levels imports its original config snapshot.
-import '../data/raid-ftue.js?v=2.28.111-ftue-opening-v1';
+import '../data/raid-ftue.js?v=2.28.112-ftue-opening-v1';
 
 export const FTUE=globalThis.DATA.raidFtue;
 export function ftueAssist(attempts){
@@ -14,9 +14,9 @@ export function initFtueRound(round,launch,storage){
   round.ftue=ftueAssist(attempts);
   applyFtueLevel(round);
 }
-// Graff playtest (Dec 2026): run, shoot, pick up, extract -- one room per lesson. The FTUE level is
-// regenerated as three bare rooms (no seeded encounters, drums or crates): room 1 is empty, room 2
-// holds one unaware grunt whose kill drops the alloy, room 3 holds the node and the exit.
+// Graff playtest (Dec 2026): move, shoot, find the hostile, find BIT -- one room per lesson. The FTUE
+// level is regenerated as three bare rooms (no seeded encounters, drums or crates): room 1 is empty,
+// room 2 holds one unaware grunt, room 3 holds dormant BIT (the node) and the exit.
 export const FTUE_LAYOUT=Object.freeze({id:'ftue',rooms:[{w:13,d:12},{w:12,d:12},{w:12,d:11}],
   dirs:[{x:-1,z:0},{x:0,z:-1}],spacing:[16,16]});
 export function applyFtueLevel(round){
@@ -37,10 +37,10 @@ export function applyFtueLevel(round){
     // The only enemy waits, unaware, deep in room 2: nothing can reach the player in room 1.
     level.enemies=[{id:'ftue-solo',kind:'enemy',type:'grunt',...solo,r:RULES.shooting.telegraphs.enemyRadius,
       health:o.soloHealth,speed:o.soloSpeed,active:true,aggro:false,ftueNoticeRadius:o.detectRadius,
-      cooldownMs:o.enemyCooldownMs,facing:toward(solo,door),drops:{...o.drop,marked:true,revealed:true,
-        source:'DROPPED BY THE GUARD'}}];
+      cooldownMs:o.enemyCooldownMs,facing:toward(solo,door)}];
     level.barrels=[];
-    level.nodes=[{id:'node-1',...at(2,o.node),r:.8,active:false,shielded:false}];
+    // Dormant BIT is the room-3 'node': the usual hold picks it up and opens the exit.
+    level.nodes=[{id:'ftue-bit',...at(2,o.bit),r:.8,active:false,shielded:false,ftueBit:true}];
     Object.assign(level.exit,at(2,o.exit));
     level.boxes=[];
     level.lootBoxes=o.pickups.map(({f,s,...p})=>({id:'ftue-'+p.item,...at(2,{f,s}),...p,marked:true,revealed:true,collected:false}));

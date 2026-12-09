@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generateLevel,setArea,setQuestLoot,RULES} from '../levels.js?v=2.28.111';
-import {createRound,collectLoot,swapLoot,extractRound} from '../round.js?v=2.28.111';
-import {initFtueRound} from '../ftue.js?v=2.28.111';
-import {applyIntroEncounter,applyFirstPayoff} from '../progression-goal.js?v=2.28.111';
-import {walkMap} from '../encounters.js?v=2.28.111';
+import {generateLevel,setArea,setQuestLoot,RULES} from '../levels.js?v=2.28.112';
+import {createRound,collectLoot,swapLoot,extractRound} from '../round.js?v=2.28.112';
+import {initFtueRound} from '../ftue.js?v=2.28.112';
+import {applyIntroEncounter,applyFirstPayoff} from '../progression-goal.js?v=2.28.112';
+import {walkMap} from '../encounters.js?v=2.28.112';
 const goal={parts:[{id:'cable',need:1,secured:0},{id:'scrap_alloy',need:2,secured:0},{id:'scrap',kind:'currency',need:10,secured:0}]};
 const units=(boxes,id)=>boxes.filter(b=>b.item===id).reduce((n,b)=>n+(b.quantity??1),0);
 
@@ -14,20 +14,9 @@ test('tutorial and guided Fabricator supplies fit three reachable crates with th
    const r=createRound('early-'+seed,0);
    if(intro)applyIntroEncounter(r.level,goal);
    initFtueRound(r,{ftue:true},{getItem:()=>null});
-   // Graff playtest (Dec 2026): the alloy is the guard's drop; cable and salvage lie in the last room.
-   assert.equal(r.level.lootBoxes.length,2);
-   r.level.lootBoxes.push({id:'drop-ftue-solo',...r.level.enemies[0],...r.level.enemies[0].drops,collected:false});
-   assert.equal(units(r.level.lootBoxes,'scrap_alloy'),2);
-   assert.equal(units(r.level.lootBoxes,'cable'),1);
-   assert.ok(units(r.level.lootBoxes,'salvage_crate')*globalThis.DATA.items.find(i=>i.id==='salvage_crate').grantsCurrency.scrap>=10);
-   const map=walkMap(r.level);
-   for(const b of r.level.lootBoxes){
-     assert.ok(map(b),'reachable '+b.id);
-     for(let t=0;t<4&&!b.collected;t++)collectLoot(r,b,t);
-     assert.equal(b.collected,true,'all units collected within bag capacity');
-   }
-   assert.equal(r.bag.scrap_alloy,2);assert.equal(r.bag.cable,1);assert.equal(r.bag.salvage_crate,1);
-   r.levelsCleared=1;assert.ok(extractRound(r,20));assert.equal(r.extracted.scrap_alloy,2);assert.equal(r.extracted.cable,1);
+   // Graff playtest (Dec 2026): the FTUE's find is BIT, not loot; the Core's alloy is topped up on
+   // the first extraction (app.js), so the raid carries no crates at all.
+   assert.equal(r.level.lootBoxes.length,0);
    const l=generateLevel(1,'guided-'+seed,'bunker');applyIntroEncounter(l,goal);
    assert.equal(l.lootBoxes.length,3);assert.equal(units(l.lootBoxes,'scrap_alloy'),2);
  }

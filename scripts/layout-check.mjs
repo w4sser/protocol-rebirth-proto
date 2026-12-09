@@ -998,8 +998,8 @@ async function extractPopupRun([w,h]){
   await page.evaluate(async()=>{
     window.__NR.backpackDemo(['shotgun_breach','smg_vector']);window.__NR.extractDemo();
     // Stress every known item type, beyond today's nine material drops, using the real presenter.
-    const {createRound}=await import('./round.js?v=2.28.111');
-    const {resultView,renderResult}=await import('./result-screen.js?v=2.28.111');
+    const {createRound}=await import('./round.js?v=2.28.112');
+    const {resultView,renderResult}=await import('./result-screen.js?v=2.28.112');
     const round=createRound('result-layout-stress',0);round.over=true;round.reason='extract';round.levelsCleared=3;
     round.extracted=Object.fromEntries(globalThis.DATA.items.map(i=>[i.id,1]));
     round.equip={weapon:'shotgun_breach',armor:'scout_rig'};round.backpack=['smg_vector','scavenger_vest'];
@@ -1247,11 +1247,7 @@ async function ftueHintsRun([w,h]){
   // Cross the 3 m displacement threshold and let one real frame pick it up (teleport is a plain
   // position set, the same path real movement takes through the per-frame hint tick).
   await unfreeze();
-  // The three-room FTUE (Dec 2026) holds the aim caption until the fight room: walk into it, just
-  // inside the entrance (far more than the 3 m move threshold from the start).
-  await page.evaluate(()=>{const s=window.__NR.state(),f=s.level.ftueRooms?.fight;
-    if(f)window.__NR.teleport(f.x+f.incoming.x*(f.w/2-1.2),f.z+f.incoming.z*(f.d/2-1.2));
-    else window.__NR.teleport(s.level.start.x,s.level.start.z+4);});
+  await page.evaluate(()=>{const s=window.__NR.state();window.__NR.teleport(s.level.start.x,s.level.start.z+4);});
   await settle(500);
   const moveHidden=await page.$eval('#ftue-hint-move',e=>!e.classList.contains('show'));
   if(!moveHidden)fail(tag,'#ftue-hint-move is still showing after the move step completed');

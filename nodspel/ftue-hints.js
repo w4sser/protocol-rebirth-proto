@@ -49,9 +49,7 @@ function advanceStep(state,step,clockMs){
 // Call once per frame with the player's current position and whether the move/aim stick saw input
 // this frame (resets the idle clock even before the move threshold is reached -- stick wiggle still
 // counts as "the player is trying", it just cannot complete the move step by itself).
-// aimReady=false (the three-room FTUE before the fight room) holds the aim caption back: there is
-// nothing to shoot yet, so its idle clock only starts once the player reaches the enemy.
-export function tickFtueHints(state,{x,z,active,clockMs,aimReady=true}){
+export function tickFtueHints(state,{x,z,active,clockMs}){
   const events=[];
   if(state.step==='done'){if(state.visible)state.visible=false;return events;}
   if(active)state.lastActivityMs=clockMs;
@@ -63,7 +61,6 @@ export function tickFtueHints(state,{x,z,active,clockMs,aimReady=true}){
       return events;
     }
   }
-  if(state.step==='aim'&&!aimReady){state.visible=false;state.lastActivityMs=clockMs;return events;}
   if(state.visible){
     if(clockMs-state.shownAt>=FTUE_HINT_SHOW_MS){state.visible=false;state.lastActivityMs=clockMs;}
     return events;
