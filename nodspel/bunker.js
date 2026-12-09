@@ -283,7 +283,7 @@ export function buildBunker(level,group,assets,Q){
       if(list.length)instance(group,groundPatchParts({color:zn.color,opacity:low?.26:.2,additive:true}),list);
       if(wash.length&&!F)instance(group,groundPatchParts({color:zn.color,opacity:low?.34:.3,additive:true}),wash);}}
   if(F){const amber=anchors.filter(a=>a.color===FORTET.lamp).map(a=>({x:a.lightX,z:a.lightZ,y:.004,sx:4.2,sz:4.2}));
-    if(amber.length)instance(group,groundPatchParts({color:FORTET.lamp,opacity:low?.2:.15,additive:true}),amber);}
+    if(amber.length)instance(group,groundPatchParts({color:FORTET.lamp,opacity:low?.14:.1,additive:true}),amber);}
   // floor decals (no collision); hazard stripes framing shock pads, a subtle cyan arrow at the exit
   const nDec=Math.round(level.floors.reduce((a,f)=>a+f.w*f.d,0)/(low?60:30));
   for(let i=0;i<nDec;i++){const f=level.floors[Math.floor(rng()*level.floors.length)];if(S){rng();rng();rng();rng();continue;}add(FLOOR_DECALS[Math.floor(rng()*FLOOR_DECALS.length)],{x:f.x+(rng()-.5)*(f.w-1.5),z:f.z+(rng()-.5)*(f.d-1.5),y:LAYER.decal+(i%4)*.001,ry:rng()*Math.PI*2});}

@@ -4,7 +4,7 @@
 // (level.walls) is untouched. One merged mesh, one material, per-block vertex shade for variation/moss.
 import * as THREE from './vendor/three.module.js';
 
-export const FORTET={plinth:.34,rockTint:'#a3b0ba',moss:'#7f9a6a',lamp:'#ffad5c',floorRoughness:.55};
+export const FORTET={plinth:.6,rockTint:'#a3b0ba',moss:'#7f9a6a',lamp:'#ffad5c',floorRoughness:.55};
 export function bunkerTheme(search){
   const v=new URLSearchParams(search||'').get('bunker');return v==='fortet'?'fortet':null;
 }
@@ -23,23 +23,17 @@ function rngFor(b){let a=(Math.round(b.x*97)*73856093)^(Math.round(b.z*97)*19349
 // Blocks for one rock wall in wall-local space: u along the wall, n = distance toward the room from the
 // wall's centre line (room face at n = T/2), y up. Each block: {u,w,y,h,n0,n1,rot,shade,moss}.
 export function planRockBlocks(b,{plinth=FORTET.plinth}={}){
+  // Bergrum, not cave (Robert, 9 Dec): one smooth blasted face per 1.4-2.2 m panel, full height, leaning
+  // back a little; neighbouring panels differ slightly in lean and top height so the wall reads as
+  // drilled-and-blasted rock with soft facets instead of loose stones.
   const rnd=rngFor(b),along=b.w>=b.d,L=along?b.w:b.d,T=along?b.d:b.w,top=Math.max(b.h,.9);
-  const out=[];let u=-L/2-.2;
-  while(u<L/2+.2){
-    const w=.85+rnd()*.5;const cu=Math.min(u+w/2,L/2+.2);
-    let y=plinth-.02;const H=top*(.98+rnd()*.16);
-    while(y<H-.08){
-      const h=Math.min(H-y,.55+rnd()*.45);
-      const rot=(rnd()-.5)*.1,bw=w*(1+rnd()*.14);
-      // front inset grows with height (rock leans back) and with rotation so no corner passes the face
-      const inset=.02+rnd()*.05+(y/top)*.1+Math.abs(Math.sin(rot))*bw/2;
-      const n1=T/2-inset+.02, n0=n1-(.55+rnd()*.5);
-      out.push({u:cu,w:bw,y,h,n0,n1,rot,shade:.86+rnd()*.14,moss:false});
-      y+=h*(.94+rnd()*.06);
-    }
-    // a capping slab leaning back over the top
-    out.push({u:cu,w:w*1.1,y:H-.04,h:.14+rnd()*.12,n0:T/2-1.2,n1:T/2-.18-rnd()*.15,rot:(rnd()-.5)*.3,shade:.9+rnd()*.12,moss:rnd()<.12});
-    u+=w*(.9+rnd()*.12);
+  const out=[];let u=-L/2;
+  while(u<L/2-.05){
+    const w=Math.min(1.4+rnd()*.8,L/2-u);const cu=u+w/2;
+    const H=top*(1.02+rnd()*.06),y=plinth-.02,lean=.08+rnd()*.14;
+    const n1=T/2-.015-rnd()*.03,n0=n1-.9;
+    out.push({u:cu,w:w+.02,y,h:H-y,n0,n1,rot:0,lean,shade:.9+rnd()*.1,moss:false});
+    u+=w;
   }
   return out;
 }
@@ -60,12 +54,12 @@ export function rockGeometry(walls,floors,opts={}){
     for(const k of planRockBlocks(b,opts)){
       const c=Math.cos(k.rot),s=Math.sin(k.rot),d=k.n1-k.n0;
       // jitter the top corners a little so blocks read chipped, not cut
-      const jt=[(k.shade*37)%1-.5,(k.shade*53)%1-.5].map(v=>v*.08);
+      const jt=[0,0];
       for(const [fn,corners] of BOX){
         const lu=fn[0]*c-fn[2]*s,ln=fn[0]*s+fn[2]*c; // rotated normal in (u,n)
         const ww=[];
         for(const [cu,cy,cn] of corners){
-          const lu0=cu*k.w,ln0=cn*d-d/2;const ru=lu0*c-ln0*s,rn=lu0*s+ln0*c;
+          const lu0=cu*k.w,ln0=cn*d-d/2-(cy>0&&cn>0?(k.lean??0):0);const ru=lu0*c-ln0*s,rn=lu0*s+ln0*c;
           const U=k.u+ru,N=(k.n0+k.n1)/2+rn,Y=base+k.y+cy*k.h+(cy>0?jt[cn>.5?0:1]:0);
           // wall-local (u along, n toward the room by `side`) -> world
           const wx=b.x+(along?U:side*N),wz=b.z+(along?side*N:U);ww.push([wx,Y,wz]);}
