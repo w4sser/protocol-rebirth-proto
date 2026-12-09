@@ -3,9 +3,9 @@
 // into one world, not a hand-authored facility. Player walks through; no loadLevel() swap.
 // v2.28.64: corridors are at least 2.4 m clear with chamfered joints so the capsule does not
 // snag, and every combat room gets 2-4 cover pieces between the entry and the enemies.
-import {generateLevel,placePowerPads,placeSupplyShelves,RULES} from './levels.js?v=2.28.110';
-import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.28.110';
-import '../data/raid-depth.js?v=2.28.110';
+import {generateLevel,placePowerPads,placeSupplyShelves,RULES} from './levels.js?v=2.28.114';
+import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.28.114';
+import '../data/raid-depth.js?v=2.28.114';
 const DEPTH=globalThis.DATA.raidDepth;
 
 const WALL_T=RULES.wallThickness;
@@ -508,7 +508,8 @@ export function applyDepthAreaScale(part,area,scale){
       const room=(part.rooms??[])[Math.floor(rng()*Math.max(1,(part.rooms??[]).length))];
       if(!room)break;
       const p={x:room.x+(rng()-.5)*(room.w-2.8),z:room.z+(rng()-.5)*(room.d-2.8)};
-      if(depthSpotFree(part,p))spot=p;
+      // Never drop an extra right where the player arrives (the area start, Graff playtest Dec 2026).
+      if(depthSpotFree(part,p)&&!(part.start&&Math.hypot(p.x-part.start.x,p.z-part.start.z)<6))spot=p;
     }
     if(!spot)continue;
     const e={...base,id:`extra-${n+1}`,x:Math.round(spot.x*100)/100,z:Math.round(spot.z*100)/100,
@@ -528,10 +529,18 @@ export function applyDepthAreaScale(part,area,scale){
   return {placed,healthMul:hp,damageMul:dmg,enemyCountAdd:add};
 }
 
+export const DEPTH_BUNKER_SCALE=Object.freeze({sizeMul:1.3,extraRooms:1});
+export function depthPartOptions(number,area='bunker'){
+  if(area==='archipelago')return {};
+  return {rooms:RULES.levels[number-1].rooms+DEPTH_BUNKER_SCALE.extraRooms,sizeMul:DEPTH_BUNKER_SCALE.sizeMul,noCrates:true};
+}
 export function generateDepthLevel(seed,opts={}){
   const area=opts.area??'bunker',hard=!!opts.hard,completedRaids=opts.completedRaids??0,ftue=!!opts.ftue;
   const isArchipelago=area==='archipelago';
-  const parts=[1,2,3].map(n=>generateLevel(n,seed,area,hard,false,null,isArchipelago));
+  // Graff playtest (Dec 2026): the bunker read as a puzzle, not a place to explore. Bunker areas get one
+  // extra room each, rooms and corridors 30 % larger, and no corner crates (cover comes from
+  // placeDepthCover only). Archipelago keeps its own island sizing.
+  const parts=[1,2,3].map(n=>generateLevel(n,seed,area,hard,false,null,isArchipelago,depthPartOptions(n,area)));
   placePowerPads(parts[0],completedRaids,ftue);
   placeSupplyShelves(parts[1],completedRaids,ftue);
   for(let i=0;i<parts.length;i++)applyDepthAreaScale(parts[i],i+1);
@@ -758,7 +767,8 @@ export function placeDepthCover(level){
     const doorPoints=roomDoorPoints(room);
     const existing=(level.boxes??[]).filter(b=>inRoom(room,b,0.2));
     const useful=existing.filter(b=>coverBetween(entry,enemies,b)&&!blocksMainRoute(b,entry,exit));
-    const want=Math.max(2,Math.min(4,useful.length>=2?useful.length:2+(enemies.length>2?1:0)+(room.w*room.d>80?1:0)));
+    // Fewer crates (Graff playtest, Dec 2026): two cover pieces per fight room, the rule's minimum.
+    const want=2;
     if(useful.length>=want)continue;
     const cx=enemies.reduce((s,e)=>s+e.x,0)/enemies.length;
     const cz=enemies.reduce((s,e)=>s+e.z,0)/enemies.length;
@@ -780,6 +790,7 @@ export function placeDepthCover(level){
       if((level.doors??[]).some(d=>d.depth&&Math.hypot(p.x-d.x,p.z-d.z)<2.0))return false;
       if(doorPoints.some(dp=>Math.hypot(p.x-dp.x,p.z-dp.z)<2.0))return false;
       if(Math.hypot(p.x-entry.x,p.z-entry.z)<1.45)return false;
+      if((level.depthStarts??[]).some(s=>Math.hypot(p.x-s.x,p.z-s.z)<1.25))return false;
       if(!coverBetween(entry,enemies,{x:p.x,z:p.z,w:along?1.25:.55,d:along?.55:1.25}))return false;
       return true;
     };
@@ -857,6 +868,7 @@ function topUpRoomCover(level,reserved){
       if(!inRoom(room,p,0.45))return false;
       if(inWallOpening(level,p,0.75))return false;
       if(blocksMainRoute(p,entry,exit))return false;
+      if((level.depthStarts??[]).some(s=>Math.hypot(p.x-s.x,p.z-s.z)<1.25))return false;
       if(nearAnyExtract(level,p))return false;
       // Same box-vs-box footprint fix as coverSpotFree above: add the about-to-be-placed
       // candidate's own half-extent (along/1.2 or .55), not just a flat point margin.

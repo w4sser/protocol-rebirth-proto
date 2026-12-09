@@ -36,15 +36,27 @@ function nudge(p,solids,floors,radius=R){
   return null;
 }
 
+// The 0.3 m grid search below depends on where its grid starts: with long connectors (the larger
+// bunker, Dec 2026) a corridor can line up badly with one grid and fine with another. Retry from a
+// few sub-step offsets before calling a connector blocked.
 function bfsPath(from,to,solids,floors,radius=R){
+  for(const [ox,oz] of [[0,0],[.15,0],[0,.15],[.15,.15]]){
+    const path=bfsPathOnce({x:from.x+ox,z:from.z+oz},to,solids,floors,radius);
+    if(path)return path;
+  }
+  return null;
+}
+function bfsPathOnce(from,to,solids,floors,radius=R){
   const step=0.3;
   const key=(x,z)=>`${Math.round(x/step)},${Math.round(z/step)}`;
   from=nudge(from,solids,floors,radius);
   const goal=nudge(to,solids,floors,radius);
   if(!from||!goal)return null;
   const q=[from],seen=new Set([key(from.x,from.z)]),prev=new Map();
+  // Search budget grows with the connector's length: the larger bunker (Dec 2026) has links of 60+ m.
+  const budget=Math.min(400000,Math.max(12000,Math.ceil(12000*(Math.hypot(goal.x-from.x,goal.z-from.z)/25)**2)));
   let found=null,guard=0;
-  while(q.length&&guard++<12000){
+  while(q.length&&guard++<budget){
     const p=q.shift();
     if(Math.hypot(p.x-goal.x,p.z-goal.z)<=0.65){found=p;break;}
     for(const [dx,dz] of [[step,0],[-step,0],[0,step],[0,-step],[step,step],[step,-step],[-step,step],[-step,-step]]){

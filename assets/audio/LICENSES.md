@@ -10,24 +10,24 @@ CC0 dedication: https://creativecommons.org/publicdomain/zero/1.0/ . No Piper au
 
 | File | Source | License/provenance |
 |---|---|---|
-| `bit/bag-heavy.m4a` | Local F1 Kokoro am_fenrir TTS; original project dialogue | All rights reserved © Robert Wasser |
-| `bit/bag-heavy.ogg` | Local F1 Kokoro am_fenrir TTS; original project dialogue | All rights reserved © Robert Wasser |
-| `bit/extraction-marked.m4a` | Local F1 Kokoro am_fenrir TTS; original project dialogue | All rights reserved © Robert Wasser |
-| `bit/extraction-marked.ogg` | Local F1 Kokoro am_fenrir TTS; original project dialogue | All rights reserved © Robert Wasser |
-| `bit/heal-budget-low.m4a` | Local F1 Kokoro am_fenrir TTS; original project dialogue | All rights reserved © Robert Wasser |
-| `bit/heal-budget-low.ogg` | Local F1 Kokoro am_fenrir TTS; original project dialogue | All rights reserved © Robert Wasser |
-| `bit/hunters-inbound.m4a` | Local F1 Kokoro am_fenrir TTS; original project dialogue | All rights reserved © Robert Wasser |
-| `bit/hunters-inbound.ogg` | Local F1 Kokoro am_fenrir TTS; original project dialogue | All rights reserved © Robert Wasser |
-| `bit/nice-shot.m4a` | Local F1 Kokoro am_fenrir TTS; original project dialogue | All rights reserved © Robert Wasser |
-| `bit/nice-shot.ogg` | Local F1 Kokoro am_fenrir TTS; original project dialogue | All rights reserved © Robert Wasser |
-| `bit/scrap-detected.m4a` | Local F1 Kokoro am_fenrir TTS; original project dialogue | All rights reserved © Robert Wasser |
-| `bit/scrap-detected.ogg` | Local F1 Kokoro am_fenrir TTS; original project dialogue | All rights reserved © Robert Wasser |
-| `bit/signal-lost.m4a` | Local F1 Kokoro am_fenrir TTS; original project dialogue | All rights reserved © Robert Wasser |
-| `bit/signal-lost.ogg` | Local F1 Kokoro am_fenrir TTS; original project dialogue | All rights reserved © Robert Wasser |
-| `bit/welcome-back.m4a` | Local F1 Kokoro am_fenrir TTS; original project dialogue | All rights reserved © Robert Wasser |
-| `bit/welcome-back.ogg` | Local F1 Kokoro am_fenrir TTS; original project dialogue | All rights reserved © Robert Wasser |
-| `bit/youre-back.m4a` | Local F1 Kokoro am_fenrir TTS; original project dialogue | All rights reserved © Robert Wasser |
-| `bit/youre-back.ogg` | Local F1 Kokoro am_fenrir TTS; original project dialogue | All rights reserved © Robert Wasser |
+| `bit/bag-heavy.m4a` | ElevenLabs TTS, voice "Nathaniel C" (eleven_v4), light doubling (Dec 2026); original project dialogue; paid plan, commercial use | All rights reserved © Robert Wasser |
+| `bit/bag-heavy.ogg` | ElevenLabs TTS, voice "Nathaniel C" (eleven_v4), light doubling (Dec 2026); original project dialogue; paid plan, commercial use | All rights reserved © Robert Wasser |
+| `bit/extraction-marked.m4a` | ElevenLabs TTS, voice "Nathaniel C" (eleven_v4), light doubling (Dec 2026); original project dialogue; paid plan, commercial use | All rights reserved © Robert Wasser |
+| `bit/extraction-marked.ogg` | ElevenLabs TTS, voice "Nathaniel C" (eleven_v4), light doubling (Dec 2026); original project dialogue; paid plan, commercial use | All rights reserved © Robert Wasser |
+| `bit/heal-budget-low.m4a` | ElevenLabs TTS, voice "Nathaniel C" (eleven_v4), light doubling (Dec 2026); original project dialogue; paid plan, commercial use | All rights reserved © Robert Wasser |
+| `bit/heal-budget-low.ogg` | ElevenLabs TTS, voice "Nathaniel C" (eleven_v4), light doubling (Dec 2026); original project dialogue; paid plan, commercial use | All rights reserved © Robert Wasser |
+| `bit/hunters-inbound.m4a` | ElevenLabs TTS, voice "Nathaniel C" (eleven_v4), light doubling (Dec 2026); original project dialogue; paid plan, commercial use | All rights reserved © Robert Wasser |
+| `bit/hunters-inbound.ogg` | ElevenLabs TTS, voice "Nathaniel C" (eleven_v4), light doubling (Dec 2026); original project dialogue; paid plan, commercial use | All rights reserved © Robert Wasser |
+| `bit/nice-shot.m4a` | ElevenLabs TTS, voice "Nathaniel C" (eleven_v4), light doubling (Dec 2026); original project dialogue; paid plan, commercial use | All rights reserved © Robert Wasser |
+| `bit/nice-shot.ogg` | ElevenLabs TTS, voice "Nathaniel C" (eleven_v4), light doubling (Dec 2026); original project dialogue; paid plan, commercial use | All rights reserved © Robert Wasser |
+| `bit/scrap-detected.m4a` | ElevenLabs TTS, voice "Nathaniel C" (eleven_v4), light doubling (Dec 2026); original project dialogue; paid plan, commercial use | All rights reserved © Robert Wasser |
+| `bit/scrap-detected.ogg` | ElevenLabs TTS, voice "Nathaniel C" (eleven_v4), light doubling (Dec 2026); original project dialogue; paid plan, commercial use | All rights reserved © Robert Wasser |
+| `bit/signal-lost.m4a` | ElevenLabs TTS, voice "Nathaniel C" (eleven_v4), light doubling (Dec 2026); original project dialogue; paid plan, commercial use | All rights reserved © Robert Wasser |
+| `bit/signal-lost.ogg` | ElevenLabs TTS, voice "Nathaniel C" (eleven_v4), light doubling (Dec 2026); original project dialogue; paid plan, commercial use | All rights reserved © Robert Wasser |
+| `bit/welcome-back.m4a` | ElevenLabs TTS, voice "Nathaniel C" (eleven_v4), light doubling (Dec 2026); original project dialogue; paid plan, commercial use | All rights reserved © Robert Wasser |
+| `bit/welcome-back.ogg` | ElevenLabs TTS, voice "Nathaniel C" (eleven_v4), light doubling (Dec 2026); original project dialogue; paid plan, commercial use | All rights reserved © Robert Wasser |
+| `bit/youre-back.m4a` | ElevenLabs TTS, voice "Nathaniel C" (eleven_v4), light doubling (Dec 2026); original project dialogue; paid plan, commercial use | All rights reserved © Robert Wasser |
+| `bit/youre-back.ogg` | ElevenLabs TTS, voice "Nathaniel C" (eleven_v4), light doubling (Dec 2026); original project dialogue; paid plan, commercial use | All rights reserved © Robert Wasser |
 | `music/pulse.m4a` | Original seeded numpy procedural synthesis | CC0-1.0 |
 | `music/pulse.ogg` | Original seeded numpy procedural synthesis | CC0-1.0 |
 | `sfx/alarm.m4a` | Original seeded numpy procedural synthesis | CC0-1.0 |
@@ -127,4 +127,4 @@ CC0 dedication: https://creativecommons.org/publicdomain/zero/1.0/ . No Piper au
 | `sfx/ui-tap.m4a` | Lumina SFX render, recipe `physical-light-switch`; "Light Switch On Off.flac" by qubodup | CC0-1.0 |
 | `sfx/ui-tap.ogg` | Lumina SFX render, recipe `physical-light-switch`; "Light Switch On Off.flac" by qubodup | CC0-1.0 |
 
-Total shipping audio: 764,274 bytes, 116 files (both formats included).
+Total shipping audio: 1,072,251 bytes, 116 files (both formats included).

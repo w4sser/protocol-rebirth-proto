@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createRound,activateNode,enterExit,exitIsOpen,tickRound,detonateDrum} from '../round.js?v=2.28.110';
-import {initFtueRound} from '../ftue.js?v=2.28.110';
-import {stepStakes} from '../stakes.js?v=2.28.110';
+import {createRound,activateNode,enterExit,exitIsOpen,tickRound} from '../round.js?v=2.28.114';
+import {initFtueRound} from '../ftue.js?v=2.28.114';
+import {stepStakes} from '../stakes.js?v=2.28.114';
 import * as THREE from '../vendor/three.module.js';
-import {buildWorld} from '../world.js?v=2.28.110';
+import {buildWorld} from '../world.js?v=2.28.114';
 
 function setup(){
   const r=createRound('ftue-opening',0);
@@ -13,7 +13,7 @@ function setup(){
 }
 test('the first node reveals extraction without spawning hunters',()=>{
   const r=setup(),count=r.level.enemies.length;
-  assert.equal(count,3);
+  assert.equal(count,1);
   for(const n of r.level.nodes)activateNode(r,n.id,100);
   assert.ok(exitIsOpen(r));
   for(const now of [100,10000,60000]){
@@ -40,15 +40,11 @@ test('regular raids still take the normal exit to the next level',()=>{
   assert.equal(r.level.number,2);
   assert.equal(r.over,false);
 });
-test('world barrel disappears after detonation; the real exit beam still opens',()=>{
+test('the FTUE world builds three rooms with no barrel and the real exit beam still opens',()=>{
   const r=setup(),w=buildWorld(r.level,new THREE.Scene());
   try{
-    assert.equal(w.barrels.length,1);
-    assert.equal(w.barrels[0].group.visible,true);
+    assert.equal(w.barrels.length,0);
     w.setExit(exitIsOpen(r));assert.equal(w.extractBeamFx.isOpen(),false);
-    assert.ok(detonateDrum(r,'ftue-barrel-1',100,[...r.level.walls,...r.level.boxes]));
-    w.animate(.1,r.level.start,r);
-    assert.equal(w.barrels[0].group.visible,false);
     activateNode(r,r.level.nodes[0].id,200);
     w.setExit(exitIsOpen(r));w.animate(.2,r.level.start,r);
     assert.equal(w.extractBeamFx.isOpen(),true);

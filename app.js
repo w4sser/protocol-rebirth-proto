@@ -12,7 +12,7 @@ const MODS  = {}; D.modules.forEach(m => MODS[m.id] = m);
 const ZONES = {}; D.raidZones.forEach(z => ZONES[z.id] = z);
 const PROG  = D.progression;
 const TAL   = D.bitTalents;
-const APP_VERSION = "2.28.110"; // keep in sync with ?v= in index.html and nodspel/
+const APP_VERSION = "2.28.114"; // keep in sync with ?v= in index.html and nodspel/
 const SAVE_KEY = "pr_meta_save";
 // Read-only, in-memory test state for sharing a live Deploy preview from a PR.
 // Normal save files and the first-time user experience are never touched.
@@ -2933,6 +2933,7 @@ function markGoalOnMap(html, goal){
   return ftueGoalMarkedOnMap(goal) ? html.replace('class="progress-goal', 'class="progress-goal on-map-marked') : html;
 }
 SCREENS.base = function(){
+  if(!S.introSeen && S.bitWokeInRaid){ S.bitWokeInRaid = false; return A.dismissIntro(); }
   if(!S.introSeen){ session.screen = "intro"; return SCREENS.intro(); }
   warmRaidPrep3D();
   const restorePct = Math.min(100, Math.round(
@@ -3674,7 +3675,7 @@ function warmRaidPrep3D(){
   if(deployPreloadPromise || typeof window === "undefined" || !window.WebGLRenderingContext ||
      /jsdom/i.test(navigator.userAgent || "") ||
      new URLSearchParams(location.search).get("q")==="low")return;
-  deployPreloadPromise=import("./ui/raid-prep-op01.mjs?v=2.28.110-hero-stage")
+  deployPreloadPromise=import("./ui/raid-prep-op01.mjs?v=2.28.114-hero-stage")
     .then(mod=>mod.preloadOP01Menu())
     .catch(error=>{deployPreloadPromise=null;console.warn("OP01 menu preload unavailable:",error?.message||error);});
 }
@@ -3688,7 +3689,7 @@ function mountRaidPrep3D(){
   // morph into the authored operator. Keep art only for genuine fallbacks.
   hero?.classList.add("awaiting-3d");
   host.dataset.presentation="loading";
-  import("./ui/raid-prep-scene.mjs?v=2.28.110-hero-stage")
+  import("./ui/raid-prep-scene.mjs?v=2.28.114-hero-stage")
     .then(async mod=>{
       if(session.screen!=="prep" || !host.isConnected)return;
       const view=await mod.mountRaidPrepScene(host);
@@ -4103,6 +4104,8 @@ function ingestRaidResult(r){
   if(S.coreRaidsIngested.includes(r.raidId)) return { ok:false, reason:"duplicate" };
   S.coreRaidsIngested.push(r.raidId);
   if(S.coreRaidsIngested.length > 50) S.coreRaidsIngested.shift();
+  // FTUE (Dec 2026): BIT woke in the raid (wake cutscene), so the cold open is not shown again.
+  if(r.bitFound && !S.introSeen) S.bitWokeInRaid = true;
   // Owner rule: only Extract secures loot; death/timeout/abandon lose everything collected.
   // Only items come home (no formula salvage/dataCores).
   const stashBefore = Object.assign({}, S.stash);

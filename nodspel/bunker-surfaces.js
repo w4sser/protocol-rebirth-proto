@@ -3,10 +3,10 @@
 // two wall paintings per zone are mixed with world-space noise, so nothing reads as copy-pasted.
 // Render-only: collision (level.walls / level.floors) is untouched.
 import * as THREE from './vendor/three.module.js';
-import {shellFaces} from './structure-shell.js?v=2.28.110';
+import {shellFaces} from './structure-shell.js?v=2.28.114';
 
 export const SURFACE_ZONES={
-  signal:{floor:['floor_a','floor_b'],wall:['wall_a','wall_b'],floorScale:2.5,capTint:'#77746e'},
+  signal:{floor:['floor_a','floor_b'],wall:['wall_a','wall_b'],floorScale:2.5,capTint:'#2c2f32'},
 };
 // Colour grade on the painted surfaces. ?bunkerTint=cool previews a less brown, grey-green take.
 const TINT=typeof location!=='undefined'?new URLSearchParams(location.search).get('bunkerTint'):null;
@@ -20,13 +20,13 @@ let cache=null;
 export function loadSurfaceTextures(base,zone='signal',{anisotropy=1}={}){
   if(cache)return cache;
   const z=SURFACE_ZONES[zone],loader=new THREE.TextureLoader(),out={};
-  const load=name=>{const t=loader.load(new URL(`${zone}/${name}.jpg?v=2.28.110`,base).href);
+  const load=name=>{const t=loader.load(new URL(`${zone}/${name}.jpg?v=2.28.114`,base).href);
     t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=anisotropy;return t;};
   [out.floorA,out.floorB]=z.floor.map(load);[out.wallA,out.wallB]=z.wall.map(load);
   out.wallA.wrapT=out.wallB.wrapT=THREE.ClampToEdgeWrapping;
-  out.decals=loader.load(new URL(`${zone}/decals.webp?v=2.28.110`,base).href);
+  out.decals=loader.load(new URL(`${zone}/decals.webp?v=2.28.114`,base).href);
   out.decals.colorSpace=THREE.SRGBColorSpace;out.decals.anisotropy=anisotropy;
-  out.props=loader.load(new URL(`${zone}/props.jpg?v=2.28.110`,base).href);
+  out.props=loader.load(new URL(`${zone}/props.jpg?v=2.28.114`,base).href);
   out.props.colorSpace=THREE.SRGBColorSpace;out.props.anisotropy=anisotropy;
   out.zone=z;cache=out;return out;
 }
@@ -38,7 +38,7 @@ float prbNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
   return mix(mix(prbHash(i),prbHash(i+vec2(1,0)),f.x),mix(prbHash(i+vec2(0,1)),prbHash(i+vec2(1,1)),f.x),f.y);}
 float prbFbm(vec2 p){return prbNoise(p)*.65+prbNoise(p*2.7+11.3)*.35;}`;
 
-function mixMaterial(a,b,{key,uv,mask,roughness,glow=0}){
+function mixMaterial(a,b,{key,uv,mask,roughness,glow=0,shade=''}){
   const m=new THREE.MeshStandardMaterial({color:'#ffffff',roughness,metalness:0});
   m.onBeforeCompile=shader=>{
     shader.fragmentShader='#define PRB_SAT '+SURFACE_GRADE.sat.toFixed(2)+'\n#define PRB_TINT vec3('+SURFACE_GRADE.tint.map(v=>v.toFixed(2)).join(',')+')\n'+shader.fragmentShader;
@@ -53,7 +53,7 @@ function mixMaterial(a,b,{key,uv,mask,roughness,glow=0}){
         float prbM=smoothstep(.46,.66,${mask});
         vec3 prbCol=mix(texture2D(prbA,prbUv).rgb,texture2D(prbB,prbUv).rgb,prbM);
         {float prbL=dot(prbCol,vec3(.299,.587,.114));prbCol=mix(vec3(prbL),prbCol,PRB_SAT)*PRB_TINT;}
-        diffuseColor.rgb*=prbCol;`)
+        diffuseColor.rgb*=prbCol;${shade}`)
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*'+glow.toFixed(3)+';');
   };
   m.customProgramCacheKey=()=>'prb-surface-'+key+glow+TINT;
@@ -67,8 +67,13 @@ export function floorMaterial(tex){
 export function wallMaterial(tex){
   // vertical faces get little key light from the top-down rig: a small self-lit share keeps the
   // painted wall readable (Hollowcore-style) without adding lights
-  return mixMaterial(tex.wallA,tex.wallB,{key:'wall',roughness:.92,glow:.32,
-    uv:'vPrbUv',mask:'prbFbm(vec2(vPrbW.x+vPrbW.z,vPrbW.y*.5)*.35+7.7)'});
+  // Readability (playtest Dec 2026: "can't see where floor ends and wall starts"): faces darken
+  // toward their foot (the floor seam reads as a crisp shadow line) and get a pale lip just under
+  // the dark cap, so every wall outline reads as light edge over dark face over light floor.
+  return mixMaterial(tex.wallA,tex.wallB,{key:'wall',roughness:.92,glow:.26,
+    uv:'vPrbUv',mask:'prbFbm(vec2(vPrbW.x+vPrbW.z,vPrbW.y*.5)*.35+7.7)',
+    shade:`diffuseColor.rgb*=mix(.42,1.0,smoothstep(.0,.42,vPrbUv.y));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.8,.8),smoothstep(.9,.97,vPrbUv.y)*.85);`});
 }
 
 // One merged floor slab over the planned floor rectangles, UVs from world xz in the shader.
@@ -106,7 +111,8 @@ export function wallShellMesh(walls,tex){
   for(const s of cap)for(let k=0;k<6;k++)index.push(s+k);
   g.addGroup(side.length*6,cap.length*6,1);
   g.setIndex(index);g.computeBoundingSphere();
-  const capMat=new THREE.MeshStandardMaterial({color:tex.zone.capTint,map:tex.floorA,roughness:.95,metalness:0});
+  // Caps are dark and plain (no floor pattern) so a wall top never reads as more floor.
+  const capMat=new THREE.MeshStandardMaterial({color:tex.zone.capTint,map:tex.wallA,roughness:.95,metalness:0});
   const mesh=new THREE.Mesh(g,[wallMaterial(tex),capMat]);mesh.receiveShadow=true;mesh.name='bunker-wall-shell';
   return mesh;
 }

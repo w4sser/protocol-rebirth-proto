@@ -79,6 +79,20 @@ const text = w => w.document.getElementById("app").textContent;
   assert(Number.isFinite(ftue.t.play), "play timestamp recorded");
 }
 
+// 3b) Dec 2026: BIT found and woken in the FTUE raid (wake cutscene) -> the base skips its cold open.
+{
+  const w = boot(null);
+  w.dispatchEvent(new w.Event("pr:splash-finished"));
+  const url = new w.URL(w.launchURL, "http://localhost/");
+  const result = { schema:"protocol-rebirth/raid-result", version:1, raidId:url.searchParams.get("raidId"), seed:url.searchParams.get("seed"),
+    outcome:"extract", area:"bunker", levelsCleared:1, enemiesDefeated:1, nodesLit:1, remainingMs:400000, ftue:true, bitFound:true,
+    extracted:[], lost:[], endedAt:Date.now(), kitLeft:{ medkit:1 } };
+  assert(w.T.ingestRaidResult(result).ok, "BIT-found extraction ingests");
+  w.A.go("base");
+  assert.equal(w.T.state().introSeen, true, "cold open skipped: BIT already woke in the raid");
+  assert(!w.document.querySelector(".intro"), "no cold-open screen after the raid wake");
+}
+
 // 4) Cold open shows once, after the first extraction; Core is the single next step on return.
 {
   const w = boot(null);

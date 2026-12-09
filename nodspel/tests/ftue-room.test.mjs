@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createRound,initEquip,takeDamage,tickRound,activateNode,enterExit,collectLoot,detonateDrum} from '../round.js?v=2.28.110';
-import {FTUE,ftueAssist,initFtueRound} from '../ftue.js?v=2.28.110';
-import {applyIntroEncounter} from '../progression-goal.js?v=2.28.110';
-import {createWeapon,fireAimedWeapon,stepWeapon} from '../weapon.js?v=2.28.110';
-import {traceTargets} from '../physics.mjs?v=2.28.110';
+import {createRound,initEquip,takeDamage,tickRound,activateNode,enterExit} from '../round.js?v=2.28.114';
+import {FTUE,ftueAssist,initFtueRound} from '../ftue.js?v=2.28.114';
+import {applyIntroEncounter} from '../progression-goal.js?v=2.28.114';
+import {createWeapon,fireAimedWeapon,stepWeapon} from '../weapon.js?v=2.28.114';
+import {traceTargets} from '../physics.mjs?v=2.28.114';
 const seeds=['ftue','alpha','beta','gamma','delta','one','two','three','four','five'];
 const goal={parts:[{id:'scrap_alloy',kind:'item',need:2,secured:0}]};
 function setup(seed='ftue',attempts=0,intro=true){
@@ -15,62 +15,51 @@ function setup(seed='ftue',attempts=0,intro=true){
   return r;
 }
 const solids=r=>[...r.level.walls,...r.level.boxes,...r.level.nodes.map(n=>({x:n.x,z:n.z,w:1.4,d:1.4}))];
-test('across seeds, the player has a calm approach to a lone enemy and a distant explosive pair',()=>{
+const inside=(room,p,m=0)=>Math.abs(p.x-room.x)<=room.w/2-m&&Math.abs(p.z-room.z)<=room.d/2-m;
+// Just inside the fight room's entrance, where the player first sees the guard.
+const entrance=room=>({x:room.x+room.incoming.x*(room.w/2-1.2),z:room.z+room.incoming.z*(room.d/2-1.2)});
+function killGuard(r){
+  const e=r.level.enemies[0],w=createWeapon(),p=entrance(r.level.rooms[1]);
+  assert.ok(fireAimedWeapon(w,r,p,{x:e.x-p.x,z:e.z-p.z},100,solids(r)));
+  stepWeapon(w,r,300,.4,solids(r));
+  return e;
+}
+// Graff playtest (Dec 2026): one lesson per room -- move and shoot, find the hostile, find BIT, extract.
+test('the FTUE strings three rooms: an empty start room, one guard, then dormant BIT and the exit',()=>{
   for(const seed of seeds)for(const intro of [false,true]){
-    const r=setup(seed,0,intro),p=r.level.start,group=r.level.enemies.slice(1),barrel=r.level.barrels[0];
-    assert.equal(r.level.enemies.length,3);
-    assert.ok(barrel&&!barrel.active);
-    assert.equal(r.level.encounters.length,0);
-    assert.equal(r.level.spawners.length,0);
-    assert.ok(r.level.enemies.every(e=>e.active&&!e.aggro));
-    assert.ok(Math.hypot(r.level.enemies[0].x-p.x,r.level.enemies[0].z-p.z)>5);
-    assert.ok(group.every(e=>Math.hypot(e.x-p.x,e.z-p.z)>7));
-    assert.ok(group.every(e=>Math.hypot(e.x-barrel.x,e.z-barrel.z)<barrel.blastRadius));
-    assert.notEqual(traceTargets(p,r.level.enemies[0],solids(r),[])?.kind,'wall');
+    const r=setup(seed,0,intro),L=r.level,[first,fight,last]=L.rooms;
+    assert.equal(L.rooms.length,3,seed);
+    assert.ok(inside(first,L.start,.5),'player starts in room 1');
+    assert.equal(L.enemies.length,1);
+    assert.ok(L.enemies.every(e=>!inside(first,e)&&inside(fight,e,.5)&&e.active&&!e.aggro),'the only enemy waits in room 2');
+    assert.ok(!inside(first,L.exit)&&inside(last,L.exit,.5),'no exit in the start room');
+    assert.equal(L.nodes.length,1);
+    assert.ok(L.nodes[0].ftueBit&&inside(last,L.nodes[0],.5),'dormant BIT lies in room 3');
+    assert.equal(L.lootBoxes.length,0,'no loot: BIT is the find');
+    assert.equal(L.boxes.length,0);
+    assert.equal(L.barrels.length,0);
+    assert.equal(L.encounters.length,0);
+    assert.equal(L.spawners.length,0);
+    assert.equal(L.hazards.length,0);
+    const p=entrance(fight),e=L.enemies[0];
+    assert.ok(Math.hypot(e.x-p.x,e.z-p.z)>e.ftueNoticeRadius,'the guard does not notice the player at the door');
+    assert.notEqual(traceTargets(p,e,solids(r),[])?.kind,'wall','clear shot from the doorway');
   }
 });
-test('ordinary Basic Carbine shots can kill the first unaware grunt',()=>{
+test('an ordinary Basic Carbine shot kills the guard; it drops nothing',()=>{
   for(const seed of seeds){
-    const r=setup(seed),e=r.level.enemies[0],w=createWeapon(),p=r.level.start;
-    assert.ok(fireAimedWeapon(w,r,p,{x:e.x-p.x,z:e.z-p.z},100,solids(r)),seed);
-    stepWeapon(w,r,300,.4,solids(r));
+    const r=setup(seed),e=killGuard(r);
     assert.equal(e.health,0,seed);
     assert.equal(r.enemiesDefeated,1);
+    assert.equal(r.level.lootBoxes.length,0);
   }
 });
-test('the barrel is hittable by a real bullet, killing the grouped enemies',()=>{
-  const r=setup('barrel-hit'),w=createWeapon(),barrel=r.level.barrels[0];
-  const p={x:r.level.rooms[0].x,z:r.level.rooms[0].z+.8};
-  assert.ok(fireAimedWeapon(w,r,p,{x:barrel.x-p.x,z:barrel.z-p.z},100,solids(r)));
-  assert.ok(stepWeapon(w,r,350,.4,solids(r)));
-  assert.equal(barrel.active,true);
-  assert.equal(r.enemiesDefeated,2);
-  assert.equal(r.drumExplosion.kills,2);
-  assert.equal(r.level.enemies[0].health,1);
-});
-test('the drum applies radial knockback, with one detonation and two credited kills',()=>{
-  const r=setup('knockback'),b=r.level.barrels[0],group=r.level.enemies.slice(1),distance=group.map(e=>Math.hypot(e.x-b.x,e.z-b.z));
-  assert.equal(detonateDrum(r,b.id,100,solids(r)),true);
-  assert.deepEqual(group.map(e=>e.health),[0,0]);
-  assert.ok(group.every((e,i)=>Math.hypot(e.x-b.x,e.z-b.z)>distance[i]),'outward pushback regardless of mirrored room side');
-  assert.equal(r.enemiesDefeated,2);
-  assert.equal(detonateDrum(r,b.id,200,solids(r)),false);
-  assert.equal(r.drumExplosion.serial,1);
-  assert.equal(r.enemiesDefeated,2);
-});
-test('player can ignore the barrel and take real materials to extraction',()=>{
+test('picking up BIT opens the exit in the last room',()=>{
   const r=setup('supplies');
-  assert.equal(r.level.lootBoxes[0].item,'scrap_alloy');
-  assert.equal(r.level.lootBoxes[0].quantity,2);
-  assert.equal(r.level.lootBoxes[1].item,'cable');
-  for(const box of r.level.lootBoxes){
-    const units=box.quantity??1;
-    for(let i=0;i<units;i++)collectLoot(r,{x:box.x,z:box.z},100+i*10);
-  }
-  assert.ok(r.bag.scrap_alloy>=2);
-  activateNode(r,r.level.nodes[0].id,300);
-  assert.equal(enterExit(r,r.level.exit,301),'complete');
-  assert.ok(r.extracted.scrap_alloy>=2);
+  killGuard(r);
+  assert.equal(enterExit(r,r.level.exit,500),null,'exit stays shut until BIT is found');
+  activateNode(r,'ftue-bit',600);
+  assert.equal(enterExit(r,r.level.exit,601),'complete');
 });
 test('failure assists remain FTUE-only, while ordinary raids are unchanged',()=>{
   for(const attempts of [0,1,2,3,100]){
