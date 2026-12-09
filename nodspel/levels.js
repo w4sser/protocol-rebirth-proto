@@ -1,14 +1,14 @@
-import {ENEMY_TUNING,ENEMIES} from './enemies.js?v=2.28.102';
-import {generateBigLevel} from './big-level.js?v=2.28.102';
-import '../data/items.js?v=2.28.102';
-import '../data/raid-ftue.js?v=2.28.102';
-import {clearPassageProps} from './archipelago-passages.js?v=2.28.102';
-import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.28.102-bridge1-timber-v2';
-import {townizeLevel} from './town-layout.js?v=2.28.102';
-import {applyEncounters,ensureRearClearance,walkMap} from './encounters.js?v=2.28.102';
-import '../data/raid-combat.js?v=2.28.102';
-import '../data/raid-junction.js?v=2.28.102';
-import '../data/raid-shelf.js?v=2.28.102';
+import {ENEMY_TUNING,ENEMIES} from './enemies.js?v=2.28.110';
+import {generateBigLevel} from './big-level.js?v=2.28.110';
+import '../data/items.js?v=2.28.110';
+import '../data/raid-ftue.js?v=2.28.110';
+import {clearPassageProps} from './archipelago-passages.js?v=2.28.110';
+import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.28.110-bridge1-timber-v2';
+import {townizeLevel} from './town-layout.js?v=2.28.110';
+import {applyEncounters,ensureRearClearance,walkMap} from './encounters.js?v=2.28.110';
+import '../data/raid-combat.js?v=2.28.110';
+import '../data/raid-junction.js?v=2.28.110';
+import '../data/raid-shelf.js?v=2.28.110';
 // Seeded level design: dimensions, connections, cover and placement live here.
 export const RULES=Object.freeze({
   earlyLoot:globalThis.DATA.raidFtue.earlyLoot,
@@ -176,12 +176,12 @@ export const RULES=Object.freeze({
   drum:{r:.62,hitsToDetonate:1,blastRadius:2.5,damage:5,knockback:1.5,playerDamage:18,playerKnockback:1.4,chainRadius:3,chainDelayMs:320,introRange:6},
   // v2.6.0 combat feel (docs/design-combat-feel-oct28.md §2.1/2.2/2.4.1): kill confirmation, hitstop and dodge i-frames.
   feedback:{hitFlashMs:240,damageNumberMs:700,meshFlashMs:80,deathAnimMs:350,killMarkerMs:300,muzzleFlashMs:50,muzzleOffset:.88,recoilMs:60,recoilDistance:.08,firePulseMs:120,hapticShotMs:12,hapticKillMs:25,roomClearMs:1000,
-    burst:{particles:12,size:.08,speed:2.5,lifeSeconds:.5,lift:1.8,gravity:6},cameraShake:{hit:{distance:.05,ms:80},kill:{distance:.12,ms:150},playerDamage:{distance:.15,ms:200}}},
+    burst:{particles:12,size:.08,speed:2.5,lifeSeconds:.5,lift:1.8,gravity:6},cameraShake:{hit:{distance:.09,ms:110},kill:{distance:.22,ms:200},playerDamage:{distance:.26,ms:240}}},
   // Perk picker waits killDelayMs after the last kill in the room, and safePick() must stay true for calmMs straight
   // before the picker opens (the raid timer keeps running during this wait; see perks.js pickReady()).
   perkPick:{killDelayMs:1000,calmMs:600},
   // Hitstop: a brief freeze of the paused game clock (perks.js hitstop()), not a second clock. Kill confirmation.
-  hitstop:{hitMs:40,killMs:90,lastKillMs:140},
+  hitstop:{hitMs:45,killMs:100,lastKillMs:150},
   dash:{distance:4.8,durationSeconds:.22,cooldownMs:2500,iframeMs:150},
   bit:{healPerSecond:5,followDistance:1.6,followSpeed:7,radius:.18,
     // M40 expressive-companion tuning (docs/art-direction.md "M40"): threatRange/extractRange are the
@@ -216,7 +216,7 @@ export const RULES=Object.freeze({
       resistantEncounters:['guard','turret','shield_turret'],
     }},
   killReward:{ammo:1,health:12},enemyHealth:3,combat:{detectRange:10,range:7,cooldownMs:1400,damage:22,bulletSpeed:9,graceMs:3000,standoff:3.5},
-  aimControls:{deadZonePx:8,responseSeconds:.06,maxTurnRadiansPerSecond:12,stickRadiusPx:48,tapMs:200,zoneFraction:.45},
+  aimControls:{deadZonePx:8,responseSeconds:.06,maxTurnRadiansPerSecond:12,stickRadiusPx:48,tapMs:400,zoneFraction:.45},
   weapon:{coneHalfAngleDegrees:8,range:7,damage:1,capacity:3,reloadMs:700,shotIntervalMs:180,bulletSpeed:19,shotRadius:.32,enemyHitboxMargin:globalThis.DATA.raidCombat.enemyHitboxMargin,nearMissRadius:globalThis.DATA.raidCombat.nearMissRadius,assistAngleDegrees:12,assistWidth:1.1,assistStrength:.65,knockback:0,pellets:1,homingDegreesPerSecond:90,homingAngleDegrees:20},
 });
 // Pure function of (seed, level): which hand-authored layout of the level's pool a raid uses.

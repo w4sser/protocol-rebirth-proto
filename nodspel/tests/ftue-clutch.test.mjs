@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createRound,activateNode,enterExit,exitIsOpen,tickRound,detonateDrum} from '../round.js?v=2.28.102';
-import {initFtueRound} from '../ftue.js?v=2.28.102';
-import {stepStakes} from '../stakes.js?v=2.28.102';
+import {createRound,activateNode,enterExit,exitIsOpen,tickRound,detonateDrum} from '../round.js?v=2.28.110';
+import {initFtueRound} from '../ftue.js?v=2.28.110';
+import {stepStakes} from '../stakes.js?v=2.28.110';
 import * as THREE from '../vendor/three.module.js';
-import {buildWorld} from '../world.js?v=2.28.102';
+import {buildWorld} from '../world.js?v=2.28.110';
 
 function setup(){
   const r=createRound('ftue-opening',0);

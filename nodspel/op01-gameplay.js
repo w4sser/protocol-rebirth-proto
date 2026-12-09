@@ -10,9 +10,9 @@
  * and the hand-mounted weapon stays aligned while LODs switch.
  */
 import * as THREE from './vendor/three.module.js';
-import {pbrEnvironment} from './environment-look.js?v=2.28.102';
+import {pbrEnvironment} from './environment-look.js?v=2.28.110';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import '../data/raid-operator.js?v=2.28.102';
+import '../data/raid-operator.js?v=2.28.110';
 
 export const OP01_GAME_PATHS=Object.freeze([
   '../assets/operators/OP01_Game_LOD0.glb',
@@ -121,8 +121,10 @@ const delta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 export function createOP01FacingLatch(){
   const facing={x:0,z:-1};
   let yaw=Math.PI,initialized=false,locked=false,steering=false,shotHold=0;
-  const TURN_RATE=3.25;  // maximum radians per second
-  const TURN_EASE=.20;  // smooth final approach
+  // Faster turning (Graff playtest, Dec 2026: "the soldier needs a faster turn speed"):
+  // ~345 deg/s and a shorter ease, still a visible turn rather than a 180-degree snap.
+  const TURN_RATE=10.0; // maximum radians per second (3.25 -> 6 -> 10, Robert 9 Dec 2026: still too slow)
+  const TURN_EASE=.06;  // smooth final approach (was .20, then .10)
   const SNAP_EPS=.025;
   const SHOT_HOLD=.14;  // avoid the first-frame post-fire snap
   function face(x,z){

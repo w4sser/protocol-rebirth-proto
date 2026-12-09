@@ -3,6 +3,9 @@
 // This never modifies level geometry or requests remote assets by itself.
 export function useTexturedGround(area,search=''){
   const params=new URLSearchParams(search);
+  // Bunker art direction v1 (Dec 2026): painted floor/wall surfaces (bunker-surfaces.js) replace the
+  // ground pass in the bunker. ?bunkerLook=old brings back the previous textured ground for comparison.
+  if(area==='bunker'&&params.get('bunkerLook')!=='old')return false;
   return params.get('ground')!=='0'&&!(area==='archipelago'&&params.get('archVisual')==='v2');
 }
 export function archipelagoDressingConfig({area,search='',quality='high'}={}){

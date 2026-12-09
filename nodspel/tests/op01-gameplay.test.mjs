@@ -363,7 +363,8 @@ test('OP01 aims immediately, then eases toward movement without snapping',async(
   assert(dot(facing.direction,fired)>.999,'no immediate post-shot rotation');
   for(let i=0;i<6;i++)facing.resolve(false,north,null,1/60,true);
   assert(dot(facing.direction,fired)>.999,'brief shot hold prevents snap-back');
-  for(let i=0;i<8;i++)facing.resolve(false,north,null,1/60,true);
+  // 4 frames (was 8): at 10 rad/s (Dec 2026) eight frames already cover ~75 degrees
+  for(let i=0;i<4;i++)facing.resolve(false,north,null,1/60,true);
   const turning=copy();
   assert(dot(turning,fired)>.65,'do not snap 180 degrees to walking direction');
   assert(dot(turning,north)>dot(fired,north),'start rotating toward walking heading');
@@ -436,7 +437,9 @@ test('OP01 visual turn uses real elapsed time while keeping a maximum frame step
   }
   // The previous 40ms gameplay-step cap made returning very slow when
   // screenshots or a weak GPU produced fewer rAF callbacks.
-  for(let i=0;i<4;i++){
+  // One step (was four): since the Dec 2026 turn-speed raises (10 rad/s) a 180-degree turn completes
+  // in ~0.3 s, so longer runs would legitimately finish the turn.
+  for(let i=0;i<1;i++){
     standard.resolve(false,north,null,.04,true);
     slowDevice.resolve(false,north,null,.2,true);
   }
