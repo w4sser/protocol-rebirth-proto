@@ -2,12 +2,13 @@
 // Collision always stays in level data; the kit only replaces visuals. Loader = town's loadKit
 // (parallel limit, timeouts, retries, per-asset box stand-in); null if most of the kit fails.
 import * as THREE from './vendor/three.module.js';
-import {shellMesh,wallSolids} from './structure-shell.js?v=2.28.114';
-import {renderWalls} from './render-walls.js?v=2.28.114';
-import {loadKit,instance} from './town.js?v=2.28.114';
-import {rngFrom} from './art.js?v=2.28.114';
-import {fitStructure,groundPatchParts} from './environment-look.js?v=2.28.114';
-import {loadSurfaceTextures,floorMesh,wallShellMesh,decalMesh,coverMesh,DECAL} from './bunker-surfaces.js?v=2.28.114';
+import {shellMesh,wallSolids} from './structure-shell.js?v=2.28.115';
+import {renderWalls} from './render-walls.js?v=2.28.115';
+import {loadKit,instance} from './town.js?v=2.28.115';
+import {rngFrom} from './art.js?v=2.28.115';
+import {fitStructure,groundPatchParts} from './environment-look.js?v=2.28.115';
+import {loadSurfaceTextures,floorMesh,wallShellMesh,decalMesh,coverMesh,DECAL} from './bunker-surfaces.js?v=2.28.115';
+import {bunkerTheme,isRockWall,rockMesh,clipToPlinth,rockLamps,FORTET} from './bunker-rock.js?v=2.28.115';
 // Mirrors assets/env/bunker/manifest.json approx_dimensions_m (tests keep them in sync).
 export const BUNKER_DIMS={
   floor_concrete_2m_a:[2, 0.05, 2],
@@ -100,13 +101,16 @@ export const BUNKER_KINDS=Object.keys(BUNKER_DIMS);
 export const bunkerLoad={failed:[],retried:0,ms:0};
 let cache=null;
 // Painted floor/wall textures (art direction v1). null = flat-colour fallback (tests, load failure).
-let surfaces=null;
+let surfaces=null,surfaceBase=null;
+// ?bunker=fortet: blasted-rock outer walls, wet floor, amber lamps (concept koncept-fortet-paintover-v2).
+const THEME=typeof location!=='undefined'?bunkerTheme(location.search):null;
+export function bunkerThemeActive(){return surfaces?THEME:null;}
 export function bunkerSurfaces(){return surfaces;}
 export function loadBunkerAssets(base,opts={}){
   if(cache)return cache;
   const oldLook=typeof location!=='undefined'&&new URLSearchParams(location.search).get('bunkerLook')==='old';
-  if(!oldLook)try{surfaces=loadSurfaceTextures(new URL('../surfaces/',base),'signal',{anisotropy:opts.anisotropy??4});}catch(e){console.warn('[bunker] painted surfaces unavailable',e);surfaces=null;}
-  const items=BUNKER_KINDS.map(k=>({key:k,url:`${k}.glb?v=2.28.114`,dims:BUNKER_DIMS[k]}));
+  if(!oldLook)try{surfaceBase=new URL('../surfaces/',base);surfaces=loadSurfaceTextures(surfaceBase,'signal',{anisotropy:opts.anisotropy??4});}catch(e){console.warn('[bunker] painted surfaces unavailable',e);surfaces=null;}
+  const items=BUNKER_KINDS.map(k=>({key:k,url:`${k}.glb?v=2.28.115`,dims:BUNKER_DIMS[k]}));
   if(typeof window!=='undefined')window.__bunkerLoad=bunkerLoad;
   cache=loadKit(base,items,{report:bunkerLoad,...opts}).then(a=>{if(bunkerLoad.failed.length>items.length/2)return null;
     // the kit's emissive atlas is authored at full strength: tame it so cable/CRT accents don't wash out at night;
@@ -233,7 +237,8 @@ export function buildBunker(level,group,assets,Q){
   for(const f of floorTiles){const r=rng(),k=f.corridor?'floor_grate_2m':r<.7?'floor_concrete_2m_a':r<.9?'floor_concrete_2m_b':'floor_concrete_2m_c';
     if(S){painted.push(f);continue;} // painted look: corridors use the same painted floor as rooms
     add(k,{x:f.x,z:f.z,y:f.y-.05,sx:f.w/2,sz:f.d/2});}
-  if(painted.length)group.add(floorMesh(painted,S));
+  const F=S&&THEME==='fortet';
+  if(painted.length){const fm=floorMesh(painted,S);if(F)fm.material.roughness=FORTET.floorRoughness;group.add(fm);}
   // walls: 2 m segments along the long axis, scaled to level height/thickness
   // Preserve the seeded cover/decal choices when replacing the wall renderer.
   planWalls(level,rng);
@@ -241,7 +246,9 @@ export function buildBunker(level,group,assets,Q){
   // open for a snag-free capsule (v2.28.66) otherwise reads as a missing wall corner (v2.28.75).
   // renderWalls() closes the Depth doorway stub and clips mismatched-height L/T overlaps
   // (PRB-11) -- render-only, collision (level.walls) never changes.
-  const wallShell=S?wallShellMesh(raiseBackWalls(level,renderWalls(level)),S):shellMesh(wallSolids(renderWalls(level)),['#303c50','#354858','#69718a','#39545d']);
+  const shellWalls=S?raiseBackWalls(level,renderWalls(level)):null;
+  if(F){const rock=rockMesh(shellWalls,level.floors,surfaceBase,{anisotropy:low?1:4});rock.castShadow=!low;group.add(rock);}
+  const wallShell=S?wallShellMesh(F?clipToPlinth(shellWalls,level.floors):shellWalls,S):shellMesh(wallSolids(renderWalls(level)),['#303c50','#354858','#69718a','#39545d']);
   wallShell.name='bunker-wall-shell';wallShell.castShadow=!low;group.add(wallShell);
   // cover: kit piece fitted to the collision footprint so what you see is what blocks
   level.boxes.forEach(b=>{const k=COVER_KINDS[Math.floor(rng()*COVER_KINDS.length)];if(!S)add(k,{x:b.x,z:b.z,ry:0,...fit(k,b.w,b.h,b.d)});});
@@ -252,11 +259,13 @@ export function buildBunker(level,group,assets,Q){
   // Wall lamps require at least 1.5 m of wall height. Lower cutaway walls
   // may carry non-luminous service dressing, never lamps or their light pools.
   level.walls.forEach((b,i)=>{const along=b.w>=b.d,L=along?b.w:b.d;if(L<4||b.h<.8)return;
+    if(F&&isRockWall(b,level.floors))return; // rock walls get their own lamps below; pipes would float
     const k=b.h>=1.5?'lamp_wall_amber_on':dressing[i%dressing.length],off=(along?b.d:b.w)/2+.03;
     const inside=sign=>level.floors.some(f=>Math.abs(b.x+(along?0:sign*(off+.5))-f.x)<f.w/2&&Math.abs(b.z+(along?sign*(off+.5):0)-f.z)<f.d/2);
     const s=inside(1)?1:inside(-1)?-1:0;if(!s)return;
     const t={x:b.x+(along?0:s*off),z:b.z+(along?s*off:0),y:Math.max(.18,b.h-.48),ry:along?(s>0?Math.PI:0):(s>0?-Math.PI/2:Math.PI/2)};
     add(k,t);if(k==='lamp_wall_amber_on'){const lx=t.x+(along?0:s*.65),lz=t.z+(along?s*.65:0);anchors.push({...t,lightX:lx,lightZ:lz,color:S?zoneAt(level,zones,lx,lz).color:'#FF9D4D'});}});
+  if(F)for(const t of rockLamps(level.walls,level.floors)){add('lamp_wall_amber_on',t);anchors.push({...t,color:FORTET.lamp});}
   // A single exposed foundation boundary replaces overlapping per-room slabs.
   const foundation=shellMesh(level.floors.map(f=>({x:f.x,z:f.z,y:(f.y??0)-.4005,w:f.w+1.2,d:f.d+1.2,h:.699})),[S?'#141619':'#20283f']);
   foundation.name='bunker-foundation-shell';group.add(foundation);
@@ -272,12 +281,14 @@ export function buildBunker(level,group,assets,Q){
     for(const zn of ZONES){const list=anchors.filter(a=>a.color===zn.color).map(a=>({x:a.lightX,z:a.lightZ,y:.004,sx:6,sz:6}));
       const wash=(level.rooms??[]).filter((r,i)=>zones[i]===zn).map(r=>({x:r.x,z:r.z,y:.0035,sx:r.w*1.35,sz:r.d*1.35}));
       if(list.length)instance(group,groundPatchParts({color:zn.color,opacity:low?.26:.2,additive:true}),list);
-      if(wash.length)instance(group,groundPatchParts({color:zn.color,opacity:low?.34:.3,additive:true}),wash);}}
+      if(wash.length&&!F)instance(group,groundPatchParts({color:zn.color,opacity:low?.34:.3,additive:true}),wash);}}
+  if(F){const amber=anchors.filter(a=>a.color===FORTET.lamp).map(a=>({x:a.lightX,z:a.lightZ,y:.004,sx:4.2,sz:4.2}));
+    if(amber.length)instance(group,groundPatchParts({color:FORTET.lamp,opacity:low?.14:.1,additive:true}),amber);}
   // floor decals (no collision); hazard stripes framing shock pads, a subtle cyan arrow at the exit
   const nDec=Math.round(level.floors.reduce((a,f)=>a+f.w*f.d,0)/(low?60:30));
   for(let i=0;i<nDec;i++){const f=level.floors[Math.floor(rng()*level.floors.length)];if(S){rng();rng();rng();rng();continue;}add(FLOOR_DECALS[Math.floor(rng()*FLOOR_DECALS.length)],{x:f.x+(rng()-.5)*(f.w-1.5),z:f.z+(rng()-.5)*(f.d-1.5),y:LAYER.decal+(i%4)*.001,ry:rng()*Math.PI*2});}
   for(const h of level.hazards??[])add('decal_hazard_stripes',{x:h.x,z:h.z,y:LAYER.decal,...fit('decal_hazard_stripes',h.w+.5,.01,h.d+.5)});
-  if(S)group.add(decalMesh(planPaintedDecals(level,rngFrom(`${level.seed}:decals`),low),S));
+  if(S)group.add(decalMesh(planPaintedDecals(F?{...level,walls:level.walls.filter(w=>!isRockWall(w,level.floors))}:level,rngFrom(`${level.seed}:decals`),low),S));
   const CAST=k=>!k.startsWith('decal')&&!k.startsWith('floor')&&k!=='moss_patch'&&k!=='water_puddle';
   for(const [k,list] of by){const decal=!CAST(k);
     for(const im of instance(group,assets[k],list,{cast:!low&&!decal,receive:true}))if(decal&&!k.startsWith('floor')){
