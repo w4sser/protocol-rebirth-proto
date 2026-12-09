@@ -11,6 +11,13 @@ RAID_FTUE_ROOT.DATA.raidFtue = Object.freeze({
   // and shoot popups), room 2 holds one unaware guard, room 3 holds dormant BIT and the exit. BIT is
   // picked up with the node hold and opens the exit. No loot: the Core's alloy is topped up on the
   // first extraction (app.js), and there is no exit in the room the player starts in.
+  // Played when the player picks dormant BIT up in room 3 (Dec 2026): the cold open's wake moment,
+  // moved into the raid. Same art and lines as the base cold open, which is then skipped.
+  bitWake:{
+    lines:["You're… back?","You're late… but you're back.","Somewhere past the dark, the Rebirth Core is still waiting."],
+    voice:'youre-back',button:'CONTINUE',
+    backdrop:'../assets/production/coldopen/bunker-discovery-arch-v1.webp',bit:'../assets/production/coldopen/bit-coldopen-v1.webp',
+  },
   opening:{
     rooms:3,
     start:{f:-3.4,s:0},

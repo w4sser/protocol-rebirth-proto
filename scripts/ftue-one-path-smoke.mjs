@@ -37,7 +37,7 @@ try{
   const extract=async items=>{const nav=page.waitForNavigation({waitUntil:'networkidle0',timeout:60000});await page.evaluate(items=>__NR.extractDemo(items),items);await nav;await page.waitForFunction(()=>window.A);};
   await page.goto(base,{waitUntil:'networkidle0'});await page.waitForFunction(()=>window.A);await page.evaluate(()=>{document.getElementById('splash')?.remove();window.dispatchEvent(new Event('pr:splash-finished'));});await page.waitForFunction(()=>window.__launchUrl);await launchRaid(await page.evaluate(()=>__launchUrl));
   // Voice-producing events also stay silent while BIT sleeps; SFX continue normally.
-  await page.evaluate(async()=>{window.__voiceRequests=[];const voice=PR_AUDIO.voice.bind(PR_AUDIO);PR_AUDIO.voice=(name,...args)=>{__voiceRequests.push(name);return voice(name,...args);};const {audioEvent}=await import('./audio.js?v=2.28.112');audioEvent('bag-full');audioEvent('extract-revealed');});
+  await page.evaluate(async()=>{window.__voiceRequests=[];const voice=PR_AUDIO.voice.bind(PR_AUDIO);PR_AUDIO.voice=(name,...args)=>{__voiceRequests.push(name);return voice(name,...args);};const {audioEvent}=await import('./audio.js?v=2.28.113');audioEvent('bag-full');audioEvent('extract-revealed');});
   assert.equal(await page.evaluate(()=>__voiceRequests.length),0,'no BIT event voice before wake');
   // Three-room FTUE (Dec 2026): walk up to the lone guard in room 2. No barrel any more; BIT stays asleep.
   await page.evaluate(()=>{const r=__NR.round();const g=r.level.enemies.find(e=>e.id==='ftue-solo');if(!g)throw Error('FTUE guard missing');if(r.level.barrels?.length)throw Error('FTUE barrel should be gone');__NR.teleport(g.x+2,g.z);for(const e of r.level.enemies)e.aggro=false;});
