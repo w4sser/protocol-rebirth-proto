@@ -91,6 +91,9 @@ try {
       if (process.env.COASTAL_FOCUS==='1') params.set('polyforkMode','coastal');
       if (process.env.POLYFORK_OVERRIDE==='1') {params.set('polyfork','1');params.set('polyforkMode','coastal');}
       if (process.env.MILITARY_FOCUS==='1') {params.delete('polyfork');params.delete('polyforkMode');params.set('seed','military-qa-01');}
+      // The bunker now uses painted surfaces instead of the ground pass (art direction v1); this smoke
+      // validates the ground system, so it opts the bunker back into the previous look.
+      if (area==='bunker') params.set('bunkerLook','old');
       await page.goto(BASE+'/nodspel/?'+params,{waitUntil:'load'});
       await sleep(2200);
       await page.evaluate(()=>{
