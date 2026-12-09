@@ -6,7 +6,7 @@ import {perkState,cards} from '../perks.js';
 function arena(perk=true){
   const r=createRound('ricochet',0);
   const enemy=(id,x,z)=>({id,kind:'enemy',aggro:true,facing:0,type:'grunt',x,z,r:.48,health:10,active:true});
-  Object.assign(r.level,{enemies:[enemy('first',0,-3),enemy('near',2,-3),enemy('third',3,-3)],nodes:[],walls:[],boxes:[]});
+  Object.assign(r.level,{enemies:[enemy('first',0,-3),enemy('near',2,-3),enemy('third',3,-3)],nodes:[],walls:[],boxes:[],barrels:[],shelves:[],junctions:[]}); // isolated arena: no seeded drums in the line of fire
   if(perk)perkState(r).taken=['ricochet'];
   return r;
 }

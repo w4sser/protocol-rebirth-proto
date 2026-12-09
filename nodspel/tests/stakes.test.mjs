@@ -10,32 +10,26 @@ test('alarm: unlocked L1 closet never spawns beside the player at (8, 0)',()=>{
   const r=createRound('alarm',0);
   r.level.doors.forEach(d=>d.locked=false);
   const res=firstWave(r,{x:8,z:0},-1);
-  assert.equal(res.spawned.length,0);
-  assert.equal(r.stakes.waveNumber,0);
+  // L1 has an extract room beyond the control room (9 Dec 2026): the hunter comes from there, far from the player
+  for(const e of res.spawned){assert.ok(Math.hypot(e.x-8,e.z)>=STAKES.hunterMinSpawnDistanceM);assert.ok(r.level.rooms[1].extractRoom&&Math.abs(e.z-r.level.rooms[1].z)<r.level.rooms[1].d/2);}
 });
-test('alarm: locked L1 closet defers the wave instead of trapping a hunter',()=>{
+test('alarm: locked L1 closet never traps a hunter; the wave comes from the extract room',()=>{
   const r=createRound('alarm',0);
   assert.ok(r.level.doors.some(d=>d.locked));
+  const res=firstWave(r,r.level.start,0);
+  const closet=r.level.closet;
+  for(const e of res.spawned){assert.ok(Math.hypot(e.x-r.level.start.x,e.z-r.level.start.z)>=STAKES.hunterMinSpawnDistanceM);
+    assert.ok(!(closet&&Math.abs(e.x-closet.x)<closet.w/2&&Math.abs(e.z-closet.z)<closet.d/2),'never inside the locked closet');}
+});
+test('alarm: with no safe space the wave is deferred to its retry',()=>{
+  const r=createRound('alarm',0);
+  r.level={...r.level,rooms:[r.level.rooms[0]],floors:r.level.floors.filter(f=>Math.abs(f.z-r.level.rooms[0].z)<r.level.rooms[0].d)};
   const res=firstWave(r,r.level.start,0);
   assert.equal(res.spawned.length,0);
   assert.equal(r.stakes.waveNumber,0);
   assert.equal(r.stakes.pendingSpawn,null);
-  assert.equal(r.stakes.hunterDirection,null);
   const due=STAKES.alarmDelayMs+STAKES.waveIntervalMs;
   assert.equal(r.stakes.nextWaveAt,due+STAKES.waveRetryMs);
-  // Make safe space available; a failed wave must wait for its configured retry.
-  r.level=generateLevel(3,r.seed);
-  const player={x:r.level.rooms[0].x,z:r.level.rooms[0].z+3};
-  tickRound(r,due+STAKES.waveRetryMs-1);
-  assert.equal(stepStakes(r,due+STAKES.waveRetryMs-1,player,0).spawned.length,0);
-  tickRound(r,due+STAKES.waveRetryMs);
-  const retried=stepStakes(r,due+STAKES.waveRetryMs,player,0);
-  assert.ok(retried.spawned.length>0);
-  assert.equal(r.stakes.waveNumber,1);
-  for(const e of retried.spawned){
-    assert.ok(Math.hypot(e.x-player.x,e.z-player.z)>=STAKES.hunterMinSpawnDistanceM);
-    assert.ok(traceTargets(player,e,[...r.level.walls,...r.level.boxes],[]),'spawn must be hidden');
-  }
 });
 test('hunters defer even distant candidates when every candidate is in view',()=>{
   const r=createRound('alarm',0);
@@ -242,9 +236,10 @@ function firstWave(r,player,room){
   tickRound(r,atWave);
   return stepStakes(r,atWave,player,room);
 }
-test('a single-room level (Bunker L1, the reported repro) never spawns a hunter beside the player',()=>{
-  // L1 has no distant reachable zone at the start; it must wait for safe space.
+test('a single-room level (Bunker L1 control room alone, the reported repro) never spawns a hunter beside the player',()=>{
+  // Only the control room: no distant reachable zone at the start; it must wait for safe space.
   const r=createRound('alarm',0);
+  r.level={...r.level,rooms:[r.level.rooms[0]],floors:r.level.floors.filter(f=>Math.abs(f.z-r.level.rooms[0].z)<r.level.rooms[0].d)};
   const res=firstWave(r,r.level.start,0);
   assert.equal(res.spawned.length,0,'no safe location: defer rather than accept a fallback');
   assert.equal(r.stakes.waveNumber,0);

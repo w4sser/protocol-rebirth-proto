@@ -28,7 +28,7 @@ test('wide shots cannot graze a target hidden around a wall corner',()=>{
   stepWeapon(w,r,100,.3,[{x:2,z:.7,w:.2,d:.5}]);assert.equal(foe.health,2);
 });
 test('one miss plus two forgiving hits defeats level one and still leaves reload available',()=>{
-  const r=createRound('forgiving',0),w=createWeapon();r.level.nodes=[];
+  const r=createRound('forgiving',0),w=createWeapon();r.level.nodes=[];r.level.barrels=[]; // no seeded drum in the line of fire
   const foe=r.level.enemies[0];foe.x=3;foe.z=.7;
   fireWeapon(w,{x:0,z:0},{x:-1,z:0},0);stepWeapon(w,r,100,.4,[]);
   for(let i=1;i<=2;i++){fireWeapon(w,{x:0,z:0},{x:1,z:0},i*200);stepWeapon(w,r,i*200+100,.3,[]);}

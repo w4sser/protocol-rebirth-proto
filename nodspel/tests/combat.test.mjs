@@ -71,7 +71,7 @@ test('a turret hit before it notices the player aggroes at once, but still only 
 test('a shot that misses nearby still gives away the shooter: a close near miss aggroes an idle enemy',()=>{
   const r=createRound('near-miss',0);baseline(r);
   const foe={id:'foe',kind:'enemy',x:3,z:.9,r:.48,health:5,speed:0}; // past the hit margin (~.86), inside the near-miss radius (1.2)
-  r.level.enemies=[foe];r.level.nodes=[];
+  r.level.enemies=[foe];r.level.nodes=[];r.level.barrels=[]; // no seeded drum in the line of fire
   const w=weaponMod.createWeapon(Infinity,{...RULES.weapon,homingDegreesPerSecond:0}); // no homing: a clean straight miss
   const c=combat.createCombat(r.level,0);
   const far={x:0,z:-50}; // keep the player far outside detection range throughout

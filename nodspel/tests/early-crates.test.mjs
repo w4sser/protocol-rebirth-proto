@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generateLevel,setArea,setQuestLoot,RULES} from '../levels.js?v=2.28.110';
-import {createRound,collectLoot,swapLoot,extractRound} from '../round.js?v=2.28.110';
-import {initFtueRound} from '../ftue.js?v=2.28.110';
-import {applyIntroEncounter,applyFirstPayoff} from '../progression-goal.js?v=2.28.110';
-import {walkMap} from '../encounters.js?v=2.28.110';
+import {generateLevel,setArea,setQuestLoot,RULES} from '../levels.js?v=2.28.111';
+import {createRound,collectLoot,swapLoot,extractRound} from '../round.js?v=2.28.111';
+import {initFtueRound} from '../ftue.js?v=2.28.111';
+import {applyIntroEncounter,applyFirstPayoff} from '../progression-goal.js?v=2.28.111';
+import {walkMap} from '../encounters.js?v=2.28.111';
 const goal={parts:[{id:'cable',need:1,secured:0},{id:'scrap_alloy',need:2,secured:0},{id:'scrap',kind:'currency',need:10,secured:0}]};
 const units=(boxes,id)=>boxes.filter(b=>b.item===id).reduce((n,b)=>n+(b.quantity??1),0);
 
@@ -37,7 +37,7 @@ test('Bunker L1-L2 have 2-3 loot crates per room, including quest and payoff var
    setQuestLoot({item:'fuse',level:2});
    const l=generateLevel(n,'cap-'+seed,'bunker');
    if(n===1)applyFirstPayoff(l,'loot_cluster',8);
-   for(const r of l.rooms){
+   for(const r of l.rooms.filter(r=>!r.extractRoom)){ // the extract room is outside the per-room crate rule
      // The level-two loot branch belongs to the first room.
      const count=l.lootBoxes.filter(b=>{
        const nearest=l.rooms.reduce((a,c)=>Math.hypot(b.x-c.x,b.z-c.z)<Math.hypot(b.x-a.x,b.z-a.z)?c:a);

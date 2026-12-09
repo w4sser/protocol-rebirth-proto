@@ -1,14 +1,14 @@
-import {ENEMY_TUNING,ENEMIES} from './enemies.js?v=2.28.110';
-import {generateBigLevel} from './big-level.js?v=2.28.110';
-import '../data/items.js?v=2.28.110';
-import '../data/raid-ftue.js?v=2.28.110';
-import {clearPassageProps} from './archipelago-passages.js?v=2.28.110';
-import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.28.110-bridge1-timber-v2';
-import {townizeLevel} from './town-layout.js?v=2.28.110';
-import {applyEncounters,ensureRearClearance,walkMap} from './encounters.js?v=2.28.110';
-import '../data/raid-combat.js?v=2.28.110';
-import '../data/raid-junction.js?v=2.28.110';
-import '../data/raid-shelf.js?v=2.28.110';
+import {ENEMY_TUNING,ENEMIES} from './enemies.js?v=2.28.111';
+import {generateBigLevel} from './big-level.js?v=2.28.111';
+import '../data/items.js?v=2.28.111';
+import '../data/raid-ftue.js?v=2.28.111';
+import {clearPassageProps} from './archipelago-passages.js?v=2.28.111';
+import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.28.111-bridge1-timber-v2';
+import {townizeLevel} from './town-layout.js?v=2.28.111';
+import {applyEncounters,ensureRearClearance,walkMap} from './encounters.js?v=2.28.111';
+import '../data/raid-combat.js?v=2.28.111';
+import '../data/raid-junction.js?v=2.28.111';
+import '../data/raid-shelf.js?v=2.28.111';
 // Seeded level design: dimensions, connections, cover and placement live here.
 export const RULES=Object.freeze({
   earlyLoot:globalThis.DATA.raidFtue.earlyLoot,
@@ -20,7 +20,7 @@ export const RULES=Object.freeze({
     free_tool:{notice:'Fresh tool. Use it.'}},
   levels:[
     // Rule (Robert, 9 Dec 2026): extract never sits in the first room. Level 1 gets a second room beyond the
-    // start room that holds only the extract (node and enemy stay in room 0, as before). Bunker only for now.
+    // start room with the extract and no node or enemy (they stay in room 0, as before). Bunker only for now.
     {rooms:1,nodes:1,enemies:1,enemyHealth:2,size:{w:[12,15],d:[10,14]},passage:0,partition:false,deadEnd:false,enemySpeed:.8,enemyCooldownMs:2400,enemyDamage:10,enemyWindupMs:500,firstGraceMs:5000,title:'Control Room'},
     // v2.25.1 baseline (docs/difficulty-bots.md §9): owner playtest said depths 2-3 were TOO EASY; fixed sim bots
     // extracted 94-100%. L2/L3 now hit harder (level dmgMul 1.15/1.2, which also scales encounter damagePct --
@@ -88,7 +88,9 @@ export const RULES=Object.freeze({
   // v1.73 start room + layout pools. Level 1 (bunker) opens in a fixed hand-built pre-war control room where BIT wakes:
   // same geometry every raid, only the loot crate (3 spots) and the closet door (lockChance, keycard at `key`) vary.
   // The closet always holds the second crate; a locked door is optional, nodes and extract never sit behind it.
-  startRoom:{x:0,z:0,w:13,d:12,name:'Control Room',crateSpots:[{x:-5.2,z:-4.4},{x:5.2,z:-4.4},{x:-5.2,z:1.8}],
+  // extractRoom: fixed room north of the control room with the extract (no node or enemy) (Robert, 9 Dec 2026:
+  // the extract never sits in the first room).
+  startRoom:{x:0,z:0,w:13,d:12,name:'Control Room',extractRoom:{w:10,d:9,spacing:14,name:'Exit Hall'},crateSpots:[{x:-5.2,z:-4.4},{x:5.2,z:-4.4},{x:-5.2,z:1.8}],
     lockChance:.35,key:{x:-5,z:-.4},closet:{dir:{x:1,z:0},length:3.5,width:2}},
   // Layout pools (4-6 per level, hand-authored; picked from the raid seed by layoutIdFor). Offsets are relative to the room centre.
   // rooms[i]:{w,d}; spacing/dirs (level 3) shape the route; nodes/enemies/exit/loot place the objects.
@@ -348,6 +350,7 @@ export function generateLevel(number,roundSeed,area=AREA,hard=HARD,big=BIG_LEVEL
       d:sized?sized.d:(ar?ar.d*sm:between(...rule.size.d)),
       name:RULES.roomNames[i],doors:[]};
     if(SR&&i===0)Object.assign(room,{x:SR.x,z:SR.z,w:SR.w,d:SR.d,name:SR.name});
+    if(SR&&i===1)Object.assign(room,{w:SR.extractRoom.w,d:SR.extractRoom.d,name:SR.extractRoom.name,extractRoom:true});
     if(i){
       const prev=rooms[i-1];
       const choices=RULES.directions.filter(dir=>!equal(dir,prev.incoming??{x:0,z:1}));
@@ -355,7 +358,7 @@ export function generateLevel(number,roundSeed,area=AREA,hard=HARD,big=BIG_LEVEL
       const [glo,ghi]=DEPTH_ARCHIPELAGO_ISLAND.bridgeGapM;
       const spacing=depthArchipelago
         ?(dir.x?prev.w/2+room.w/2:prev.d/2+room.d/2)+glo+rng()*(ghi-glo)
-        :(lay.spacing?.[i-1]!=null?lay.spacing[i-1]*sm:between(...spacingR));
+        :SR&&i===1?SR.extractRoom.spacing:(lay.spacing?.[i-1]!=null?lay.spacing[i-1]*sm:between(...spacingR));
       room.x=prev.x+dir.x*spacing;room.z=prev.z+dir.z*spacing;
       prev.doors.push(dir);room.incoming=opposite(dir);room.doors.push(room.incoming);
       const a={x:prev.x+dir.x*prev.w/2,z:prev.z+dir.z*prev.d/2};
@@ -448,7 +451,7 @@ export function generateLevel(number,roundSeed,area=AREA,hard=HARD,big=BIG_LEVEL
       room.partition={x:x+gap,z:z+pz};
       for(const [lo,hi] of [[left,gap-gapWidth/2],[gap+gapWidth/2,right]])walls.push({x:x+(lo+hi)/2,z:z+pz,w:hi-lo,d:t,h:1.7});
     }
-    const extractOnly=number===1&&i>0; // level 1: the far room only holds the extract
+    const extractOnly=number===1&&i>0; // level 1: the extract room gets no node or enemy
     if(!extractOnly&&(!rule.nodesBeyondPassage||i===rooms.length-1)){
       const count=rule.nodesBeyondPassage?rule.nodes:1;
       const no=number!==2&&lay.nodes?.[i];
@@ -468,7 +471,8 @@ export function generateLevel(number,roundSeed,area=AREA,hard=HARD,big=BIG_LEVEL
   }
   const last=rooms.at(-1),exit={x:last.x,z:last.z+RULES.exit.z,r:RULES.exit.r};
   if(number===1){exit.x=last.x;exit.z=last.z-2.9;}
-  if(lay.exit){exit.x=last.x+lay.exit.x;exit.z=last.z+lay.exit.z;}
+  if(lay.exit&&!last.extractRoom){exit.x=last.x+lay.exit.x;exit.z=last.z+lay.exit.z;}
+  if(last.extractRoom){exit.x=last.x;exit.z=last.z-1.2;} // the extract room's own spot, clear of its walls and crates
   if(extractPier)Object.assign(exit,{x:extractPier.end.x-extractPier.dir.x*1.4,z:extractPier.end.z-extractPier.dir.z*1.4,isExtractPier:true,dir:{...extractPier.dir}});
   const start=rule.deadEnd?{x:rooms[0].x,z:rooms[0].z+.8}:{...RULES.start};
   const lootRng=randomFromSeed(`${seed}:loot`),lootBoxes=[],crateIdx=Math.floor(srRng()*(SR?.crateSpots.length??1)),locked=SR&&srRng()<SR.lockChance;
@@ -577,9 +581,11 @@ export function applyAreaRules(level,AR){
   // Extra bodies first (plain seeded grunts), so the area mix below types them like the base enemies.
   const solids=[...level.walls,...level.boxes],keep=[level.start,level.exit,...level.nodes],G=RULES.enemyTypes.grunt;
   // Tier 0 is the comfortable spot; tiers 1-2 accept tighter gaps when a crowded room has no better one.
-  for(let k=0;k<(AR.extraEnemies?.[n-1]??0);k++){const room=level.rooms[(k+1)%level.rooms.length];let placed=false;
+  const fightRooms=level.rooms.filter(r=>!r.extractRoom); // no extra enemies in the extract room
+  for(let k=0;k<(AR.extraEnemies?.[n-1]??0);k++){const room=fightRooms[(k+1)%fightRooms.length];let placed=false;
     for(let tier=0;tier<3&&!placed;tier++)for(let a=0;a<300&&!placed;a++){const p={x:room.x+(rng()-.5)*(room.w-3),z:room.z+(rng()-.5)*(room.d-3)};
       if(solids.some(o=>Math.abs(p.x-o.x)<o.w/2+.8-tier*.15&&Math.abs(p.z-o.z)<o.d/2+.8-tier*.15))continue;
+      if(level.startRoom&&(level.corridors??[]).some(c=>{const ax=c.dir?.x?2.4:1.6,az=c.dir?.x?1.6:2.4;return Math.abs(p.x-c.x)<c.w/2+ax&&Math.abs(p.z-c.z)<c.d/2+az;}))continue; // never parked in a doorway
       if(keep.some(o=>Math.hypot(p.x-o.x,p.z-o.z)<(o===level.start?5.5:4)-tier*1.1)||level.enemies.some(o=>Math.hypot(p.x-o.x,p.z-o.z)<1.5-tier*.2))continue;
       level.enemies.push({id:`enemy-${level.enemies.length+1}`,kind:'enemy',x:Math.round(p.x*100)/100,z:Math.round(p.z*100)/100,r:.48,health:RULES.levels[n-1].enemyHealth??RULES.enemyHealth,speed:RULES.levels[n-1].enemySpeed*G.speedMul,
         type:'grunt',rangeMul:G.rangeMul,cooldownMul:G.cooldownMul,standoff:G.standoff,active:!(n===2&&k%2===1),extra:true});placed=true;}} // L2: every other extra is a reserve that wakes when the node lights

@@ -35,6 +35,9 @@ All economy/tuning values live in `data/*.js` (a test enforces it); every player
   can't act on.
 - **Locks explain themselves.** Anything gated (recipe, zone, gear slot) must say why it's locked
   and what unlocks it. Never a bare "locked" with no path forward.
+- **Extract is never in the first room** (Robert, 9 Dec 2026). Bunker L1 has a fixed extract room north of
+  the control room (`RULES.startRoom.extractRoom`); `nodspel/tests/extract-not-first-room.test.mjs` guards it.
+  Town/archipelago L1 are still single-room and need the same treatment.
 - **No paid services.** Everything (audio, art, tooling) must run free/local. Audio generation
   follows `docs/audio-pipeline.md` (local CPU TTS + procedural SFX, nothing commercial; lands with
   PR #133 `feat/bit-audio-pipeline`, not yet on `main`).
