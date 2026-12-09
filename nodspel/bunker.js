@@ -7,7 +7,7 @@ import {renderWalls} from './render-walls.js?v=2.28.103';
 import {loadKit,instance} from './town.js?v=2.28.103';
 import {rngFrom} from './art.js?v=2.28.103';
 import {fitStructure,groundPatchParts} from './environment-look.js?v=2.28.103';
-import {surfaceMaterials,surfaceFloorMesh,scaleShellUVs,isExteriorWall} from './bunker-surfaces.js?v=2.28.103';
+import {surfaceMaterials,surfaceFloorMesh,scaleShellUVs,isExteriorWall,rockWallGeometry} from './bunker-surfaces.js?v=2.28.103';
 // Mirrors assets/env/bunker/manifest.json approx_dimensions_m (tests keep them in sync).
 export const BUNKER_DIMS={
   floor_concrete_2m_a:[2, 0.05, 2],
@@ -199,8 +199,14 @@ export const LAYER={floorStep:.004,decal:.008,padTop:.015};
 function rockWallSolids(b){const base=b.y??0,top=base+b.h,cuts=[base,Math.min(top,base+.4),Math.max(base,top-.09),top];
   return cuts.slice(1).flatMap((hi,i)=>{const lo=cuts[i];if(hi-lo<1e-6)return [];return [{x:b.x,z:b.z,y:(hi+lo)/2,w:b.w,d:b.d,h:hi-lo,material:i===0?1:i===1?4:5}];});}
 function surfaceWallShell(walls,floors,S){
-  const mesh=shellMesh(walls.flatMap(b=>isExteriorWall(b,floors)?rockWallSolids(b):wallSolids([b])),S.wall.map(()=>'#000'));
-  mesh.material=S.wall;return scaleShellUVs(mesh);}
+  // Interior partitions: painted concrete shell. Exterior walls: irregular blasted-rock mass (render-only).
+  const g=new THREE.Group();
+  const inner=walls.filter(b=>!isExteriorWall(b,floors));
+  if(inner.length){const mesh=shellMesh(wallSolids(inner),S.wall.slice(0,4).map(()=>'#000'));mesh.material=S.wall.slice(0,4);scaleShellUVs(mesh);mesh.receiveShadow=true;mesh.castShadow=true;g.add(mesh);}
+  const rockMat=S.wall[4].clone();rockMat.vertexColors=true;rockMat.side=THREE.DoubleSide;rockMat.flatShading=false;
+  const rock=new THREE.Mesh(rockWallGeometry(walls.filter(b=>isExteriorWall(b,floors)),floors),rockMat);
+  rock.name='bunker-rock-walls';rock.receiveShadow=true;rock.castShadow=true;g.add(rock);
+  return g;}
 const fit=(kind,w,h,d)=>{const [dw,dh,dd]=BUNKER_DIMS[kind];return {sx:w/dw,sy:h/dh,sz:d/dd};};
 export function buildBunker(level,group,assets,Q,{surface=null,surfaceBase=null}={}){
   const low=!Q.shadows,rng=rngFrom(`${level.seed}:bunker`),by=new Map();
@@ -230,6 +236,8 @@ export function buildBunker(level,group,assets,Q,{surface=null,surfaceBase=null}
   // Wall lamps require at least 1.5 m of wall height. Lower cutaway walls
   // may carry non-luminous service dressing, never lamps or their light pools.
   level.walls.forEach((b,i)=>{const along=b.w>=b.d,L=along?b.w:b.d;if(L<4||b.h<.8)return;
+    // surface themes: rock walls carry lamps only (pipes/vents/trays would float in front of the rock)
+    if(S&&b.h<1.5&&isExteriorWall(b,level.floors))return;
     const k=b.h>=1.5?'lamp_wall_amber_on':dressing[i%dressing.length],off=(along?b.d:b.w)/2+.03;
     const inside=sign=>level.floors.some(f=>Math.abs(b.x+(along?0:sign*(off+.5))-f.x)<f.w/2&&Math.abs(b.z+(along?sign*(off+.5):0)-f.z)<f.d/2);
     const s=inside(1)?1:inside(-1)?-1:0;if(!s)return;

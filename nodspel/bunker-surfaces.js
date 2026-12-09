@@ -83,3 +83,59 @@ export function isExteriorWall(b,floors){
   const hasFloor=s=>floors.some(f=>Math.abs(b.x+(along?0:s*off)-f.x)<f.w/2&&Math.abs(b.z+(along?s*off:0)-f.z)<f.d/2);
   return hasFloor(1)!==hasFloor(-1);
 }
+// Which side of a wall box the room is on: +1 / -1 along the wall's thin axis, 0 if both or neither.
+export function roomSide(b,floors){
+  const along=b.w>=b.d,off=(along?b.d:b.w)/2+.5;
+  const has=s=>floors.some(f=>Math.abs(b.x+(along?0:s*off)-f.x)<f.w/2&&Math.abs(b.z+(along?s*off:0)-f.z)<f.d/2);
+  const p=has(1),n=has(-1);return p===n?0:p?1:-1;
+}
+// Smooth 2D value noise in world metres (continuous across neighbouring walls).
+function hash(x,y){const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s);}
+function vnoise(x,y){const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy,ux=fx*fx*(3-2*fx),uy=fy*fy*(3-2*fy);
+  const a=hash(ix,iy),b=hash(ix+1,iy),c=hash(ix,iy+1),d=hash(ix+1,iy+1);return a+(b-a)*ux+(c-a)*uy+(a-b-c+d)*ux*uy;}
+export function rockNoise(x,y){return vnoise(x*1.7,y*1.7)*.55+vnoise(x*4.1+7,y*4.1+3)*.3+vnoise(x*9.3+1,y*9.3+5)*.15;}
+// Render-only blasted-rock mass replacing a straight exterior wall: a heightfield band along the wall whose
+// cross-section rises from the floor at the wall face to an irregular ridge and falls away outside the room.
+// The face never comes further into the room than the collision face (+4 cm), so what you see still blocks.
+export function rockWallGeometry(walls,floors,{step=.42}={}){
+  const pos=[],col=[],uvs=[],idx=[];
+  // profile: [offset into the room (m, <=0 = behind the face), height fraction]; noise scales per row
+  const PROF=[[.04,0],[.0,.18],[-.08,.45],[-.16,.75],[-.3,1],[-.62,.92],[-1.05,.55],[-1.4,0]];
+  const AMP=[.02,.2,.28,.3,.24,.28,.22,.05];
+  for(const b of walls){
+    const side=roomSide(b,floors);if(!side)continue;
+    const along=b.w>=b.d,L=along?b.w:b.d,T=along?b.d:b.w,base=b.y??0,h=b.h;
+    const n=Math.max(2,Math.ceil((L+.5)/step)),start=pos.length/3;
+    for(let i=0;i<=n;i++){
+      const u=-L/2-.25+(L+.5)*i/n;
+      const wx=b.x+(along?u:0),wz=b.z+(along?0:u);
+      const endFade=Math.min(1,(L/2+.25-Math.abs(u))/.35);
+      for(let r=0;r<PROF.length;r++){
+        const [o,f]=PROF[r];const nz=rockNoise(wx+r*.37,wz+r*.53)-.5;
+        const off=Math.min(.04,o+nz*AMP[r]*(r===0?.5:1));
+        const top=h*(1+(rockNoise(wx*.7+11,wz*.7+4)-.5)*.5);
+        const y=base+Math.max(0,f*top*(.6+.4*endFade)+(r>0&&r<PROF.length-1?nz*AMP[r]*.8:0));
+        const d=side*(T/2+off);
+        pos.push(wx+(along?0:d),y,wz+(along?d:0));
+        // vertex shade: darker low in the crevices, lighter on the ridge; noise breaks up the texture repeat
+        const shade=.62+.38*Math.min(1,f*1.2)*(.75+.5*rockNoise(wx*2.3+5,wz*2.3+9));
+        col.push(shade,shade,shade);
+        uvs.push(u*.43+b.x*.21+b.z*.17,(y-base)*.5+r*.11);
+      }
+    }
+    const R=PROF.length;
+    for(let i=0;i<n;i++)for(let r=0;r<R-1;r++){const a=start+i*R+r,c=a+R;
+      // winding so the face looks toward the room (side) / up
+      if(along===(side>0))idx.push(a,a+1,c,c,a+1,c+1);else idx.push(a,c,a+1,c,c+1,a+1);}
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.setIndex(idx);
+  // faceted like blasted rock: split shared vertices so every triangle gets its own flat normal
+  const flat=g.toNonIndexed();flat.computeVertexNormals();flat.computeBoundingSphere();g.dispose();
+  // box-projected UVs per facet (world metres, 1 tile = 2 m): no stretching on steep or flat facets
+  const P=flat.getAttribute('position'),N=flat.getAttribute('normal'),U=flat.getAttribute('uv');
+  for(let i=0;i<P.count;i++){const ax=Math.abs(N.getX(i)),ay=Math.abs(N.getY(i)),az=Math.abs(N.getZ(i)),x=P.getX(i),y=P.getY(i),z=P.getZ(i);
+    if(ay>=ax&&ay>=az)U.setXY(i,x*TILE,z*TILE);else if(ax>=az)U.setXY(i,z*TILE,y*TILE);else U.setXY(i,x*TILE,y*TILE);}
+  U.needsUpdate=true;return flat;
+}

@@ -34,3 +34,13 @@ test('a wall is exterior only when floor touches exactly one side',()=>{
   assert.equal(isExteriorWall({x:0,z:-5.15,w:10,d:.3,h:1},floors),true);
   assert.equal(isExteriorWall({x:0,z:0,w:6,d:.3,h:1},floors),false);
 });
+
+test('rock walls are irregular but never reach into the room past the collision face (+4 cm)',async()=>{
+  const {rockWallGeometry}=await import('../bunker-surfaces.js');
+  const floors=[{x:0,z:0,w:10,d:10}],wall={x:0,z:-5.15,w:10,d:.3,h:1};
+  const g=rockWallGeometry([wall],floors),P=g.getAttribute('position');
+  const face=-5.15+.15;let maxIn=-Infinity,ys=new Set();
+  for(let i=0;i<P.count;i++){maxIn=Math.max(maxIn,P.getZ(i)-face);ys.add(P.getY(i).toFixed(2));}
+  assert.ok(maxIn<=.0401,'rock face stays behind collision + 4 cm, got '+maxIn);
+  assert.ok(ys.size>20,'heights vary along the wall');
+});
