@@ -1,5 +1,5 @@
-import '../data/items.js?v=2.28.102';
-import {RULES} from './levels.js?v=2.28.102';
+import '../data/items.js?v=2.28.103';
+import {RULES} from './levels.js?v=2.28.103';
 export const MATERIALS={...globalThis.DATA.currencies,...Object.fromEntries(globalThis.DATA.items.map(i=>[i.id,{name:i.name,icon:i.icon,source:i.source}]))};
 export function readGoal(value){
   if(typeof value!=='string'||value.length>4000)return null;

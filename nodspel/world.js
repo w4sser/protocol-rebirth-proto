@@ -1,21 +1,23 @@
-import {propReservations} from './props-placement.mjs?v=2.28.102';
+import {propReservations} from './props-placement.mjs?v=2.28.103';
 // @hot updateVfx
-import {attachEnemyModel} from './enemy-animation.js?v=2.28.102';
-import {isShieldTurret,ENEMY_COLORS} from './enemies.js?v=2.28.102';
+import {attachEnemyModel} from './enemy-animation.js?v=2.28.103';
+import {isShieldTurret,ENEMY_COLORS} from './enemies.js?v=2.28.103';
 import * as THREE from './vendor/three.module.js';
-import {RULES,hazardState,hazardTiming} from './levels.js?v=2.28.102';
-import {rarityOf,lootColor,RARITY_COLORS,RARITY_ORDER} from './rarity.js?v=2.28.102';
-import {buildTown} from './town.js?v=2.28.102';
-import {buildBunker,kitGroup,planKitProps,BUNKER_DIMS,LAYER} from './bunker.js?v=2.28.102';
-import {buildArchipelago,pineTree,propInPassage} from './archipelago.js?v=2.28.102-glacial-merge1';
-import {dressPines,dressFuelDrum,dressSupplyCrates,dressLockedDoor} from './granite-kit.js?v=2.28.102';
-import {planArchipelagoPines,archipelagoCoastalPine,setArchipelagoPineOpacity} from './archipelago-visual-v2.mjs?v=2.28.102-glacial-merge1';
-import {PALETTE,glow,propSpots,buildProp,PROP_KINDS,rngFrom,qualitySettings,lootTier,LOOT_COLORS,EXTRACT_COLOR} from './art.js?v=2.28.102';
-import {controlCablePath} from './control-cables.js?v=2.28.102';
-import {extractAvailable} from './big-level.js?v=2.28.102';
-import {createExtractBeam} from './vfx-extract-beam.js?v=2.28.102';
-import {createLootBurstPool} from './vfx-loot-burst.js?v=2.28.102';
-import {tagBloom,BLOOM_LAYER} from './postfx.js?v=2.28.102';
+import {RULES,hazardState,hazardTiming} from './levels.js?v=2.28.103';
+import {rarityOf,lootColor,RARITY_COLORS,RARITY_ORDER} from './rarity.js?v=2.28.103';
+import {buildTown} from './town.js?v=2.28.103';
+import {buildBunker,kitGroup,planKitProps,BUNKER_DIMS,LAYER} from './bunker.js?v=2.28.103';
+import {surfaceThemeFrom} from './bunker-surfaces.js?v=2.28.103';
+const SURFACE_BASE=new URL('../assets/env/bunker/',import.meta.url);
+import {buildArchipelago,pineTree,propInPassage} from './archipelago.js?v=2.28.103-glacial-merge1';
+import {dressPines,dressFuelDrum,dressSupplyCrates,dressLockedDoor} from './granite-kit.js?v=2.28.103';
+import {planArchipelagoPines,archipelagoCoastalPine,setArchipelagoPineOpacity} from './archipelago-visual-v2.mjs?v=2.28.103-glacial-merge1';
+import {PALETTE,glow,propSpots,buildProp,PROP_KINDS,rngFrom,qualitySettings,lootTier,LOOT_COLORS,EXTRACT_COLOR} from './art.js?v=2.28.103';
+import {controlCablePath} from './control-cables.js?v=2.28.103';
+import {extractAvailable} from './big-level.js?v=2.28.103';
+import {createExtractBeam} from './vfx-extract-beam.js?v=2.28.103';
+import {createLootBurstPool} from './vfx-loot-burst.js?v=2.28.103';
+import {tagBloom,BLOOM_LAYER} from './postfx.js?v=2.28.103';
 const KEY_AMBER='#FF9D4D'; // AD palette: amber = loot (the keycard crate), coral = danger, cyan = system
 export function setNodeHold(visual,progress){
   const fill=visual.node.active?0:Math.max(0,Math.min(1,progress));
@@ -43,7 +45,7 @@ export function buildWorld(level,scene,{quality='high',town=null,pine=null,bunke
   const archInfo=isArch?buildArchipelago(level,group,box,{pine,quality:Q,militaryStyle}):null;
   // Bunker kit (v1.54): GLB floors/walls/cover/dressing; procedural boxes stay as the fallback
   const K=!isTown&&!isArch&&bunker?bunker:null;
-  const bunkerInfo=K?buildBunker(level,group,K,Q):null;
+  const bunkerInfo=K?buildBunker(level,group,K,Q,{surface:surfaceThemeFrom(globalThis.location?.search),surfaceBase:SURFACE_BASE}):null;
   if(!isTown&&!isArch&&!K)for(const f of level.floors){
     box(f.x,-.2,f.z,f.w,.4,f.d,PALETTE.floor);
     box(f.x,-.5,f.z,f.w+.1,.2,f.d+.1,PALETTE.base);

@@ -2,11 +2,12 @@
 // Collision always stays in level data; the kit only replaces visuals. Loader = town's loadKit
 // (parallel limit, timeouts, retries, per-asset box stand-in); null if most of the kit fails.
 import * as THREE from './vendor/three.module.js';
-import {shellMesh,wallSolids} from './structure-shell.js?v=2.28.102';
-import {renderWalls} from './render-walls.js?v=2.28.102';
-import {loadKit,instance} from './town.js?v=2.28.102';
-import {rngFrom} from './art.js?v=2.28.102';
-import {fitStructure,groundPatchParts} from './environment-look.js?v=2.28.102';
+import {shellMesh,wallSolids} from './structure-shell.js?v=2.28.103';
+import {renderWalls} from './render-walls.js?v=2.28.103';
+import {loadKit,instance} from './town.js?v=2.28.103';
+import {rngFrom} from './art.js?v=2.28.103';
+import {fitStructure,groundPatchParts} from './environment-look.js?v=2.28.103';
+import {surfaceMaterials,surfaceFloorMesh,scaleShellUVs,isExteriorWall} from './bunker-surfaces.js?v=2.28.103';
 // Mirrors assets/env/bunker/manifest.json approx_dimensions_m (tests keep them in sync).
 export const BUNKER_DIMS={
   floor_concrete_2m_a:[2, 0.05, 2],
@@ -100,7 +101,7 @@ export const bunkerLoad={failed:[],retried:0,ms:0};
 let cache=null;
 export function loadBunkerAssets(base,opts={}){
   if(cache)return cache;
-  const items=BUNKER_KINDS.map(k=>({key:k,url:`${k}.glb?v=2.28.102`,dims:BUNKER_DIMS[k]}));
+  const items=BUNKER_KINDS.map(k=>({key:k,url:`${k}.glb?v=2.28.103`,dims:BUNKER_DIMS[k]}));
   if(typeof window!=='undefined')window.__bunkerLoad=bunkerLoad;
   cache=loadKit(base,items,{report:bunkerLoad,...opts}).then(a=>{if(bunkerLoad.failed.length>items.length/2)return null;
     // the kit's emissive atlas is authored at full strength: tame it so cable/CRT accents don't wash out at night;
@@ -194,13 +195,23 @@ export function planFloorTiles(floors){
 // y layering (metres) so nothing shares a plane: base plane top -0.10 < floor tiles (top 0, +4 mm per overlapping
 // floor) < decals (+8 mm, polygonOffset) < shock-pad plates (top +15 mm) < pad telegraph planes (+30 mm)
 export const LAYER={floorStep:.004,decal:.008,padTop:.015};
+// Exterior wall in surface mode: painted concrete base (slot 1, 0.4 m), blasted rock above (slot 4), rock cap (slot 5).
+function rockWallSolids(b){const base=b.y??0,top=base+b.h,cuts=[base,Math.min(top,base+.4),Math.max(base,top-.09),top];
+  return cuts.slice(1).flatMap((hi,i)=>{const lo=cuts[i];if(hi-lo<1e-6)return [];return [{x:b.x,z:b.z,y:(hi+lo)/2,w:b.w,d:b.d,h:hi-lo,material:i===0?1:i===1?4:5}];});}
+function surfaceWallShell(walls,floors,S){
+  const mesh=shellMesh(walls.flatMap(b=>isExteriorWall(b,floors)?rockWallSolids(b):wallSolids([b])),S.wall.map(()=>'#000'));
+  mesh.material=S.wall;return scaleShellUVs(mesh);}
 const fit=(kind,w,h,d)=>{const [dw,dh,dd]=BUNKER_DIMS[kind];return {sx:w/dw,sy:h/dh,sz:d/dd};};
-export function buildBunker(level,group,assets,Q){
+export function buildBunker(level,group,assets,Q,{surface=null,surfaceBase=null}={}){
   const low=!Q.shadows,rng=rngFrom(`${level.seed}:bunker`),by=new Map();
   const add=(k,t)=>{if(!assets[k])return;if(!by.has(k))by.set(k,[]);by.get(k).push(t);};
+  // Surface theme (?surf=, art direction Dec 2026): textured floor + wall shell instead of the atlas kit look.
+  const S=surface&&surfaceBase?surfaceMaterials(surface,surfaceBase,{anisotropy:low?1:4}):null;
   const floorTiles=planFloorTiles(level.floors);
   for(const f of floorTiles){const r=rng(),k=f.corridor?'floor_grate_2m':r<.7?'floor_concrete_2m_a':r<.9?'floor_concrete_2m_b':'floor_concrete_2m_c';
-    add(k,{x:f.x,z:f.z,y:f.y-.05,sx:f.w/2,sz:f.d/2});}
+    if(!S)add(k,{x:f.x,z:f.z,y:f.y-.05,sx:f.w/2,sz:f.d/2});}
+  if(S){for(const [list,mat,name] of [[floorTiles.filter(f=>!f.corridor),S.floor,'bunker-surface-floor'],[floorTiles.filter(f=>f.corridor),S.corridor,'bunker-surface-corridor']]){
+    if(!list.length)continue;const m=surfaceFloorMesh(list,mat);m.name=name;group.add(m);}}
   // walls: 2 m segments along the long axis, scaled to level height/thickness
   // Preserve the seeded cover/decal choices when replacing the wall renderer.
   planWalls(level,rng);
@@ -208,7 +219,9 @@ export function buildBunker(level,group,assets,Q){
   // open for a snag-free capsule (v2.28.66) otherwise reads as a missing wall corner (v2.28.75).
   // renderWalls() closes the Depth doorway stub and clips mismatched-height L/T overlaps
   // (PRB-11) -- render-only, collision (level.walls) never changes.
-  const wallShell=shellMesh(wallSolids(renderWalls(level)),['#303c50','#354858','#69718a','#39545d']);
+  // Exterior walls (floor on one side only) read as blasted rock above a painted concrete base, as in the
+  // Aeroseum/Femore references; interior partitions stay painted concrete.
+  const wallShell=S?surfaceWallShell(renderWalls(level),level.floors,S):shellMesh(wallSolids(renderWalls(level)),['#303c50','#354858','#69718a','#39545d']);
   wallShell.name='bunker-wall-shell';wallShell.castShadow=!low;group.add(wallShell);
   // cover: kit piece fitted to the collision footprint so what you see is what blocks
   level.boxes.forEach(b=>{const k=COVER_KINDS[Math.floor(rng()*COVER_KINDS.length)];add(k,{x:b.x,z:b.z,ry:0,...fit(k,b.w,b.h,b.d)});});
@@ -223,7 +236,7 @@ export function buildBunker(level,group,assets,Q){
     const t={x:b.x+(along?0:s*off),z:b.z+(along?s*off:0),y:Math.max(.18,b.h-.48),ry:along?(s>0?Math.PI:0):(s>0?-Math.PI/2:Math.PI/2)};
     add(k,t);if(k==='lamp_wall_amber_on')anchors.push({...t,lightX:t.x+(along?0:s*.65),lightZ:t.z+(along?s*.65:0),color:'#FF9D4D'});});
   // A single exposed foundation boundary replaces overlapping per-room slabs.
-  const foundation=shellMesh(level.floors.map(f=>({x:f.x,z:f.z,y:(f.y??0)-.4005,w:f.w+1.2,d:f.d+1.2,h:.699})),['#20283f']);
+  const foundation=shellMesh(level.floors.map(f=>({x:f.x,z:f.z,y:(f.y??0)-.4005,w:f.w+1.2,d:f.d+1.2,h:.699})),[S?S.theme.foundation:'#20283f']);
   foundation.name='bunker-foundation-shell';group.add(foundation);
   const contacts=level.boxes.map(b=>({x:b.x,z:b.z,y:.003,sx:b.w+.45,sz:b.d+.45}));
   if(contacts.length)instance(group,groundPatchParts({opacity:low?.32:.22}),contacts);

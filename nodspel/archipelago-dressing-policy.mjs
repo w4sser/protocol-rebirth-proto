@@ -3,6 +3,8 @@
 // This never modifies level geometry or requests remote assets by itself.
 export function useTexturedGround(area,search=''){
   const params=new URLSearchParams(search);
+  // ?surf= bunker surface themes own the bunker floor; the shared textured-ground layer would cover it.
+  if(area==='bunker'&&params.get('surf'))return false;
   return params.get('ground')!=='0'&&!(area==='archipelago'&&params.get('archVisual')==='v2');
 }
 export function archipelagoDressingConfig({area,search='',quality='high'}={}){

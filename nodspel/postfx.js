@@ -79,6 +79,7 @@ export function createBloomMask(scene){
 export const GRADE_PRESETS={
   bunker:{desaturate:.08,tint:[.94,.97,1.05],gradeStrength:.08,vignetteStrength:.16,vignetteRadius:.78},
   town:{desaturate:0,tint:[1,1,1],gradeStrength:0,vignetteStrength:.16,vignetteRadius:.78},
+  surface:{desaturate:0,tint:[1,1,1],gradeStrength:0,vignetteStrength:.2,vignetteRadius:.8},
   archipelago:{desaturate:0,tint:[1,1,1],gradeStrength:0,vignetteStrength:.16,vignetteRadius:.78},
 };
 export function gradePresetFor(area){return GRADE_PRESETS[area]??GRADE_PRESETS.bunker;}
