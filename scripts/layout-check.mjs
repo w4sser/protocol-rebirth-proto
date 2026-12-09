@@ -1247,7 +1247,11 @@ async function ftueHintsRun([w,h]){
   // Cross the 3 m displacement threshold and let one real frame pick it up (teleport is a plain
   // position set, the same path real movement takes through the per-frame hint tick).
   await unfreeze();
-  await page.evaluate(()=>{const s=window.__NR.state();window.__NR.teleport(s.level.start.x,s.level.start.z+4);});
+  // The three-room FTUE (Dec 2026) holds the aim caption until the fight room: walk into it, just
+  // inside the entrance (far more than the 3 m move threshold from the start).
+  await page.evaluate(()=>{const s=window.__NR.state(),f=s.level.ftueRooms?.fight;
+    if(f)window.__NR.teleport(f.x+f.incoming.x*(f.w/2-1.2),f.z+f.incoming.z*(f.d/2-1.2));
+    else window.__NR.teleport(s.level.start.x,s.level.start.z+4);});
   await settle(500);
   const moveHidden=await page.$eval('#ftue-hint-move',e=>!e.classList.contains('show'));
   if(!moveHidden)fail(tag,'#ftue-hint-move is still showing after the move step completed');

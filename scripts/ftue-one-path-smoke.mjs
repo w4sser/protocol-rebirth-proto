@@ -39,8 +39,8 @@ try{
   // Voice-producing events also stay silent while BIT sleeps; SFX continue normally.
   await page.evaluate(async()=>{window.__voiceRequests=[];const voice=PR_AUDIO.voice.bind(PR_AUDIO);PR_AUDIO.voice=(name,...args)=>{__voiceRequests.push(name);return voice(name,...args);};const {audioEvent}=await import('./audio.js?v=2.28.111');audioEvent('bag-full');audioEvent('extract-revealed');});
   assert.equal(await page.evaluate(()=>__voiceRequests.length),0,'no BIT event voice before wake');
-  // Observe the fuel drum at first sight. Encounter and explosion remain present in the FTUE.
-  await page.evaluate(()=>{const r=__NR.round();const b=r.level.barrels?.[0];if(!b)throw Error('FTUE explosive barrel missing');__NR.teleport(b.x-2,b.z);for(const e of r.level.enemies)e.aggro=false;});
+  // Three-room FTUE (Dec 2026): walk up to the lone guard in room 2. No barrel any more; BIT stays asleep.
+  await page.evaluate(()=>{const r=__NR.round();const g=r.level.enemies.find(e=>e.id==='ftue-solo');if(!g)throw Error('FTUE guard missing');if(r.level.barrels?.length)throw Error('FTUE barrel should be gone');__NR.teleport(g.x+2,g.z);for(const e of r.level.enemies)e.aggro=false;});
   await delay(1000);assert.equal(await page.evaluate(()=>PRBitCard.isOpen()),false);
   assert.equal(await page.evaluate(()=>document.querySelectorAll('.bit-card-img,.bit-cutscene-bust').length),0,'no BIT card/bust before wake');assert.equal(await page.evaluate(()=>(__NR.round().bitSeen||[]).includes('fuel_drum_intro')),false,'sleeping first sight stays unseen');await noQuest();await shot('step01-raid1-asleep');
   await extract(['scrap_alloy','scrap_alloy']);
