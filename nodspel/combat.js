@@ -1,15 +1,15 @@
 // @hot stepCombat stepHazards
-import {ENEMY_TUNING,isShieldTurret,rusherLungeSpeed} from './enemies.js?v=2.28.104';
-import {audioEvent} from './audio.js?v=2.28.104';
-import {ownRooms} from './perks.js?v=2.28.104';
-import {RULES,hazardState} from './levels.js?v=2.28.104';
-import {traceTargets,movePlayer,moveWithActors,aimEndpoint,shotContact} from './physics.mjs?v=2.28.104';
-import {takeDamage,tickRound,hitEnemy,detonateDrum,igniteDrums,stepShelves} from './round.js?v=2.28.104-ftue-opening-v1';
-import {houseWaypoint} from './house.js?v=2.28.104';
-import {angleDiff,angleTo,turnToward,encounterDamage,inSightCone,sightRange} from './encounters.js?v=2.28.104';
-import {detectionMultiplier} from './stakes.js?v=2.28.104';
-import {dashInvulnerable} from './dash.js?v=2.28.104';
-import {bridgeWaypoint} from './bridge-flow.mjs?v=2.28.104-bridge1';
+import {ENEMY_TUNING,isShieldTurret,rusherLungeSpeed} from './enemies.js?v=2.28.105';
+import {audioEvent} from './audio.js?v=2.28.105';
+import {ownRooms} from './perks.js?v=2.28.105';
+import {RULES,hazardState} from './levels.js?v=2.28.105';
+import {traceTargets,movePlayer,moveWithActors,aimEndpoint,shotContact} from './physics.mjs?v=2.28.105';
+import {takeDamage,tickRound,hitEnemy,detonateDrum,igniteDrums,stepShelves} from './round.js?v=2.28.105-ftue-opening-v1';
+import {houseWaypoint} from './house.js?v=2.28.105';
+import {angleDiff,angleTo,turnToward,encounterDamage,inSightCone,sightRange} from './encounters.js?v=2.28.105';
+import {detectionMultiplier} from './stakes.js?v=2.28.105';
+import {dashInvulnerable} from './dash.js?v=2.28.105';
+import {bridgeWaypoint} from './bridge-flow.mjs?v=2.28.105-bridge1';
 
 export function createCombat(level,now){
   ownRooms(level);

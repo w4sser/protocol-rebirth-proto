@@ -10,9 +10,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {JSDOM} from 'jsdom';
-import {beginAim,dragAim,releaseAim,stickOffset,finishGesture,createFireInputGate} from '../controls.js?v=2.28.104';
-import {RULES} from '../levels.js?v=2.28.104';
-import {inputPaused,pausePick,resumePick,hitstop,advanceHitstop} from '../perks.js?v=2.28.104';
+import {beginAim,dragAim,releaseAim,stickOffset,finishGesture,createFireInputGate} from '../controls.js?v=2.28.105';
+import {RULES} from '../levels.js?v=2.28.105';
+import {inputPaused,pausePick,resumePick,hitstop,advanceHitstop} from '../perks.js?v=2.28.105';
 
 const source=readFileSync(new URL('../game.mjs',import.meta.url),'utf8');
 function extractFn(name){
@@ -104,6 +104,16 @@ test('a quick tap (pointerdown + pointerup inside the deadzone, under tapMs) fir
   s.fireEvent('pointerup',{clientX:100,clientY:100});
   assert.equal(s.shots(),1,'the tap must fire exactly once, on release');
   assert.equal(s.lastTap(),true);assert.equal(s.context.aim,null,'auto-target picks its direction at fire time, not from the gesture');
+});
+// Robert, 9 Dec 2026 (real phone): "the first shot stops working when I haven't shot for a while".
+// A deliberate first tap after a pause is slower than a burst tap; the old 200 ms window turned a
+// ~300 ms press into a silent cancel. The window is now 400 ms; a long hold still fires nothing.
+test('a deliberate 300 ms tap after a pause still fires one auto-target shot',()=>{
+  const s=buildStick();s.setWall(20000);
+  s.fireEvent('pointerdown',{clientX:100,clientY:100});
+  s.setWall(20300);
+  s.fireEvent('pointerup',{clientX:101,clientY:101});
+  assert.equal(s.shots(),1);assert.equal(s.lastTap(),true);
 });
 test('a long hold that never leaves the deadzone fires nothing -- it is neither a quick tap nor a drag',()=>{
   const s=buildStick();s.setWall(0);

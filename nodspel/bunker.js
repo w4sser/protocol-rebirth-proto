@@ -2,12 +2,12 @@
 // Collision always stays in level data; the kit only replaces visuals. Loader = town's loadKit
 // (parallel limit, timeouts, retries, per-asset box stand-in); null if most of the kit fails.
 import * as THREE from './vendor/three.module.js';
-import {shellMesh,wallSolids} from './structure-shell.js?v=2.28.104';
-import {renderWalls} from './render-walls.js?v=2.28.104';
-import {loadKit,instance} from './town.js?v=2.28.104';
-import {rngFrom} from './art.js?v=2.28.104';
-import {fitStructure,groundPatchParts} from './environment-look.js?v=2.28.104';
-import {loadSurfaceTextures,floorMesh,wallShellMesh,decalMesh,coverMesh,DECAL} from './bunker-surfaces.js?v=2.28.104';
+import {shellMesh,wallSolids} from './structure-shell.js?v=2.28.105';
+import {renderWalls} from './render-walls.js?v=2.28.105';
+import {loadKit,instance} from './town.js?v=2.28.105';
+import {rngFrom} from './art.js?v=2.28.105';
+import {fitStructure,groundPatchParts} from './environment-look.js?v=2.28.105';
+import {loadSurfaceTextures,floorMesh,wallShellMesh,decalMesh,coverMesh,DECAL} from './bunker-surfaces.js?v=2.28.105';
 // Mirrors assets/env/bunker/manifest.json approx_dimensions_m (tests keep them in sync).
 export const BUNKER_DIMS={
   floor_concrete_2m_a:[2, 0.05, 2],
@@ -106,7 +106,7 @@ export function loadBunkerAssets(base,opts={}){
   if(cache)return cache;
   const oldLook=typeof location!=='undefined'&&new URLSearchParams(location.search).get('bunkerLook')==='old';
   if(!oldLook)try{surfaces=loadSurfaceTextures(new URL('../surfaces/',base),'signal',{anisotropy:opts.anisotropy??4});}catch(e){console.warn('[bunker] painted surfaces unavailable',e);surfaces=null;}
-  const items=BUNKER_KINDS.map(k=>({key:k,url:`${k}.glb?v=2.28.104`,dims:BUNKER_DIMS[k]}));
+  const items=BUNKER_KINDS.map(k=>({key:k,url:`${k}.glb?v=2.28.105`,dims:BUNKER_DIMS[k]}));
   if(typeof window!=='undefined')window.__bunkerLoad=bunkerLoad;
   cache=loadKit(base,items,{report:bunkerLoad,...opts}).then(a=>{if(bunkerLoad.failed.length>items.length/2)return null;
     // the kit's emissive atlas is authored at full strength: tame it so cable/CRT accents don't wash out at night;
@@ -328,7 +328,9 @@ export function planPaintedDecals(level,rng,low=false){const out=[];
 export const BACK_WALL_H=2.1;
 export function raiseBackWalls(level,walls){
   const onFloor=(x,z)=>level.floors.some(f=>Math.abs(x-f.x)<f.w/2&&Math.abs(z-f.z)<f.d/2);
-  return walls.map(w=>{if(w.w<w.d||w.h>=BACK_WALL_H)return w;
-    const t=w.d/2+1.2,front=onFloor(w.x,w.z+t),behind=onFloor(w.x,w.z-t)||onFloor(w.x-w.w*.35,w.z-t)||onFloor(w.x+w.w*.35,w.z-t);
+  const inRoom=(x,z)=>(level.rooms??[]).some(r=>Math.abs(x-r.x)<r.w/2-.2&&Math.abs(z-r.z)<r.d/2);
+  // rooms only: raising corridor walls turned corridors into trenches with stepped corners
+  return walls.map(w=>{if(w.w<w.d||w.w<2.5||w.h>=BACK_WALL_H)return w;
+    const t=w.d/2+1.2,front=inRoom(w.x,w.z+t),behind=onFloor(w.x,w.z-t)||onFloor(w.x-w.w*.35,w.z-t)||onFloor(w.x+w.w*.35,w.z-t);
     return front&&!behind?{...w,h:BACK_WALL_H}:w;});
 }
