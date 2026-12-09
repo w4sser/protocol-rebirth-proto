@@ -26,19 +26,19 @@ export function planRockBlocks(b,{plinth=FORTET.plinth}={}){
   const rnd=rngFor(b),along=b.w>=b.d,L=along?b.w:b.d,T=along?b.d:b.w,top=Math.max(b.h,.9);
   const out=[];let u=-L/2-.2;
   while(u<L/2+.2){
-    const w=.42+rnd()*.42;const cu=Math.min(u+w/2,L/2+.2);
-    let y=plinth-.02;const H=top*(.92+rnd()*.38);
+    const w=.85+rnd()*.5;const cu=Math.min(u+w/2,L/2+.2);
+    let y=plinth-.02;const H=top*(.98+rnd()*.16);
     while(y<H-.08){
-      const h=Math.min(H-y,.36+rnd()*.5);
-      const rot=(rnd()-.5)*.22,bw=w*(1+rnd()*.14);
+      const h=Math.min(H-y,.55+rnd()*.45);
+      const rot=(rnd()-.5)*.1,bw=w*(1+rnd()*.14);
       // front inset grows with height (rock leans back) and with rotation so no corner passes the face
-      const inset=.02+rnd()*.1+(y/top)*.12+Math.abs(Math.sin(rot))*bw/2;
+      const inset=.02+rnd()*.05+(y/top)*.1+Math.abs(Math.sin(rot))*bw/2;
       const n1=T/2-inset+.02, n0=n1-(.55+rnd()*.5);
-      out.push({u:cu,w:bw,y,h,n0,n1,rot,shade:.72+rnd()*.38,moss:rnd()<.12});
+      out.push({u:cu,w:bw,y,h,n0,n1,rot,shade:.86+rnd()*.14,moss:false});
       y+=h*(.94+rnd()*.06);
     }
     // a capping slab leaning back over the top
-    out.push({u:cu,w:w*1.1,y:H-.04,h:.14+rnd()*.12,n0:T/2-1.2,n1:T/2-.18-rnd()*.15,rot:(rnd()-.5)*.3,shade:.8+rnd()*.3,moss:rnd()<.25});
+    out.push({u:cu,w:w*1.1,y:H-.04,h:.14+rnd()*.12,n0:T/2-1.2,n1:T/2-.18-rnd()*.15,rot:(rnd()-.5)*.3,shade:.9+rnd()*.12,moss:rnd()<.12});
     u+=w*(.9+rnd()*.12);
   }
   return out;
