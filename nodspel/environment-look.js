@@ -5,7 +5,7 @@ export const LIGHT_RIGS={
   bunker:{sky:'#9caccd',ground:'#242438',fill:1.15,key:'#bac9df',keyPower:1.5,exposure:1.18},
   // painted surfaces (art direction v1): neutral-warm, lower fill so lamp pools and teal accents carry the room
   // Fortet (?bunker=fortet): lower cool fill so the amber lamp pools carry the room, as in the concept
-  bunkerFortet:{sky:'#a6b4be',ground:'#14191c',fill:.72,key:'#cdd9e2',keyPower:1.05,exposure:1.15},
+  bunkerFortet:{sky:'#aebfc6',ground:'#18201f',fill:.9,key:'#d4e0e6',keyPower:1.3,exposure:1.18},
   bunkerPainted:{sky:'#b4bdc5',ground:'#1c2024',fill:1.0,key:'#dfe5ea',keyPower:1.4,exposure:1.2},
 };
 // PBR environment fill (v2.28.68). The textured enemies, OP01 and BIT use metal/roughness materials, which only

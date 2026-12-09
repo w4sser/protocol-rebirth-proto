@@ -2,13 +2,13 @@
 // Collision always stays in level data; the kit only replaces visuals. Loader = town's loadKit
 // (parallel limit, timeouts, retries, per-asset box stand-in); null if most of the kit fails.
 import * as THREE from './vendor/three.module.js';
-import {shellMesh,wallSolids} from './structure-shell.js?v=2.28.111';
-import {renderWalls} from './render-walls.js?v=2.28.111';
-import {loadKit,instance} from './town.js?v=2.28.111';
-import {rngFrom} from './art.js?v=2.28.111';
-import {fitStructure,groundPatchParts} from './environment-look.js?v=2.28.111';
-import {loadSurfaceTextures,floorMesh,wallShellMesh,decalMesh,coverMesh,DECAL} from './bunker-surfaces.js?v=2.28.111';
-import {bunkerTheme,isRockWall,rockMesh,clipToPlinth,rockLamps,FORTET} from './bunker-rock.js?v=2.28.111';
+import {shellMesh,wallSolids} from './structure-shell.js?v=2.28.112';
+import {renderWalls} from './render-walls.js?v=2.28.112';
+import {loadKit,instance} from './town.js?v=2.28.112';
+import {rngFrom} from './art.js?v=2.28.112';
+import {fitStructure,groundPatchParts} from './environment-look.js?v=2.28.112';
+import {loadSurfaceTextures,floorMesh,wallShellMesh,decalMesh,coverMesh,DECAL} from './bunker-surfaces.js?v=2.28.112';
+import {bunkerTheme,isRockWall,rockMesh,clipToPlinth,rockLamps,edgeLineMesh,FORTET} from './bunker-rock.js?v=2.28.112';
 // Mirrors assets/env/bunker/manifest.json approx_dimensions_m (tests keep them in sync).
 export const BUNKER_DIMS={
   floor_concrete_2m_a:[2, 0.05, 2],
@@ -110,7 +110,7 @@ export function loadBunkerAssets(base,opts={}){
   if(cache)return cache;
   const oldLook=typeof location!=='undefined'&&new URLSearchParams(location.search).get('bunkerLook')==='old';
   if(!oldLook)try{surfaceBase=new URL('../surfaces/',base);surfaces=loadSurfaceTextures(surfaceBase,'signal',{anisotropy:opts.anisotropy??4});}catch(e){console.warn('[bunker] painted surfaces unavailable',e);surfaces=null;}
-  const items=BUNKER_KINDS.map(k=>({key:k,url:`${k}.glb?v=2.28.111`,dims:BUNKER_DIMS[k]}));
+  const items=BUNKER_KINDS.map(k=>({key:k,url:`${k}.glb?v=2.28.112`,dims:BUNKER_DIMS[k]}));
   if(typeof window!=='undefined')window.__bunkerLoad=bunkerLoad;
   cache=loadKit(base,items,{report:bunkerLoad,...opts}).then(a=>{if(bunkerLoad.failed.length>items.length/2)return null;
     // the kit's emissive atlas is authored at full strength: tame it so cable/CRT accents don't wash out at night;
@@ -238,7 +238,7 @@ export function buildBunker(level,group,assets,Q){
     if(S){painted.push(f);continue;} // painted look: corridors use the same painted floor as rooms
     add(k,{x:f.x,z:f.z,y:f.y-.05,sx:f.w/2,sz:f.d/2});}
   const F=S&&THEME==='fortet';
-  if(painted.length){const fm=floorMesh(painted,S);if(F)fm.material.roughness=FORTET.floorRoughness;group.add(fm);}
+  if(painted.length){const fm=floorMesh(painted,S);if(F){fm.material.roughness=FORTET.floorRoughness;fm.material.color.set(FORTET.floorTint);}group.add(fm);}
   // walls: 2 m segments along the long axis, scaled to level height/thickness
   // Preserve the seeded cover/decal choices when replacing the wall renderer.
   planWalls(level,rng);
@@ -274,7 +274,7 @@ export function buildBunker(level,group,assets,Q){
   // (the concept's near-black corners) -- same shared falloff quad, one instanced draw
   if(S)for(const b of level.walls){const along=b.w>=b.d,L=along?b.w:b.d,n=Math.max(1,Math.round(L/1.6));
     for(let i=0;i<n;i++){const o=-L/2+L*(i+.5)/n;contacts.push({x:b.x+(along?o:0),z:b.z+(along?0:o),y:.0025,sx:along?L/n*1.6:(b.w+2.6),sz:along?(b.d+2.6):L/n*1.6});}}
-  if(contacts.length)instance(group,groundPatchParts({color:S?'#050505':'#141a30',opacity:S?(low?.5:.42):(low?.32:.22)}),contacts);
+  if(contacts.length)instance(group,groundPatchParts({color:S?'#050505':'#141a30',opacity:S?(F?(low?.24:.2):(low?.5:.42)):(low?.32:.22)}),contacts);
   const pools=anchors.map(a=>({x:a.lightX,z:a.lightZ,y:.004,sx:4.8,sz:4.8}));
   if(!S&&pools.length)instance(group,groundPatchParts({color:'#ff9d4d',opacity:low?.13:.09,additive:true}),pools);
   if(S){// zone light: pools under lamps plus a faint wash over each room, grouped per zone colour
@@ -282,13 +282,16 @@ export function buildBunker(level,group,assets,Q){
       const wash=(level.rooms??[]).filter((r,i)=>zones[i]===zn).map(r=>({x:r.x,z:r.z,y:.0035,sx:r.w*1.35,sz:r.d*1.35}));
       if(list.length)instance(group,groundPatchParts({color:zn.color,opacity:low?.26:.2,additive:true}),list);
       if(wash.length&&!F)instance(group,groundPatchParts({color:zn.color,opacity:low?.34:.3,additive:true}),wash);}}
+  // Fortet: one cool slate-green wash per room instead of the zone colours (it is what lifts the painted floor)
+  if(F&&level.rooms?.length)instance(group,groundPatchParts({color:FORTET.wash,opacity:low?.3:.26,additive:true}),level.rooms.map(r=>({x:r.x,z:r.z,y:.0035,sx:r.w*1.35,sz:r.d*1.35})));
   if(F){const amber=anchors.filter(a=>a.color===FORTET.lamp).map(a=>({x:a.lightX,z:a.lightZ,y:.004,sx:4.2,sz:4.2}));
-    if(amber.length)instance(group,groundPatchParts({color:FORTET.lamp,opacity:low?.14:.1,additive:true}),amber);}
+    if(amber.length)instance(group,groundPatchParts({color:FORTET.lamp,opacity:low?.16:.12,additive:true}),amber);}
   // floor decals (no collision); hazard stripes framing shock pads, a subtle cyan arrow at the exit
   const nDec=Math.round(level.floors.reduce((a,f)=>a+f.w*f.d,0)/(low?60:30));
   for(let i=0;i<nDec;i++){const f=level.floors[Math.floor(rng()*level.floors.length)];if(S){rng();rng();rng();rng();continue;}add(FLOOR_DECALS[Math.floor(rng()*FLOOR_DECALS.length)],{x:f.x+(rng()-.5)*(f.w-1.5),z:f.z+(rng()-.5)*(f.d-1.5),y:LAYER.decal+(i%4)*.001,ry:rng()*Math.PI*2});}
   for(const h of level.hazards??[])add('decal_hazard_stripes',{x:h.x,z:h.z,y:LAYER.decal,...fit('decal_hazard_stripes',h.w+.5,.01,h.d+.5)});
-  if(S)group.add(decalMesh(planPaintedDecals(F?{...level,walls:level.walls.filter(w=>!isRockWall(w,level.floors))}:level,rngFrom(`${level.seed}:decals`),low),S));
+  if(S)group.add(decalMesh(planPaintedDecals(F?{...level,walls:level.walls.filter(w=>!isRockWall(w,level.floors))}:level,rngFrom(`${level.seed}:decals`),low,{calm:F}),S));
+  if(F)group.add(edgeLineMesh(level.walls,level.floors));
   const CAST=k=>!k.startsWith('decal')&&!k.startsWith('floor')&&k!=='moss_patch'&&k!=='water_puddle';
   for(const [k,list] of by){const decal=!CAST(k);
     for(const im of instance(group,assets[k],list,{cast:!low&&!decal,receive:true}))if(decal&&!k.startsWith('floor')){
@@ -317,7 +320,7 @@ export function buildBunker(level,group,assets,Q){
 
 // Painted decals: stencils/rust on the room-facing wall faces the camera can see (+z, +-x), and a
 // scatter of floor grime. Render-only; positions are seeded from the level seed.
-export function planPaintedDecals(level,rng,low=false){const out=[];
+export function planPaintedDecals(level,rng,low=false,{calm=false}={}){const out=[];
   const inside=(x,z)=>level.floors.some(f=>Math.abs(x-f.x)<f.w/2&&Math.abs(z-f.z)<f.d/2);
   for(const b of level.walls){const along=b.w>=b.d,L=along?b.w:b.d;if(L<1.4||b.h<.6)continue;
     for(const s of [1,-1]){const off=(along?b.d:b.w)/2+.012,face=along?(s>0?'+z':null):(s>0?'+x':'-x');if(!face)continue;
@@ -328,9 +331,11 @@ export function planPaintedDecals(level,rng,low=false){const out=[];
         if(r<.42)out.push({x,z,y:(b.y??0)+b.h*.66,size,cell:DECAL.stencils[Math.floor(rng()*DECAL.stencils.length)],face});
         else if(r<.78)out.push({x,z,y:(b.y??0)+b.h-size*.5,size,cell:DECAL.rust,face});
         }}}
-  const area=level.floors.reduce((a,f)=>a+f.w*f.d,0),n=Math.round(area/(low?12:6));
+  // calm (Fortet, Robert 9 Dec: too busy): a third as many floor decals, puddles and cracks only
+  const area=level.floors.reduce((a,f)=>a+f.w*f.d,0),n=Math.round(area/(calm?(low?60:30):(low?12:6)));
+  const CALM_FLOOR=[DECAL.floor[3]]; // cracks only: puddles read as black holes on the lit floor
   for(let i=0;i<n;i++){const f=level.floors[Math.floor(rng()*level.floors.length)],size=1.3+rng()*1.4;
-    out.push({x:f.x+(rng()-.5)*(f.w-1),z:f.z+(rng()-.5)*(f.d-1),y:LAYER.decal+(i%4)*.0007,size,rot:rng()*Math.PI*2,face:'up',cell:DECAL.floor[Math.floor(rng()*DECAL.floor.length)]});}
+    out.push({x:f.x+(rng()-.5)*(f.w-1),z:f.z+(rng()-.5)*(f.d-1),y:LAYER.decal+(i%4)*.0007,size,rot:rng()*Math.PI*2,face:'up',cell:calm?CALM_FLOOR[Math.floor(rng()*CALM_FLOOR.length)]:DECAL.floor[Math.floor(rng()*DECAL.floor.length)]});}
   return out;}
 
 // Painted look (Robert, 9 Dec 2026): the far (north, -z) wall of a room is drawn taller so rooms read as

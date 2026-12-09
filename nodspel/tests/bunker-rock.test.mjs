@@ -29,3 +29,8 @@ test('lamps go on rock walls the camera can see, inside the room',()=>{
   assert.ok(L.length>=2);for(const l of L)assert.ok(Math.abs(l.lightX)<5&&Math.abs(l.lightZ)<5,'light inside the room');
   assert.ok(!L.some(l=>l.z>5),'south wall faces away from the camera: no lamp');
 });
+test('edge line: dashes sit on the floor in front of the walls, never past the floor edge',async()=>{
+  const {edgeLineMesh}=await import('../bunker-rock.js');
+  const P=edgeLineMesh([north,west],floors).geometry.getAttribute('position');assert.ok(P.count>=60);
+  for(let i=0;i<P.count;i++){assert.ok(Math.abs(P.getX(i))<5&&Math.abs(P.getZ(i))<5,'on the floor');}
+});

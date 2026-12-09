@@ -4,7 +4,7 @@
 // (level.walls) is untouched. One merged mesh, one material, per-block vertex shade for variation/moss.
 import * as THREE from './vendor/three.module.js';
 
-export const FORTET={plinth:.6,rockTint:'#a3b0ba',moss:'#7f9a6a',lamp:'#ffad5c',floorRoughness:.55};
+export const FORTET={plinth:.6,rockTint:'#a3b0ba',moss:'#7f9a6a',lamp:'#ffc46e',floorRoughness:.72,floorTint:'#d2ecdf',edge:'#d6dfcf',wash:'#a8d2c0'};
 export function bunkerTheme(search){
   const v=new URLSearchParams(search||'').get('bunker');return v==='fortet'?'fortet':null;
 }
@@ -84,7 +84,7 @@ export function rockGeometry(walls,floors,opts={}){
 }
 let rockTex=null;
 export function rockMesh(walls,floors,base,{anisotropy=4}={}){
-  rockTex??=(()=>{const t=new THREE.TextureLoader().load(new URL('fortet/rock.jpg?v=2.28.111',base).href);
+  rockTex??=(()=>{const t=new THREE.TextureLoader().load(new URL('fortet/rock.jpg?v=2.28.112',base).href);
     t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=anisotropy;return t;})();
   const m=new THREE.MeshStandardMaterial({map:rockTex,color:FORTET.rockTint,vertexColors:true,roughness:.93,metalness:0,
     emissive:'#ffffff',emissiveMap:rockTex,emissiveIntensity:.06});
@@ -100,3 +100,20 @@ export function rockLamps(walls,floors){const out=[];
       out.push({x:b.x+(along?o:side*face),z:b.z+(along?side*face:o),y:Math.min(1.15,Math.max(.7,b.h-.3)),
         ry:along?(side>0?Math.PI:0):(side>0?-Math.PI/2:Math.PI/2),lightX:b.x+(along?o:side*(face+.6)),lightZ:b.z+(along?side*(face+.6):o)});}}
   return out;}
+
+// Concept detail: a pale dashed safety line on the floor ~0.45 m in front of every room wall (rock walls and
+// painted partitions alike). One merged, unlit-ish mesh; render-only.
+export function edgeLineMesh(walls,floors,{inset=.45,width=.07,dash=.55,gap=.32,y=.006}={}){
+  const pos=[],nor=[];
+  const onFloor=(x,z)=>floors.some(f=>Math.abs(x-f.x)<f.w/2-.05&&Math.abs(z-f.z)<f.d/2-.05);
+  for(const b of walls){const along=b.w>=b.d,L=along?b.w:b.d,T=along?b.d:b.w;if(L<1.6)continue;
+    for(const s of [1,-1]){const off=T/2+inset;
+      for(let u=-L/2+.6;u+dash<=L/2-.6;u+=dash+gap){
+        const m=u+dash/2,cx=b.x+(along?m:s*off),cz=b.z+(along?s*off:m);
+        if(!onFloor(cx,cz)||!onFloor(b.x+(along?u:s*off),b.z+(along?s*off:u))||!onFloor(b.x+(along?u+dash:s*off),b.z+(along?s*off:u+dash)))continue;
+        const hw=along?dash/2:width/2,hd=along?width/2:dash/2;
+        for(const [x,z] of [[-hw,-hd],[-hw,hd],[hw,hd],[-hw,-hd],[hw,hd],[hw,-hd]]){pos.push(cx+x,y,cz+z);nor.push(0,1,0);}}}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.computeBoundingSphere();
+  const m=new THREE.MeshStandardMaterial({color:FORTET.edge,roughness:.7,metalness:0,emissive:FORTET.edge,emissiveIntensity:.18,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
+  const mesh=new THREE.Mesh(g,m);mesh.name='bunker-edge-line';mesh.receiveShadow=true;mesh.renderOrder=1;return mesh;
+}
