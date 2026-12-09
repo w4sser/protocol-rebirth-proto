@@ -6,11 +6,12 @@ import {walkMap} from '../encounters.js';
 import {traceTargets} from '../physics.mjs';
 import {createWeapon,fireWeapon,stepWeapon,assistAim} from '../weapon.js';
 import {depthModeEnabled,initDepthRound,stepDepthRaid,areaIsCleared,areaEnemies,generateDepthLevel,depthDoor,inDepthExtract,extractRadiusOf,combatRoomsWithCover,depthConnectorPaths,DEPTH_CLEAR_WIDTH,LINK_WIDTH,DEPTH} from '../depth-raid.js';
+import {depthPartOptions} from '../depth-level.js';
 import {POWER_PAD_BIT_LINE} from '../pad-intro.js';
 import {SHELF_BIT_LINE} from '../shelf-intro.js';
 import {resultView} from '../result-screen.js';
 import {buildRaidResult} from '../raid-result.js';
-import '../../data/bit-lines.js?v=2.28.110';
+import '../../data/bit-lines.js?v=2.28.111';
 
 function startDepth(seed,now=0,ctx={}){
   const r=createRound(seed,now,undefined,{completedRaids:ctx.completedRaids??0});
@@ -118,7 +119,7 @@ test('Depth Raid keeps area 1 at stock difficulty and ramps HP, damage and enemy
   const seeds=['probe-seed','alpha','bravo','charlie','delta','echo','foxtrot','golf'];
   let extras2=0,extras3=0;
   for(const seed of seeds){
-    const raw=[1,2,3].map(n=>generateLevel(n,seed,'bunker',false,false));
+    const raw=[1,2,3].map(n=>generateLevel(n,seed,'bunker',false,false,null,false,depthPartOptions(n)));
     const L=generateDepthLevel(seed);
     const byArea=z=>L.enemies.filter(e=>e.depthArea===z);
     assert.equal(byArea(1).length,raw[0].enemies.length,seed);
@@ -262,10 +263,10 @@ test('terminal pads and keycards are reachable off the lane and never collide ac
 
 test('area clock remains a loss while global clock cannot fail Depth by itself',()=>{
  const r=startDepth('timeout-kills');r.bag={cable:2};
- assert.deepEqual(DEPTH.zoneTimerMs,[90000,90000,120000]);
+ assert.deepEqual(DEPTH.zoneTimerMs,[120000,130000,160000]);
  assert.equal(exitIsOpen(r),true);
- tickRound(r,89999);assert.equal(stepDepthRaid(r,89999,r.level.start),null);assert.equal(r.over,false);
- tickRound(r,90000);assert.equal(stepDepthRaid(r,90000,r.level.start),'timeout');
+ tickRound(r,119999);assert.equal(stepDepthRaid(r,119999,r.level.start),null);assert.equal(r.over,false);
+ tickRound(r,120000);assert.equal(stepDepthRaid(r,120000,r.level.start),'timeout');
  assert.equal(r.reason,'timeout');assert.equal(r.lost.cable,2);assert.equal(r.pauseAt,null);
  const global=startDepth('global-clock');tickRound(global,9*60*1000);
  assert.equal(global.over,false);assert.equal(global.reason,null);

@@ -1,6 +1,6 @@
-import {RULES,makeDrum} from './levels.js?v=2.28.110';
+import {RULES,generateLevel} from './levels.js?v=2.28.111';
 // Load the authored config after levels imports its original config snapshot.
-import '../data/raid-ftue.js?v=2.28.110-ftue-opening-v1';
+import '../data/raid-ftue.js?v=2.28.111-ftue-opening-v1';
 
 export const FTUE=globalThis.DATA.raidFtue;
 export function ftueAssist(attempts){
@@ -14,39 +14,40 @@ export function initFtueRound(round,launch,storage){
   round.ftue=ftueAssist(attempts);
   applyFtueLevel(round);
 }
+// Graff playtest (Dec 2026): run, shoot, pick up, extract -- one room per lesson. The FTUE level is
+// regenerated as three bare rooms (no seeded encounters, drums or crates): room 1 is empty, room 2
+// holds one unaware grunt whose kill drops the alloy, room 3 holds the node and the exit.
+export const FTUE_LAYOUT=Object.freeze({id:'ftue',rooms:[{w:13,d:12},{w:12,d:12},{w:12,d:11}],
+  dirs:[{x:-1,z:0},{x:0,z:-1}],spacing:[16,16]});
 export function applyFtueLevel(round){
   if(!round.ftue)return;
-  const level=round.level,cfg=round.ftue;
-  if(level.number===1){
-    const room=level.rooms[0],o=FTUE.opening,side=level.choiceSide||1;
-    // Mirror the authored encounter with the generated L1 approach side.
-    const at=p=>({x:room.x+side*p.x,z:room.z+p.z});
-    level.start=at(o.start);
-    const grunt=(id,p,health,speed)=>({id,kind:'enemy',type:'grunt',...at(p),
-      r:RULES.shooting.telegraphs.enemyRadius,health,speed,active:true,aggro:false,
-      ftueNoticeRadius:o.detectRadius,cooldownMs:o.enemyCooldownMs,facing:Math.PI});
-    // All three actors exist before gameplay; nothing spawns on top of the player.
-    level.enemies=[grunt('ftue-solo',o.solo,o.soloHealth,o.soloSpeed),
-      ...o.group.map((p,i)=>grunt('ftue-group-'+(i+1),p,o.groupHealth,o.groupSpeed))];
-    // The FTUE drum is one makeDrum() instance like any ordinary one, pinned player-safe (M43/PRB-162):
-    // its scripted double takedown (solo grunt by gunfire, the group by this barrel) never hurts the player.
-    level.barrels=[makeDrum('ftue-barrel-1',at(o.barrel).x,at(o.barrel).z,
-      {r:o.barrel.r,blastRadius:o.barrel.blastRadius,damage:o.barrel.damage,knockback:o.barrel.knockback,playerSafe:true})];
-    Object.assign(level.nodes[0],at(o.node),{shielded:false});
-    Object.assign(level.exit,at(o.exit));
-    level.boxes=o.cover.map(b=>({...b,...at(b)}));
-    level.shelves=[];level.junctions=[];level.encounters=[];level.spawners=[];level.hazards=[];
-    level.firstGraceMs=o.graceMs;
-    ftueGuaranteeAlloy(level);
+  const cfg=round.ftue;
+  if(round.level.number===1){
+    const o=FTUE.opening;
+    const level=round.level=generateLevel(1,round.seed,'bunker',false,false,FTUE_LAYOUT,false,{rooms:o.rooms,bare:true});
+    const [first,fight,last]=level.rooms;
+    // Room frame: f points along the route (toward the next room, or away from the previous one).
+    const fwd=i=>i<level.rooms.length-1?level.rooms[i].doors.find(d=>!sameDir(d,level.rooms[i].incoming))??{x:0,z:-1}
+      :{x:-level.rooms[i].incoming.x,z:-level.rooms[i].incoming.z};
+    const at=(i,p)=>{const r=level.rooms[i],f=fwd(i),s={x:-f.z,z:f.x};
+      return {x:round2(r.x+f.x*p.f+s.x*p.s),z:round2(r.z+f.z*p.f+s.z*p.s)};};
+    level.start=at(0,o.start);
+    const toward=(from,to)=>Math.atan2(to.x-from.x,to.z-from.z);
+    const solo=at(1,o.solo),door={x:fight.x+fight.incoming.x*fight.w/2,z:fight.z+fight.incoming.z*fight.d/2};
+    // The only enemy waits, unaware, deep in room 2: nothing can reach the player in room 1.
+    level.enemies=[{id:'ftue-solo',kind:'enemy',type:'grunt',...solo,r:RULES.shooting.telegraphs.enemyRadius,
+      health:o.soloHealth,speed:o.soloSpeed,active:true,aggro:false,ftueNoticeRadius:o.detectRadius,
+      cooldownMs:o.enemyCooldownMs,facing:toward(solo,door),drops:{...o.drop,marked:true,revealed:true,
+        source:'DROPPED BY THE GUARD'}}];
+    level.barrels=[];
+    level.nodes=[{id:'node-1',...at(2,o.node),r:.8,active:false,shielded:false}];
+    Object.assign(level.exit,at(2,o.exit));
+    level.boxes=[];
+    level.lootBoxes=o.pickups.map(({f,s,...p})=>({id:'ftue-'+p.item,...at(2,{f,s}),...p,marked:true,revealed:true,collected:false}));
+    level.shelves=[];level.junctions=[];level.encounters=[];level.spawners=[];level.hazards=[];level.doors=[];
+    level.firstGraceMs=o.graceMs;level.ftueRooms={first,fight,last};
   }
-  for(const e of level.enemies){e.health=Math.max(1,e.health*cfg.healthMul);e.speed*=cfg.speedMul;}
+  for(const e of round.level.enemies){e.health=Math.max(1,e.health*cfg.healthMul);e.speed*=cfg.speedMul;}
 }
-function ftueGuaranteeAlloy(level){
-  const room=level.rooms[0],side=level.choiceSide||1;
-  level.lootBoxes=RULES.earlyLoot.supplies.map((supply,i)=>({
-    id:'ftue-supply-'+i,x:room.x+side*RULES.earlyLoot.spots[i].x,
-    z:room.z+FTUE.earlyLoot.spots[i].z,
-    ...supply,marked:true,revealed:true,collected:false,source:'ELECTRICAL STORAGE - REPAIR SUPPLIES',
-  }));
-  for(const door of level.doors??[])door.locked=false;
-}
+const sameDir=(a,b)=>!!a&&!!b&&a.x===b.x&&a.z===b.z;
+const round2=v=>Math.round(v*100)/100;

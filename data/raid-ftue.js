@@ -5,15 +5,19 @@ RAID_FTUE_ROOT.DATA.raidFtue = Object.freeze({
   earlyLoot:{minCratesPerRoom:2,maxCratesPerRoom:3,
     spots:[{x:1.3,z:-2.2},{x:3.8,z:2.8},{x:-3.8,z:0}],
     supplies:[{item:'scrap_alloy',quantity:2},{item:'cable',quantity:1},{item:'salvage_crate',quantity:1}]},
+  // Graff playtest (Dec 2026): one thing at a time across three rooms -- run, shoot, pick up, extract.
+  // Positions are {f,s} in a room's own frame: f points along the route (away from the previous room,
+  // toward the next), s is the side axis. Room 1 is empty, room 2 holds one unaware grunt whose kill
+  // drops the alloy, room 3 holds the node and the exit. No exit in the room the player starts in.
   opening:{
-    start:{x:0,z:4},solo:{x:-1.2,z:-1.45},
-    // FTUE-only positions; the legacy intro keeps its original shared spots.
-    group:[{x:1.15,z:-3.15},{x:3.65,z:-3.15}],
-    barrel:{x:2.4,z:-3.15,r:.62,blastRadius:2.5,damage:5,knockback:1.5},
-    node:{x:4.5,z:-.7},exit:{x:4.5,z:-4.05},
-    cover:[{x:-4.8,z:3.1,w:1,d:1,h:1},{x:4.8,z:1.1,w:1,d:1,h:1}],
+    rooms:3,
+    start:{f:-3.4,s:0},
+    solo:{f:2.4,s:.6},drop:{item:'scrap_alloy',quantity:2},
+    node:{f:.4,s:-2.4},exit:{f:3,s:1.2},
+    // The rest of the old FTUE haul (cable, salvage for the first build) lies in room 3.
+    pickups:[{item:'cable',quantity:1,f:-1.6,s:2.6,source:'LOOSE CABLE'},{item:'salvage_crate',quantity:1,f:-2.2,s:-3.6,source:'SALVAGE'}],
     graceMs:5500,detectRadius:3.2,enemyCooldownMs:3600,
-    soloHealth:1,groupHealth:2,soloSpeed:.18,groupSpeed:.25,
+    soloHealth:1,soloSpeed:.18,
   },
   // BIT is met in the bunker only after extraction.
   attempts:[

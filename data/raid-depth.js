@@ -5,7 +5,8 @@ RAID_DEPTH_ROOT.DATA.raidDepth = Object.freeze({
   // Prototype tuning: per-area HUD clock, ms. Index 0 = Area 1. Replaces the global 8-minute
   // round timer as the HUD clock in depth mode; the global timer keeps running underneath but
   // never fails the raid (nodspel/round.js tickRound).
-  zoneTimerMs: [90000, 90000, 120000],
+  // Larger bunker (Graff playtest, Dec 2026): one more room per area and 30 % bigger rooms need more clock.
+  zoneTimerMs: [120000, 130000, 160000],
   extractCountdownMs: 800,
   unclearedExtract: {scrapBonusMul:0},
   clearCache: {enabled:true, items:['cable','memory_module','encrypted_drive'], offset:2, angleStep:0.25, clearance:0.4},

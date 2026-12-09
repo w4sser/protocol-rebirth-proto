@@ -1,14 +1,14 @@
-import {ENEMY_TUNING,ENEMIES} from './enemies.js?v=2.28.110';
-import {generateBigLevel} from './big-level.js?v=2.28.110';
-import '../data/items.js?v=2.28.110';
-import '../data/raid-ftue.js?v=2.28.110';
-import {clearPassageProps} from './archipelago-passages.js?v=2.28.110';
-import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.28.110-bridge1-timber-v2';
-import {townizeLevel} from './town-layout.js?v=2.28.110';
-import {applyEncounters,ensureRearClearance,walkMap} from './encounters.js?v=2.28.110';
-import '../data/raid-combat.js?v=2.28.110';
-import '../data/raid-junction.js?v=2.28.110';
-import '../data/raid-shelf.js?v=2.28.110';
+import {ENEMY_TUNING,ENEMIES} from './enemies.js?v=2.28.111';
+import {generateBigLevel} from './big-level.js?v=2.28.111';
+import '../data/items.js?v=2.28.111';
+import '../data/raid-ftue.js?v=2.28.111';
+import {clearPassageProps} from './archipelago-passages.js?v=2.28.111';
+import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.28.111-bridge1-timber-v2';
+import {townizeLevel} from './town-layout.js?v=2.28.111';
+import {applyEncounters,ensureRearClearance,walkMap} from './encounters.js?v=2.28.111';
+import '../data/raid-combat.js?v=2.28.111';
+import '../data/raid-junction.js?v=2.28.111';
+import '../data/raid-shelf.js?v=2.28.111';
 // Seeded level design: dimensions, connections, cover and placement live here.
 export const RULES=Object.freeze({
   earlyLoot:globalThis.DATA.raidFtue.earlyLoot,
@@ -311,13 +311,17 @@ function depthIslandSize(rng){
   const long2=round2(long),short2=round2(short);
   return rng()<.5?{w:long2,d:short2}:{w:short2,d:long2};
 }
-export function generateLevel(number,roundSeed,area=AREA,hard=HARD,big=BIG_LEVELS,layoutOverride=null,depthArchipelago=false){
+// opts.rooms overrides the room count (the FTUE strings three rooms on level 1); opts.bare skips the
+// seeded encounters and fuel drums so a scripted caller places every actor itself. opts.sizeMul scales
+// rooms and spacing on top of the area's own sizeMul, and opts.noCrates drops the corner crates
+// (the larger Depth Raid bunker, Graff playtest Dec 2026).
+export function generateLevel(number,roundSeed,area=AREA,hard=HARD,big=BIG_LEVELS,layoutOverride=null,depthArchipelago=false,opts={}){
   if(big){const level=generateBigLevel(roundSeed,area);applyGuaranteeLoot(level);return level;}
   depthArchipelago=depthArchipelago&&area==='archipelago';
   const base=RULES.levels[number-1];if(!base)throw new RangeError('Level must be 1, 2 or 3.');
-  const AR=ruleSet(area,hard),sm=AR.sizeMul??1;
+  const AR=ruleSet(area,hard),sm=(AR.sizeMul??1)*(opts.sizeMul??1);
   if(hard)roundSeed=`hard^${roundSeed}`;
-  const roomsOverride=depthArchipelago?DEPTH_ARCHIPELAGO_ISLAND.roomsByLevel[number]:null;
+  const roomsOverride=depthArchipelago?DEPTH_ARCHIPELAGO_ISLAND.roomsByLevel[number]:(opts.rooms??null);
   const rule=(sm===1&&!roomsOverride)?base:{...base,
     ...(sm!==1?{size:{w:base.size.w.map(v=>v*sm),d:base.size.d.map(v=>v*sm)}}:{}),
     ...(roomsOverride?{rooms:roomsOverride}:{})};
@@ -326,6 +330,8 @@ export function generateLevel(number,roundSeed,area=AREA,hard=HARD,big=BIG_LEVEL
   const suffix=String(roundSeed).match(/-(\d+)$/),choiceRng=randomFromSeed(`${roundSeed}:choices`);
   const shortSide=suffix?(Number(suffix[1])%2?-1:1):(choiceRng()<.5?-1:1);
   const between=(a,b)=>Math.round((a+rng()*(b-a))*100)/100;
+  // opts.sizeMul snaps scaled sizes and spacing to a 0.5 m grid so walls and corridor ends stay tidy.
+  const half=v=>opts.sizeMul?Math.round(v*2)/2:v;
   const pick=items=>items[Math.floor(rng()*items.length)];
   const rooms=[],floors=[],walls=[],boxes=[],nodes=[],enemies=[],corridors=[],deadEnds=[];
   // v1.73: Level 1 of the bunker opens in the fixed control room; every level draws its layout from a seeded pool.
@@ -341,18 +347,29 @@ export function generateLevel(number,roundSeed,area=AREA,hard=HARD,big=BIG_LEVEL
   for(let i=0;i<rule.rooms;i++){
     const ar=lay.rooms?.[i],sized=depthArchipelago?depthIslandSize(rng):null;
     const room={x:between(...RULES.startRoomOffset),z:between(...RULES.startRoomOffset),
-      w:sized?sized.w:(ar?ar.w*sm:between(...rule.size.w)),
-      d:sized?sized.d:(ar?ar.d*sm:between(...rule.size.d)),
-      name:RULES.roomNames[i],doors:[]};
+      w:sized?sized.w:half(ar?ar.w*sm:between(...rule.size.w)),
+      d:sized?sized.d:half(ar?ar.d*sm:between(...rule.size.d)),
+      name:RULES.roomNames[i]??'Annex',doors:[]};
     if(SR&&i===0)Object.assign(room,{x:SR.x,z:SR.z,w:SR.w,d:SR.d,name:SR.name});
     if(i){
       const prev=rooms[i-1];
       const choices=RULES.directions.filter(dir=>!equal(dir,prev.incoming??{x:0,z:1}));
-      const dir=number===2?{x:-shortSide,z:0}:lay.dirs?.[i-1]??pick(choices);
+      let dir=number===2?{x:-shortSide,z:0}:lay.dirs?.[i-1]??pick(choices);
+      // An extra room beyond the authored layout must not fold back onto an earlier room.
+      if(opts.rooms&&number!==2&&!lay.dirs?.[i-1]){
+        // Keep the flow heading -z or sideways (Depth links leave the exit room southward) and keep
+        // clear of the control room's closet branch.
+        // A later area's Depth link arrives at room 0 from the side along its own row, so an extra
+        // room may not sit in that row, nor in its column (the straight link comes down from the north).
+        const row=d=>number>=3&&spacingR.some(sp=>Math.abs(prev.z+d.z*sp-rooms[0].z)<(rooms[0].d+room.d)/2+2||Math.abs(prev.x+d.x*sp-rooms[0].x)<(rooms[0].w+room.w)/2+2);
+        const ok=d=>!equal(d,{x:0,z:1})&&!(i===1&&SR&&equal(d,SR.closet.dir))&&!row(d);
+        const clear=d=>ok(d)&&spacingR.every(sp=>rooms.every(o=>Math.abs(prev.x+d.x*sp-o.x)>(o.w+room.w)/2+3||Math.abs(prev.z+d.z*sp-o.z)>(o.d+room.d)/2+3));
+        dir=[dir,...choices].find(clear)??[dir,...choices].find(ok)??dir;
+      }
       const [glo,ghi]=DEPTH_ARCHIPELAGO_ISLAND.bridgeGapM;
       const spacing=depthArchipelago
         ?(dir.x?prev.w/2+room.w/2:prev.d/2+room.d/2)+glo+rng()*(ghi-glo)
-        :(lay.spacing?.[i-1]!=null?lay.spacing[i-1]*sm:between(...spacingR));
+        :half(lay.spacing?.[i-1]!=null?lay.spacing[i-1]*sm:between(...spacingR));
       room.x=prev.x+dir.x*spacing;room.z=prev.z+dir.z*spacing;
       prev.doors.push(dir);room.incoming=opposite(dir);room.doors.push(room.incoming);
       const a={x:prev.x+dir.x*prev.w/2,z:prev.z+dir.z*prev.d/2};
@@ -453,7 +470,7 @@ export function generateLevel(number,roundSeed,area=AREA,hard=HARD,big=BIG_LEVEL
     for(let j=0;j<rule.enemies/rule.rooms;j++){const eo=number!==2&&lay.enemies?.[enemies.length];enemies.push({id:`enemy-${enemies.length+1}`,kind:'enemy',...eo?{x:x+eo.x,z:z+eo.z}:{x:x+(j===0?-1:1)*(number===1?2.8:between(2.8,3.6)),z:z+(number===1?.7:rule.enemySpawnZ??(rule.partition?1.1:between(-4,-2.9)))},r:.48,health:rule.enemyHealth??RULES.enemyHealth,speed:rule.enemySpeed});}
     // Corner bands protect the center cross, every edge doorway, partition
     // approach and node branch. Crates cannot disconnect the walkable graph.
-    for(const sign of [-1,1])boxes.push({x:x+sign*between(2.8,w/2-1.3),z:z+between(Math.max(3.5,d/2-2),d/2-1.3),w:1.1,d:1.1,h:1.1});
+    for(const sign of [-1,1]){const b={x:x+sign*between(2.8,w/2-1.3),z:z+between(Math.max(3.5,d/2-2),d/2-1.3),w:1.1,d:1.1,h:1.1};if(!opts.noCrates)boxes.push(b);}
   }
   if(number===2){
     const room=rooms[1];
@@ -510,7 +527,8 @@ export function generateLevel(number,roundSeed,area=AREA,hard=HARD,big=BIG_LEVEL
   ]:[];
   const level=decorateLevel({number,seed,choiceSide:shortSide,title:rule.title,enemyCooldownMs:rule.enemyCooldownMs,enemyDamage:rule.enemyDamage,enemyWindupMs:rule.enemyWindupMs,firstGraceMs:rule.firstGraceMs,rooms,floors,walls,boxes,lootBoxes,nodes,enemies,corridors,deadEnds,routeChoices,start,exit,layoutId:lay.id,...SR?{startRoom:true,closet:closets[0],...doors.length?{doors}:{}}:{}});
   // Encounters shape the layout BEFORE the town re-skin, so a town side passage gets proper ground tiles.
-  applyEncounters(level,area,randomFromSeed(`${seed}:encounters`),hard);
+  if(opts.bare)Object.assign(level,{encounters:[],hazards:[],junctions:[],spawners:[]});
+  else applyEncounters(level,area,randomFromSeed(`${seed}:encounters`),hard);
   if(hard)level.hard=true;
   if(area!=='bunker')level.area=area;
   if(area==='town'){townizeLevel(level);level.title=`Town · ${level.title}`;
@@ -522,7 +540,7 @@ export function generateLevel(number,roundSeed,area=AREA,hard=HARD,big=BIG_LEVEL
   ensureRearClearance(level,randomFromSeed(`${seed}:rear`));
   // Fuel drums (toy 1/3, docs/design-decisions.md): ordinary Bunker raids only -- the FTUE keeps its own
   // single hand-authored instance (applyFtueLevel overwrites level.barrels for its scripted level 1).
-  if(area==='bunker')placeFuelDrums(level,randomFromSeed(`${seed}:drums`));
+  if(area==='bunker'&&!opts.bare)placeFuelDrums(level,randomFromSeed(`${seed}:drums`));
   return level;
 }
 // Seeded placement, after every enemy (base + extra + area mix) is known: 1-2 drums per room

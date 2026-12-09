@@ -298,7 +298,7 @@ assert.equal(by('dedicated-narrator-art-exists').check({appSrc:'',files:[],cutsc
 assert.ok(by('quest-chip-never-covers-rooms').check({appSrc:'function setupBaseViewer(){}',layoutSrc:''}).length===2);
 assert.equal(by('quest-chip-never-covers-rooms').check({appSrc:'function placeBaseGoal(viewer){} placeBaseGoal(viewer); .mapspot,.mapspot .tag',layoutSrc:'questChipRoomOverlaps chip-fabricator-locked chip-guard-duty'}).length,0);
 assert.ok(by('early-raid-crate-cap').check({goalSrc:'level.lootBoxes.push({id:`payoff-${i}`});',ftueSrc:'',dataSrc:'maxCratesPerRoom:7'}).length===3);
-assert.equal(by('early-raid-crate-cap').check({goalSrc:'quantity;level.lootBoxes.length<RULES.earlyLoot.maxCratesPerRoom',ftueSrc:'level.lootBoxes=RULES.earlyLoot.supplies.map',dataSrc:'maxCratesPerRoom:3'}).length,0);
+assert.equal(by('early-raid-crate-cap').check({goalSrc:'quantity;level.lootBoxes.length<RULES.earlyLoot.maxCratesPerRoom',ftueSrc:'level.lootBoxes=o.pickups.map drops:{...o.drop',dataSrc:'maxCratesPerRoom:3'}).length,0);
 assert.equal(by('no-post-pickup-chest-sprite').check({fxSrc:"pixel.spawn('chest',1,2)",gameSrc:''}).length,2);
 assert.equal(by('no-post-pickup-chest-sprite').check({fxSrc:"pixel.spawn('shield',1,2)",gameSrc:'world.spawnLootBurst?.();pickupToast(round.lastBagPickup.item)'}).length,0);
 
@@ -355,7 +355,7 @@ assert.equal(by('raid-waits-for-combat-sfx').check().length,0);
  const round=fs.readFileSync(new URL('../nodspel/round.js',import.meta.url),'utf8');
  assert.equal(rule.check({levelsSrc:levels,ftueSrc:ftue,roundSrc:round}).length,0,'v2.28.48 passes as shipped');
  assert.equal(rule.check({levelsSrc:'',ftueSrc:'',roundSrc:''}).length,7,'v2.28.48 fires on every missing guard');
- assert.ok(rule.check({levelsSrc:levels,ftueSrc:ftue.replace('playerSafe:true',''),roundSrc:round})
+ assert.ok(rule.check({levelsSrc:levels,ftueSrc:ftue.replace('level.barrels=[]','level.barrels=[makeDrum()]'),roundSrc:round})
    .includes('the FTUE drum must be pinned playerSafe so its scripted takedown never hurts the player'),'FTUE player-safe regression fires');
  assert.ok(rule.check({levelsSrc:levels.replace('Math.min(1+(rng()<.5?1:0),cap)','2'),ftueSrc:ftue,roundSrc:round})
    .includes('placeFuelDrums must clamp the drums it places per room to the shared cap'),'per-room cap regression fires');
