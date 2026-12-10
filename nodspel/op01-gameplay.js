@@ -85,6 +85,37 @@ function addRim(material,strengthUniform){
   material.customProgramCacheKey=()=>"op01-neutral-rim-adjustable-v2";
   material.needsUpdate=true;
 }
+// ?op01look=tones (Robert, 10 Dec 2026: "karaktären ser rätt dålig ut"): the shipped albedo is an auto-UV
+// atlas of thousands of near-black fragments, which at phone size aliases into speckle. This bakes it to
+// smooth per-vertex colour in a few calm tones (sampled, smoothed across the surface, then mapped onto a
+// readable ramp) and drops the texture. Render-only, opt-in.
+export const OP01_TONES=Object.freeze(['#25292b','#43473f','#64675a','#95978a']);
+export function op01LookFrom(search){return new URLSearchParams(search||'').get('op01look')==='tones'?'tones':null;}
+const toned=new WeakSet();
+export function bakeTones(mesh){
+  const mat=Array.isArray(mesh.material)?mesh.material[0]:mesh.material,g=mesh.geometry;
+  if(!mat?.map?.image||toned.has(g)||!g.getAttribute('uv'))return false;
+  const img=mat.map.image,W=256,H=256,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const ctx=cv.getContext('2d',{willReadFrequently:true});ctx.filter='blur(1px)';ctx.drawImage(img,0,0,W,H);
+  const px=ctx.getImageData(0,0,W,H).data,uv=g.getAttribute('uv'),pos=g.getAttribute('position'),n=uv.count;
+  let lum=new Float32Array(n);
+  for(let i=0;i<n;i++){const x=Math.min(W-1,Math.max(0,Math.floor(uv.getX(i)*W))),y=Math.min(H-1,Math.max(0,Math.floor((mat.map.flipY?1-uv.getY(i):uv.getY(i))*H))),o=(y*W+x)*4;
+    lum[i]=(px[o]*.3+px[o+1]*.59+px[o+2]*.11)/255;}
+  // smooth over the surface: weld by position, then average with neighbours from the triangle list
+  const key=i=>`${pos.getX(i).toFixed(3)},${pos.getY(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`,weld=new Map(),id=new Int32Array(n);
+  for(let i=0;i<n;i++){const k=key(i);if(!weld.has(k))weld.set(k,weld.size);id[i]=weld.get(k);}
+  const m=weld.size,nb=Array.from({length:m},()=>new Set()),idx=g.index?g.index.array:Array.from({length:n},(_,i)=>i);
+  for(let t=0;t<idx.length;t+=3){const a=id[idx[t]],b=id[idx[t+1]],c=id[idx[t+2]];nb[a].add(b).add(c);nb[b].add(a).add(c);nb[c].add(a).add(b);}
+  let v=new Float32Array(m),cnt=new Float32Array(m);for(let i=0;i<n;i++){v[id[i]]+=lum[i];cnt[id[i]]++;}for(let i=0;i<m;i++)v[i]/=cnt[i]||1;
+  for(let it=0;it<6;it++){const w=new Float32Array(m);for(let i=0;i<m;i++){let s2=v[i]*2,c2=2;for(const j of nb[i]){s2+=v[j];c2++;}w[i]=s2/c2;}v=w;}
+  const sorted=Array.from(v).sort((a,b)=>a-b),q=f=>sorted[Math.floor(f*(m-1))],cuts=[q(.3),q(.62),q(.88)];
+  const ramp=OP01_TONES.map(c=>new THREE.Color(c)),col=new Float32Array(n*3);
+  for(let i=0;i<n;i++){const L=v[id[i]],k=L<cuts[0]?0:L<cuts[1]?1:L<cuts[2]?2:3,c=ramp[k];col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}
+  g.setAttribute('color',new THREE.BufferAttribute(col,3));toned.add(g);
+  for(const mm of Array.isArray(mesh.material)?mesh.material:[mesh.material]){mm.map=null;mm.emissiveMap=null;mm.vertexColors=true;mm.color.setScalar(1);mm.emissive.setScalar(0);mm.roughness=.85;mm.metalness=0;mm.needsUpdate=true;}
+  return true;
+}
+const TONES=typeof location!=='undefined'?op01LookFrom(location.search):null;
 const lifted=new WeakSet();
 function liftMaterial(mat){
   if(lifted.has(mat)||!mat.isMeshStandardMaterial)return;
@@ -106,6 +137,7 @@ function tuneMaterials(mesh,low=false,strengthUniform){
     if(!mat)return;
     mat.fog=false;
     if(mat.map){mat.map.colorSpace=THREE.SRGBColorSpace;mat.map.anisotropy=low?1:4;}
+    if(TONES&&mesh.isSkinnedMesh&&mat.map&&bakeTones(mesh)){if(mesh.isSkinnedMesh)addRim(mat,strengthUniform);continue;}
     liftMaterial(mat);
     if(mesh.isSkinnedMesh)addRim(mat,strengthUniform);
   }
@@ -210,7 +242,8 @@ export function createOP01GameplayOperator(gltf,{dashDuration=null,quality='stan
     root.userData.operatorScalePercent=percent;
     return true;
   }
-  setVisualScalePercent(100);
+  // ?op01scale=120|135|150: visual-only A/B (Robert, 10 Dec 2026: character too small to read on a phone)
+  setVisualScalePercent(Number(typeof location!=='undefined'?new URLSearchParams(location.search).get('op01scale'):100)||100)||setVisualScalePercent(100);
   root.add(model);
   const skinnedParts=characterMeshes(model),mesh=skinnedParts[0],weapon=weaponMesh(model);
   const spine=named(model,'mixamorig:Spine');
