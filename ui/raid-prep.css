@@ -567,3 +567,6 @@ body #app.s-prep{
 #app.s-prep .pr-cinematic .pr-destination .pr-mission-btn small{font-size:11px}
 #app.s-prep .pr-cinematic .pr-destination .pr-mission-btn b{font-size:15px}
 #app.s-prep .pr-cinematic .lobby-hero{grid-area:hero}
+/* Robert, 10 Dec 2026: no location pill on the gear screen; the top-bar back button returns to Location. */
+#app.s-prep .pr-cinematic .pr-destination .area-pick.map-open{display:none!important}
+#app.s-prep .pr-cinematic .pr-destination .pr-mission-btn{border-left:0;padding-left:0}
