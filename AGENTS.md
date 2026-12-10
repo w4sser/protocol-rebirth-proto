@@ -35,6 +35,8 @@ All economy/tuning values live in `data/*.js` (a test enforces it); every player
   can't act on.
 - **Locks explain themselves.** Anything gated (recipe, zone, gear slot) must say why it's locked
   and what unlocks it. Never a bare "locked" with no path forward.
+- **An extract never stands in the way of a corridor** (Robert, 10 Dec 2026). Depth Raid extracts are moved
+  after the areas are linked (`relocateDepthExits`); `nodspel/tests/depth-exit-lane.test.mjs` guards it.
 - **No paid services.** Everything (audio, art, tooling) must run free/local. Audio generation
   follows `docs/audio-pipeline.md` (local CPU TTS + procedural SFX, nothing commercial; lands with
   PR #133 `feat/bit-audio-pipeline`, not yet on `main`).
