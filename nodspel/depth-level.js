@@ -3,9 +3,9 @@
 // into one world, not a hand-authored facility. Player walks through; no loadLevel() swap.
 // v2.28.64: corridors are at least 2.4 m clear with chamfered joints so the capsule does not
 // snag, and every combat room gets 2-4 cover pieces between the entry and the enemies.
-import {generateLevel,placePowerPads,placeSupplyShelves,RULES} from './levels.js?v=2.28.115';
-import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.28.115';
-import '../data/raid-depth.js?v=2.28.115';
+import {generateLevel,placePowerPads,placeSupplyShelves,RULES} from './levels.js?v=2.28.116';
+import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.28.116';
+import '../data/raid-depth.js?v=2.28.116';
 const DEPTH=globalThis.DATA.raidDepth;
 
 const WALL_T=RULES.wallThickness;
@@ -751,16 +751,23 @@ export function exitLaneClearance(level,room,p){
 // within its room, to the free spot farthest from every lane between the room's openings (needs at least
 // the depth clear half-width plus the pad radius), preferring spots near its original place.
 export const EXIT_LANE_CLEAR=DEPTH_CLEAR_WIDTH/2+DEPTH.extractRadius+.3;
+// Robert (10 Dec 2026): hack terminals and keycards belong only to the door they open. The extract keeps
+// well away from that door, and terminals keep away from every extract, so a terminal never reads as
+// the thing that opens the extract.
+export const EXIT_DOOR_CLEAR=6.5,TERMINAL_EXIT_CLEAR=4.5;
+function areaDoorDistance(level,area,p){
+  return Math.min(Infinity,...(level.doors??[]).filter(d=>d.depth&&d.depthAreaFrom===area).map(d=>Math.hypot(p.x-d.x,p.z-d.z)));
+}
 function relocateDepthExits(level){
   for(const e of level.depthExits??[]){
     const room=(level.rooms??[]).find(r=>r.depthArea===e.depthArea&&inRoom(r,e,0));if(!room)continue;
-    if(exitLaneClearance(level,room,e)>=EXIT_LANE_CLEAR)continue;
+    if(exitLaneClearance(level,room,e)>=EXIT_LANE_CLEAR&&areaDoorDistance(level,e.depthArea,e)>=EXIT_DOOR_CLEAR)continue;
     let best=null;
     for(let x=room.x-room.w/2+1.6;x<=room.x+room.w/2-1.6;x+=.5)for(let z=room.z-room.d/2+1.6;z<=room.z+room.d/2-1.6;z+=.5){
       const p={x,z};const solids=[...(level.walls??[]),...(level.boxes??[])];
       if(solids.some(o=>Math.abs(p.x-o.x)<(o.w||0)/2+DEPTH.extractRadius&&Math.abs(p.z-o.z)<(o.d||0)/2+DEPTH.extractRadius))continue;
       if([...(level.lootBoxes??[]),...(level.enemies??[]),...(level.nodes??[]),...(level.hazards??[])].some(o=>Math.hypot(p.x-o.x,p.z-o.z)<DEPTH.extractRadius+1))continue;
-      const clear=exitLaneClearance(level,room,p);if(clear<EXIT_LANE_CLEAR)continue;
+      const clear=exitLaneClearance(level,room,p);if(clear<EXIT_LANE_CLEAR||areaDoorDistance(level,e.depthArea,p)<EXIT_DOOR_CLEAR)continue;
       const score=Math.min(clear,EXIT_LANE_CLEAR+1.5)*2-Math.hypot(p.x-e.x,p.z-e.z)*.15;
       if(!best||score>best.score)best={x,z,score};
     }
@@ -1161,7 +1168,7 @@ export function placeDepthTerminals(level){
       for(let x=room.x-room.w/2+DEPTH.hack.radius;x<=room.x+room.w/2-DEPTH.hack.radius;x+=DEPTH.hack.placementStep){
         for(let z=room.z-room.d/2+DEPTH.hack.radius;z<=room.z+room.d/2-DEPTH.hack.radius;z+=DEPTH.hack.placementStep){
           const p={x,z};
-          if(!depthSpotFree(level,p,DEPTH.hack.radius)||blocksMainRoute(p,entry,exit)||nearAnyExtract(level,p)||!reachable(p))continue;
+          if(!depthSpotFree(level,p,DEPTH.hack.radius)||blocksMainRoute(p,entry,exit)||nearAnyExtract(level,p)||(level.depthExits??[]).some(e=>Math.hypot(p.x-e.x,p.z-e.z)<TERMINAL_EXIT_CLEAR)||!reachable(p))continue;
           spots.push({...p,laneDistance:exit?segmentLateral(p,entry,exit):Infinity});
         }
       }
