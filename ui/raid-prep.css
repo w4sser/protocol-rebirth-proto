@@ -552,3 +552,18 @@ body #app.s-prep{
 #app.s-location .loc-card .playbtn.loc-next{position:absolute!important;left:auto!important;right:14px!important;bottom:14px!important;top:auto!important;width:auto!important;min-width:0!important;max-width:none!important;height:auto!important;margin:0!important;
   flex-direction:row!important;display:inline-flex!important;align-items:center;justify-content:center;gap:12px;min-height:56px;padding:0 24px!important}
 #app.s-location .loc-next .pr-step{margin:0}
+/* Robert, 10 Dec 2026: location is picked on its own screen, so on the gear screen it is a compact strip;
+   operator and gear get the space. */
+#app.s-prep .lobby.pr-cinematic{
+  grid-template-columns:minmax(0,56fr) minmax(0,44fr);
+  grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"dest gear" "hero gear" "hero go";
+}
+#app.s-prep .pr-cinematic .pr-destination{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:12px;padding:6px 12px;justify-self:start;max-width:100%;z-index:3}
+#app.s-prep .pr-cinematic .pr-destination>.pr-overline.pr-step,#app.s-prep .pr-cinematic .pr-dest-preview,#app.s-prep .pr-cinematic .pr-destination .progress-goal{display:none}
+#app.s-prep .pr-cinematic .pr-destination .area-pick.map-open{border:0!important;padding:0}
+#app.s-prep .pr-cinematic .pr-destination .area-pick.map-open span b{font-size:16px}
+#app.s-prep .pr-cinematic .pr-destination .pr-mission-btn{width:auto;border:0;border-left:1px solid color-mix(in srgb,var(--ad-bit) 28%,transparent);padding:0 0 0 12px}
+#app.s-prep .pr-cinematic .pr-destination .pr-mission-btn small{font-size:11px}
+#app.s-prep .pr-cinematic .pr-destination .pr-mission-btn b{font-size:15px}
+#app.s-prep .pr-cinematic .lobby-hero{grid-area:hero}
