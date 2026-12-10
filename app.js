@@ -12,7 +12,7 @@ const MODS  = {}; D.modules.forEach(m => MODS[m.id] = m);
 const ZONES = {}; D.raidZones.forEach(z => ZONES[z.id] = z);
 const PROG  = D.progression;
 const TAL   = D.bitTalents;
-const APP_VERSION = "2.28.118"; // keep in sync with ?v= in index.html and nodspel/
+const APP_VERSION = "2.28.119"; // keep in sync with ?v= in index.html and nodspel/
 const SAVE_KEY = "pr_meta_save";
 // Read-only, in-memory test state for sharing a live Deploy preview from a PR.
 // Normal save files and the first-time user experience are never touched.
@@ -2064,7 +2064,7 @@ function profilesReload(){
   (window.PR_NAVIGATE || (u => window.location.replace(u)))(url.pathname + url.search + url.hash);
 }
 // Shared BACK (top-left in the top bar): closes the open popup, else goes up one screen.
-const BACK_TARGET = { itemDetail:"stash", module:"base", worldmap:"prep" };
+const BACK_TARGET = { itemDetail:"stash", module:"base", worldmap:"prep", prep:"location", location:"base" };
 function updateNav(){
   if(typeof document === "undefined") return;
   const b = document.getElementById("navback"), tb = document.getElementById("topbar"), ov = !!document.getElementById("overlay");
@@ -2263,7 +2263,7 @@ function renderTabs(){
   const items = [["base",IC("nav-base"),"BASE"],["stash",IC("nav-stash"),"STASH"],["vendor",IC("nav-shop"),"SHOP"],["bit",IC("nav-bit"),"BIT"],["arms",IC("item-carbine"),"WEAPONS"],["prep",IC("nav-raid"),"RAID"]];
   document.getElementById("tabs").innerHTML = items.map(([id, icon, label]) => {
     /* v2.0.0 */
-    if(id === "prep" && session.screen === "prep") return "";
+    if(id === "prep" && (session.screen === "prep" || session.screen === "location")) return "";
     const active = session.screen === id, gap = id === "prep" ? '<span class="nav-gap" aria-hidden="true"></span>' : "";
     // PRB-162 moment 1: reuses the existing quest-pulse affordance to "point at" RAID once BIT's
     // raid_briefing cutscene has been dismissed; clears the first time the player actually taps it.
@@ -2272,7 +2272,7 @@ function renderTabs(){
     if(active) return gap + '<button type="button" class="nav-' + id + ' active" aria-current="page" aria-label="' + label + '"><span class="ni" aria-hidden="true">' + icon + '</span>' + label + bond + '</button>';
     const ok = navAllowed(id), b = ok && navBadge(id);
     return gap + '<button type="button" class="nav-' + id + (active ? ' active' : '') + (ok ? '' : ' locked') + pulse + '" ' +
-      (ok ? (id === 'bit' ? 'onclick="A.bitBadge()"' : 'onclick="A.go(\'' + id + '\')"') : 'disabled aria-disabled="true"') + ' aria-label="' + label + (ok ? '' : ' (locked)') + '">' +
+      (ok ? (id === 'bit' ? 'onclick="A.bitBadge()"' : id === 'prep' ? 'onclick="A.raidTab()"' : 'onclick="A.go(\'' + id + '\')"') : 'disabled aria-disabled="true"') + ' aria-label="' + label + (ok ? '' : ' (locked)') + '">' +
       '<span class="ni" aria-hidden="true">' + (ok ? icon : IC('lock')) + '</span>' + label +
       (b ? '<span class="badge word ' + b[0] + '" title="' + b[2] + '" onclick="event.stopPropagation();' + (id === 'bit' ? 'A.bitBadge()' : 'toast(\'' + b[2] + '\')') + '">' + b[1] + '</span>' : '') + bond + '</button>';
   }).join("");
@@ -2873,7 +2873,7 @@ function baseSpotKey(spot){ return spot ? (spot.dataset.gate ? "gate" : spot.dat
 function baseSpotOpen(spot){
   session.baseSel = null;
   if(spot.dataset.destination) A.openBuilding(spot.dataset.destination);
-  else if(spot.dataset.gate){ if(baseAllows("navigation","prep")) A.go("prep"); }
+  else if(spot.dataset.gate){ if(baseAllows("navigation","prep")) A.raidTab(); }
   else if(spot.dataset.room) A.openRoom(spot.dataset.room);
 }
 function costShort(cost){ return costParts(cost).map(p => p.need + " " + (p.kind === "item" ? ITEMS[p.id].name : p.id === "dataCores" ? "Data Cores" : "Scrap")).join(" · "); }
@@ -3433,11 +3433,11 @@ function applyAreaProgress(area, levelsCleared, extractedIds){
   for(const id of extractedIds){ const t = ITEMS[id] && ITEMS[id].scouts; if(t && AREA_DEFS[t] && !S.areaScouted[t]){ S.areaScouted[t] = true; notes.push(AREA_DEFS[t].name + " scouted" + (areaUnlocked(t) ? " — UNLOCKED on the world map" : " — needs Rebirth Core L" + AREA_DEFS[t].requires.core)); } }
   return notes;
 }
-function areaPickerHtml(){
+function areaPickerHtml(target){
   const a = AREA_DEFS[raidArea()];
   const tq = trackedQuest(), pip = tq && tq.step && tq.step.area === a.id;
   const lv = tq && tq.step && tq.step.objective && tq.step.objective.level;
-  return '<button type="button" class="area-pick map-open' + (pip ? ' quest-target' : '') + '" onclick="A.go(\'worldmap\')" aria-label="World map — selected area ' + esc(a.name) + (wmNewUnlockTarget() ? ' — new area unlocked' : '') + (pip ? ', tracked quest here' : '') + '">' + (pip ? '<em class="qpip" aria-hidden="true"></em>' : '') + '<i aria-hidden="true">' + IC('map') + '</i><span><small>AREA' + (wmNewUnlockTarget() ? ' <em class="new-tag" aria-hidden="true">NEW</em>' : '') + '</small><b>' + IC(a.iconId) + ' ' + esc(a.name.toUpperCase()) + (pip && lv ? ' L' + lv : '') + '</b></span></button>';
+  return '<button type="button" class="area-pick map-open' + (pip ? ' quest-target' : '') + '" onclick="A.go(\'' + (target || 'worldmap') + '\')" aria-label="' + (target === 'location' ? 'Change location' : 'World map') + ' — selected area ' + esc(a.name) + (wmNewUnlockTarget() ? ' — new area unlocked' : '') + (pip ? ', tracked quest here' : '') + '">' + (pip ? '<em class="qpip" aria-hidden="true"></em>' : '') + '<i aria-hidden="true">' + IC('map') + '</i><span><small>AREA' + (wmNewUnlockTarget() ? ' <em class="new-tag" aria-hidden="true">NEW</em>' : '') + '</small><b>' + IC(a.iconId) + ' ' + esc(a.name.toUpperCase()) + (pip && lv ? ' L' + lv : '') + '</b></span></button>';
 }
 SCREENS.worldmap = function(){
   $app().setAttribute("class", "s-worldmap");
@@ -3472,6 +3472,26 @@ SCREENS.worldmap = function(){
     '<h1 class="sr-only">World map</h1>' +
     '</div>';
   setupWorldMapPan(sel);
+};
+
+// Graff playtest (Dec 2026), Tarkov-style location select: step 1 of the raid flow (location -> gear -> raid).
+SCREENS.location = function(){
+  const sel = raidArea(), a = AREA_DEFS[sel], cleared = areaZonesCleared(sel);
+  const rows = WMAP.areas.map(x => {
+    const open = areaUnlocked(x.id), reqs = open ? [] : areaReqs(x.id).filter(r => !r[1]).map(r => r[0]);
+    return '<button type="button" class="loc-row' + (open ? '' : ' locked') + (x.id === sel ? ' on' : '') + (areaUnseen(x.id) ? ' fresh' : '') + '" data-area="' + x.id + '" ' +
+      (open ? 'onclick="A.setArea(\'' + x.id + '\')"' : 'disabled aria-disabled="true"') + '>' +
+      '<i aria-hidden="true">' + (open ? IC(x.iconId) : IC("lock")) + '</i><span><b>' + esc(x.name) + '</b><small>' +
+      (open ? '<em class="loc-threat" aria-label="Threat ' + x.threat + '">' + IC("threat").repeat(x.threat) + '</em>' : esc(reqs[0] || 'Locked')) + '</small></span></button>';
+  }).join('');
+  const mode = depthRaidSelected() ? 'DEPTH RAID' : a.name.toUpperCase();
+  $app().innerHTML = '<div class="loc-screen">' +
+    '<div class="loc-list"><h1 class="pr-step"><b>1</b>LOCATION</h1>' + rows + '</div>' +
+    '<div class="loc-card" data-area="' + esc(sel) + '"><div class="loc-art" aria-hidden="true"></div>' +
+      '<div class="loc-info"><span class="loc-mode">' + esc(mode) + '</span><h2>' + esc(a.name) + '</h2><p>' + esc(a.blurb || '') + '</p>' +
+      '<div class="loc-zones">' + a.zones.map((n, i) => '<span class="' + (cleared.includes(i + 1) ? 'lit' : '') + '">' + (i + 1) + ' · ' + esc(n) + '</span>').join('') + '</div></div>' +
+      '<button type="button" class="playbtn loc-next" onclick="A.go(\'prep\')"><span class="pr-step"><b>2</b></span><b>NEXT: GEAR</b></button></div>' +
+    '</div>';
 };
 // v1.58 world map camera: free drag + pinch + wheel zoom. Labels stay crisp because the stage is re-laid out at the
 // zoomed pixel size (no CSS scale); all positions are % of the stage. The camera lives in session.wmCam as the map
@@ -3675,7 +3695,7 @@ function warmRaidPrep3D(){
   if(deployPreloadPromise || typeof window === "undefined" || !window.WebGLRenderingContext ||
      /jsdom/i.test(navigator.userAgent || "") ||
      new URLSearchParams(location.search).get("q")==="low")return;
-  deployPreloadPromise=import("./ui/raid-prep-op01.mjs?v=2.28.118-hero-stage")
+  deployPreloadPromise=import("./ui/raid-prep-op01.mjs?v=2.28.119-hero-stage")
     .then(mod=>mod.preloadOP01Menu())
     .catch(error=>{deployPreloadPromise=null;console.warn("OP01 menu preload unavailable:",error?.message||error);});
 }
@@ -3689,7 +3709,7 @@ function mountRaidPrep3D(){
   // morph into the authored operator. Keep art only for genuine fallbacks.
   hero?.classList.add("awaiting-3d");
   host.dataset.presentation="loading";
-  import("./ui/raid-prep-scene.mjs?v=2.28.118-hero-stage")
+  import("./ui/raid-prep-scene.mjs?v=2.28.119-hero-stage")
     .then(async mod=>{
       if(session.screen!=="prep" || !host.isConnected)return;
       const view=await mod.mountRaidPrepScene(host);
@@ -3720,19 +3740,21 @@ function lobbyHtml(gear, miss, locked){
   const sceneAttrs = ' data-weapon="' + esc(nodeRaidWeaponId()) + '" data-armor="' + esc((session.prep && session.prep.loadout.armor) || '') + '"';
   return '<div class="lobby pr-cinematic">' +
     '<div class="lobby-top"><span class="pr-brand">PROTOCOL REBIRTH</span><span class="pr-slash" aria-hidden="true">//</span><h1 class="pr-title">RAID PREPARATION</h1></div>' +
-    '<div class="lobby-side left"><h2 class="pr-panel-title">LOADOUT</h2><div class="slotgrid pr-loadout-grid">' + loadout + '</div></div>' +
+    '<div class="lobby-side left"><h2 class="pr-panel-title pr-step"><b>2</b>GEAR</h2><div class="slotgrid pr-loadout-grid">' + loadout + '</div></div>' +
     '<div class="lobby-hero"><div class="hero-art" role="img" aria-label="Your hooded operator"></div>' +
       '<div class="hero-weapon" title="' + esc(weaponStatsLine(nodeRaidWeaponId())) + '"><i aria-hidden="true">' + itemIcon(nodeRaidWeaponId()) + '</i>' + esc(ITEMS[nodeRaidWeaponId()].name) + (ITEMS[nodeRaidWeaponId()].free ? ' <small>FREE</small>' : '') + '</div>' +
       '<div id="pr-operator-stage" class="pr-operator-stage" tabindex="0" role="group" aria-label="3D operator: drag or use arrow keys to rotate"' + sceneAttrs + '></div>' +
       '<span class="pr-rotate-tip" aria-hidden="true">DRAG TO ROTATE</span>' +
       operatorRowHtml(gear) + '</div>' +
+    // Graff playtest (Dec 2026): the screen reads as three steps, 1 WHERE (left) -> 2 GEAR (right) -> 3 GO.
     '<div class="lobby-side right"><div class="lobby-bottom">' +
-      '<div class="pr-destination"><span class="pr-overline">DESTINATION</span>' +
-        areaPickerHtml() + '<div class="pr-dest-preview" data-area="' + esc(area.id) + '" aria-hidden="true"></div></div>' +
+      '<div class="pr-destination"><span class="pr-overline pr-step"><b>1</b>LOCATION</span>' +
+        areaPickerHtml(guidedRaid() ? null : 'location') + '<div class="pr-dest-preview" data-area="' + esc(area.id) + '" aria-hidden="true"></div>' +
       '<button type="button" class="mission-btn pr-mission-btn" onclick="A.planToggle(true)" aria-controls="mission-panel">' +
-        '<i aria-hidden="true">' + IC("mission") + '</i><span><small>MISSION · TAP TO PLAN</small><b>' + (raidModeParam() === 'infiltrate' ? 'INFILTRATE' : depthRaidSelected() ? 'DEPTH RAID' : area.name.toUpperCase()) + '</b></span></button>' + (raidModeParam() === 'infiltrate' ? infilPickerHtml() : '') +
-      progressionGoalHtml(true) +
-      '<button type="button" class="playbtn node-raid-launch" onclick="A.deployNodeRaid()" aria-label="Raid"><b>RAID</b></button>' +
+        '<i aria-hidden="true">' + IC("mission") + '</i><span><small>TAP TO PLAN</small><b>' + (raidModeParam() === 'infiltrate' ? 'INFILTRATE' : depthRaidSelected() ? 'DEPTH RAID' : area.name.toUpperCase()) + '</b></span></button>' + (raidModeParam() === 'infiltrate' ? infilPickerHtml() : '') +
+      progressionGoalHtml(true) + '</div>' +
+      '<div class="pr-go"><span class="pr-step"><b>3</b>GO</span>' +
+      '<button type="button" class="playbtn node-raid-launch" onclick="A.deployNodeRaid()" aria-label="Raid"><b>RAID</b></button></div>' +
     '</div></div></div>';
 }
 function loadoutSlotsHtml(locked){
@@ -5337,7 +5359,7 @@ window.A = {
     // v2.28.21: "prep" is gated through navAllowed (not just baseAllows) so RAID FOR ... buttons
     // (A.raidForModule / A.raidForRoom) actually open Raid Prep when the goal needs raid loot,
     // even in base states that don't otherwise list "prep" in navigation.
-    if(screen === "prep" ? !navAllowed("prep") : (screen === "bit" ? !bitOnline() : (screen !== "dev" && screen !== "module" && screen !== "operator" && screen !== "worldmap" && !baseAllows("navigation", screen)))) return;
+    if(screen === "prep" || screen === "location" ? !navAllowed("prep") : (screen === "bit" ? !bitOnline() : (screen !== "dev" && screen !== "module" && screen !== "operator" && screen !== "worldmap" && !baseAllows("navigation", screen)))) return;
     if(screen === "module" && (!baseAllows("interactions", param) || (param !== "rebirth_core" && roomDef(param) && !roomUnlocked(param)))) return;
     if(session.screenEnterTs && session.screen)
       log("SCREEN_TIME", { screen: session.screen, ms: Date.now() - session.screenEnterTs });
@@ -6184,6 +6206,9 @@ window.A = {
       : (modId === "rebirth_core" ? genCardHtml() : modId === "bit_bay" ? scavCardHtml() : "") + body + cta) + '</div>', clearMapFocus, modId === "fabricator" ? "sheet fabroom fabov" : "sheet fsdetail");
     if(session.screen === "base") focusMapOn(modId);
   },
+  // Graff playtest (Dec 2026), Tarkov-style: RAID opens the location screen first, then gear. The guided first
+  // raid and Infiltrate keep going straight to the gear screen.
+  raidTab(){ A.go(guidedRaid() || raidModeParam() === "infiltrate" ? "prep" : "location"); },
   back(){
     const o = document.getElementById("overlay");
     if(o){ closeOverlay(o); updateNav(); return; }

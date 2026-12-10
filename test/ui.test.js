@@ -290,7 +290,9 @@ assert.equal(((afterCraft.stash.medkit || 0) + ((afterCraft.armory || {}).medkit
   let launches = 0; window.PR_NAVIGATE = () => launches++;
   const gearBefore = JSON.stringify(st.armory);
   press(doc.querySelector('#tabs .nav-prep'));
-  assert.equal(doc.getElementById('app').className, 's-prep', 'bottom RAID with a tracked quest opens loadout');
+  assert.equal(doc.getElementById('app').className, 's-location', 'bottom RAID opens the location step first (Graff, Tarkov-style)');
+  press(doc.querySelector('#app .loc-next'));
+  assert.equal(doc.getElementById('app').className, 's-prep', 'NEXT: GEAR opens loadout');
   A.go('base'); A.questLog('bunker', 0);
   assert(doc.querySelector('#overlay .qraid'), 'tracked quest offers RAID');
   press(doc.querySelector('#overlay .qraid'));

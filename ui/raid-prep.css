@@ -1,7 +1,7 @@
 /* Protocol Rebirth — cinematic Raid Preparation.
    Dedicated, additive styling. The rest of the meta game remains unchanged. */
-body[data-screen="prep"] #tabs{display:none!important}
-body[data-screen="prep"] #bitdock{display:none!important}
+body[data-screen="prep"] #tabs,body[data-screen="location"] #tabs{display:none!important}
+body[data-screen="prep"] #bitdock,body[data-screen="location"] #bitdock{display:none!important}
 body[data-screen="prep"] #topbar{background:linear-gradient(180deg,color-mix(in srgb,var(--ad-ink) 89%,transparent),transparent)!important}
 body[data-screen="prep"] #topbar .cur{background:color-mix(in srgb,var(--ad-ink) 72%,transparent);border:1px solid color-mix(in srgb,var(--ad-bit) 20%,transparent);border-radius:9px;box-shadow:none}
 body[data-screen="prep"] #topbar .cur.oplvl{background:transparent;border:0}
@@ -474,3 +474,99 @@ body #app.s-prep{
   #app.s-prep .pr-cinematic .pr-gear-strip>.lslot[data-slot="c1"] .qty{bottom:12%}
 }
 
+
+/* Graff playtest (Dec 2026): three readable steps. 1 WHERE on the left, the operator in the middle,
+   2 GEAR top right, 3 GO (RAID) bottom right. Bigger type, fewer labels, no unexplained stat chips. */
+#app.s-prep .lobby.pr-cinematic{
+  grid-template-columns:minmax(0,30fr) minmax(0,36fr) minmax(0,34fr);
+  grid-template-rows:minmax(0,1fr) auto;
+  grid-template-areas:"dest hero gear" "dest hero go";
+}
+#app.s-prep .pr-cinematic .lobby-top{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);border:0;padding:0}
+#app.s-prep .pr-cinematic .lobby-side.right,#app.s-prep .pr-cinematic .lobby-bottom{display:contents}
+#app.s-prep .pr-cinematic .pr-destination,#app.s-prep .pr-cinematic .lobby-side.left{
+  min-height:0;gap:8px;background:color-mix(in srgb,var(--ad-ink) 86%,transparent);
+  border:1px solid color-mix(in srgb,var(--ad-bit) 32%,transparent);border-radius:12px;padding:10px;box-shadow:0 9px 22px #0005
+}
+#app.s-prep .pr-cinematic .pr-destination{grid-area:dest}
+#app.s-prep .pr-cinematic .lobby-side.left{grid-area:gear}
+#app.s-prep .pr-cinematic .pr-go{grid-area:go;display:flex;flex-direction:column;gap:6px;min-width:0}
+#app.s-prep .pr-cinematic .pr-step,#app.s-prep .pr-cinematic .pr-panel-title.pr-step{
+  display:flex;align-items:center;gap:8px;margin:0;font:800 16px "Archivo",sans-serif;letter-spacing:.14em;color:var(--ad-bone);text-shadow:none
+}
+#app.s-prep .pr-cinematic .pr-step>b{
+  display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;flex:none;
+  background:var(--ad-bit);color:var(--ad-night);font:800 14px "Archivo",sans-serif;letter-spacing:0
+}
+#app.s-prep .pr-cinematic .pr-go .pr-step>b{background:var(--ad-primary)}
+#app.s-prep .pr-cinematic .area-pick.map-open span b{font-size:18px;letter-spacing:.05em}
+#app.s-prep .pr-cinematic .pr-mission-btn{padding:6px 0;border-bottom:0;border-top:1px solid color-mix(in srgb,var(--ad-bit) 22%,transparent)}
+#app.s-prep .pr-cinematic .pr-mission-btn small{font-size:12px;letter-spacing:.12em;color:var(--ad-bit)}
+#app.s-prep .pr-cinematic .pr-mission-btn b{font-size:17px}
+#app.s-prep .pr-cinematic .pr-mission-btn .pr-ic{width:24px;height:24px}
+#app.s-prep .pr-cinematic .progress-goal.compact{font-size:12px}
+#app.s-prep .pr-cinematic .progress-goal.compact>b{font-size:13px}
+#app.s-prep .pr-cinematic .lslot>b{font-size:15px}
+#app.s-prep .pr-cinematic .lslot .qty{font-size:13px}
+#app.s-prep .pr-cinematic .pr-rotate-tip,#app.s-prep .pr-cinematic .lobby-hero .operator-stats.compact{display:none!important}
+#app.s-prep .pr-cinematic .pr-go .playbtn{flex:1 1 auto;min-height:56px}
+#app.s-prep .pr-cinematic .pr-loadout-grid>.lslot[data-slot="weapon"]>b{font-size:17px;letter-spacing:.02em}
+#app.s-prep .pr-cinematic .lobby-side.left .pr-panel-title.pr-step{font-size:16px;letter-spacing:.14em}
+#app.s-prep .pr-cinematic .pr-go{position:relative}
+#app.s-prep .pr-cinematic .pr-go .pr-step{position:absolute;left:14px;top:50%;transform:translateY(-50%);z-index:2;pointer-events:none;font-size:0}
+#app.s-prep .pr-cinematic .pr-go .pr-step>b{width:28px;height:28px;font-size:16px;background:var(--ad-night);color:var(--ad-primary)}
+#app.s-prep .pr-cinematic .lobby-side.left h2.pr-panel-title.pr-step{display:flex!important;margin:0!important;font-size:16px!important;line-height:1.2;letter-spacing:.14em}
+#app.s-prep .pr-cinematic .lobby-side.left{overflow:hidden}
+#app.s-prep .pr-cinematic .pr-spare-slot:has(.lslot:not(.filled)){display:none}
+
+/* Location select (Graff playtest, Dec 2026; Tarkov-style step 1). List of areas left, big card right. */
+#app.s-location{display:flex;flex-direction:column;min-height:0}
+#app.s-location .loc-screen{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,32fr) minmax(0,68fr);gap:12px;height:100%}
+#app.s-location .loc-list{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;padding:2px}
+#app.s-location .pr-step{display:flex;align-items:center;gap:8px;margin:0 0 2px;font:800 16px "Archivo",sans-serif;letter-spacing:.14em;color:var(--ad-bone)}
+#app.s-location .pr-step>b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ad-bit);color:var(--ad-night);font:800 14px "Archivo",sans-serif;letter-spacing:0}
+#app.s-location .loc-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 12px;border-radius:12px;text-align:left;cursor:pointer;
+  border:1px solid color-mix(in srgb,var(--ad-bit) 28%,transparent);background:color-mix(in srgb,var(--ad-ink) 86%,transparent);color:var(--ad-bone)}
+#app.s-location .loc-row.on{border:2px solid var(--ad-bit);background:color-mix(in srgb,var(--ad-bit) 16%,var(--ad-ink))}
+#app.s-location .loc-row.locked{opacity:.55;cursor:default}
+#app.s-location .loc-row>i .pr-ic{width:30px;height:30px;color:var(--ad-bit)}
+#app.s-location .loc-row>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+#app.s-location .loc-row b{font:800 18px "Archivo",sans-serif;letter-spacing:.05em}
+#app.s-location .loc-row small{font:600 12px "IBM Plex Sans",sans-serif;color:color-mix(in srgb,var(--ad-bit) 55%,var(--ad-bone));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app.s-location .loc-threat .pr-ic{width:14px;height:14px;color:var(--ad-danger)}
+#app.s-location .loc-card{position:relative;min-height:0;border-radius:14px;overflow:hidden;border:1px solid color-mix(in srgb,var(--ad-bit) 35%,transparent);background:var(--ad-ink);box-shadow:0 9px 22px #0005}
+#app.s-location .loc-art{position:absolute;inset:0;background:url("../assets/production/raid-prep-archipelago.avif") center/cover no-repeat}
+#app.s-location .loc-card[data-area="bunker"] .loc-art{background-image:url("../assets/production/env_tunnel.webp")}
+#app.s-location .loc-card[data-area="town"] .loc-art{background-image:url("../assets/production/env_transit_map.webp")}
+#app.s-location .loc-art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--ad-night) 88%,transparent) 0%,color-mix(in srgb,var(--ad-night) 55%,transparent) 48%,transparent 75%)}
+#app.s-location .loc-info{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;max-width:58%;padding:16px 18px}
+#app.s-location .loc-mode{align-self:flex-start;padding:3px 8px;border-radius:6px;font:700 12px "IBM Plex Mono",monospace;letter-spacing:.14em;color:var(--ad-night);background:var(--ad-bit)}
+#app.s-location .loc-info h2{margin:0;font:800 30px/1 "Archivo",sans-serif;letter-spacing:.06em;color:var(--ad-bone)}
+#app.s-location .loc-info p{margin:0;font:500 15px/1.35 "IBM Plex Sans",sans-serif;color:var(--ad-bone)}
+#app.s-location .loc-zones{display:flex;flex-wrap:wrap;gap:6px}
+#app.s-location .loc-zones span{padding:4px 8px;border-radius:6px;font:600 12px "IBM Plex Sans",sans-serif;color:var(--ad-bone);border:1px solid color-mix(in srgb,var(--ad-bit) 35%,transparent);background:color-mix(in srgb,var(--ad-ink) 70%,transparent)}
+#app.s-location .loc-zones span.lit{border-color:var(--ad-bit);color:var(--ad-bit)}
+#app.s-location .loc-next{position:absolute;right:14px;bottom:14px;z-index:2;display:flex;align-items:center;gap:12px;min-height:56px;padding:0 22px}
+#app.s-location .loc-next>b{font:800 20px "Archivo",sans-serif;letter-spacing:.1em}
+#app.s-location .loc-next .pr-step>b{background:var(--ad-night);color:var(--ad-primary)}
+#app.s-location .loc-card .playbtn.loc-next{position:absolute!important;left:auto!important;right:14px!important;bottom:14px!important;top:auto!important;width:auto!important;min-width:0!important;max-width:none!important;height:auto!important;margin:0!important;
+  flex-direction:row!important;display:inline-flex!important;align-items:center;justify-content:center;gap:12px;min-height:56px;padding:0 24px!important}
+#app.s-location .loc-next .pr-step{margin:0}
+/* Robert, 10 Dec 2026: location is picked on its own screen, so on the gear screen it is a compact strip;
+   operator and gear get the space. */
+#app.s-prep .lobby.pr-cinematic{
+  grid-template-columns:minmax(0,56fr) minmax(0,44fr);
+  grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"dest gear" "hero gear" "hero go";
+}
+#app.s-prep .pr-cinematic .pr-destination{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:12px;padding:6px 12px;justify-self:start;max-width:100%;z-index:3}
+#app.s-prep .pr-cinematic .pr-destination>.pr-overline.pr-step,#app.s-prep .pr-cinematic .pr-dest-preview,#app.s-prep .pr-cinematic .pr-destination .progress-goal{display:none}
+#app.s-prep .pr-cinematic .pr-destination .area-pick.map-open{border:0!important;padding:0}
+#app.s-prep .pr-cinematic .pr-destination .area-pick.map-open span b{font-size:16px}
+#app.s-prep .pr-cinematic .pr-destination .pr-mission-btn{width:auto;border:0;border-left:1px solid color-mix(in srgb,var(--ad-bit) 28%,transparent);padding:0 0 0 12px}
+#app.s-prep .pr-cinematic .pr-destination .pr-mission-btn small{font-size:11px}
+#app.s-prep .pr-cinematic .pr-destination .pr-mission-btn b{font-size:15px}
+#app.s-prep .pr-cinematic .lobby-hero{grid-area:hero}
+/* Robert, 10 Dec 2026: no location pill on the gear screen; the top-bar back button returns to Location. */
+#app.s-prep .pr-cinematic .pr-destination .area-pick.map-open{display:none!important}
+#app.s-prep .pr-cinematic .pr-destination .pr-mission-btn{border-left:0;padding-left:0}

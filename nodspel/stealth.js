@@ -4,13 +4,13 @@
 // combat.js still does the shooting for a guard while `aggro` is true; this module decides when that is.
 // Detection is Commandos-style vision cones only. Shots (and a loud vault hack) alert guards who can see
 // the source, or who stand within a small fixed radius -- no noise rings, no per-frame ring cost.
-import {RULES} from './levels.js?v=2.28.118';
-import {movePlayer,traceTargets} from './physics.mjs?v=2.28.118';
-import {angleDiff,angleTo,turnToward,inSightCone} from './encounters.js?v=2.28.118';
-import {detectionMultiplier} from './stakes.js?v=2.28.118';
-import {doorSolids} from './round.js?v=2.28.118';
-import {smokeBlocks} from './tools.js?v=2.28.118';
-import {infilGuidePath,infilAreaAt,INFIL_KEY} from './infiltrate-level.js?v=2.28.118';
+import {RULES} from './levels.js?v=2.28.119';
+import {movePlayer,traceTargets} from './physics.mjs?v=2.28.119';
+import {angleDiff,angleTo,turnToward,inSightCone} from './encounters.js?v=2.28.119';
+import {detectionMultiplier} from './stakes.js?v=2.28.119';
+import {doorSolids} from './round.js?v=2.28.119';
+import {smokeBlocks} from './tools.js?v=2.28.119';
+import {infilGuidePath,infilAreaAt,INFIL_KEY} from './infiltrate-level.js?v=2.28.119';
 
 export const STEALTH=Object.freeze({
   coneRange:5,coneHalfDeg:38,bumpRadius:.9,
