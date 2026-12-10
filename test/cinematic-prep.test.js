@@ -42,7 +42,7 @@ assert(!d.querySelector('#mission-panel').hidden,'mission panel opens');
 w.A.planToggle(false);
 assert(d.querySelector('#mission-panel').hidden,'mission panel closes');
 const styles=fs.readFileSync(path+'/ui/raid-prep.css','utf8');
-assert(styles.includes('body[data-screen="prep"] #tabs{display:none!important}'),'bottom tabs hidden on prep only');
+assert(styles.includes('body[data-screen="prep"] #tabs,body[data-screen="location"] #tabs{display:none!important}'),'bottom tabs hidden on location and prep only');
 assert(!/\.playbtn b::before\s*\{/.test(styles),'Deploy does not prepend a decorative arrow');
 assert(styles.includes('raid-prep-bunker.avif'),'authored bunker threshold background is used');
 assert(!styles.includes('env_base.webp'),'base overview map no longer appears on Deploy');

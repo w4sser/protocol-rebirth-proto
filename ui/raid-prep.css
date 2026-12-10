@@ -1,7 +1,7 @@
 /* Protocol Rebirth — cinematic Raid Preparation.
    Dedicated, additive styling. The rest of the meta game remains unchanged. */
-body[data-screen="prep"] #tabs{display:none!important}
-body[data-screen="prep"] #bitdock{display:none!important}
+body[data-screen="prep"] #tabs,body[data-screen="location"] #tabs{display:none!important}
+body[data-screen="prep"] #bitdock,body[data-screen="location"] #bitdock{display:none!important}
 body[data-screen="prep"] #topbar{background:linear-gradient(180deg,color-mix(in srgb,var(--ad-ink) 89%,transparent),transparent)!important}
 body[data-screen="prep"] #topbar .cur{background:color-mix(in srgb,var(--ad-ink) 72%,transparent);border:1px solid color-mix(in srgb,var(--ad-bit) 20%,transparent);border-radius:9px;box-shadow:none}
 body[data-screen="prep"] #topbar .cur.oplvl{background:transparent;border:0}
@@ -518,3 +518,37 @@ body #app.s-prep{
 #app.s-prep .pr-cinematic .lobby-side.left h2.pr-panel-title.pr-step{display:flex!important;margin:0!important;font-size:16px!important;line-height:1.2;letter-spacing:.14em}
 #app.s-prep .pr-cinematic .lobby-side.left{overflow:hidden}
 #app.s-prep .pr-cinematic .pr-spare-slot:has(.lslot:not(.filled)){display:none}
+
+/* Location select (Graff playtest, Dec 2026; Tarkov-style step 1). List of areas left, big card right. */
+#app.s-location{display:flex;flex-direction:column;min-height:0}
+#app.s-location .loc-screen{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,32fr) minmax(0,68fr);gap:12px;height:100%}
+#app.s-location .loc-list{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;padding:2px}
+#app.s-location .pr-step{display:flex;align-items:center;gap:8px;margin:0 0 2px;font:800 16px "Archivo",sans-serif;letter-spacing:.14em;color:var(--ad-bone)}
+#app.s-location .pr-step>b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ad-bit);color:var(--ad-night);font:800 14px "Archivo",sans-serif;letter-spacing:0}
+#app.s-location .loc-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 12px;border-radius:12px;text-align:left;cursor:pointer;
+  border:1px solid color-mix(in srgb,var(--ad-bit) 28%,transparent);background:color-mix(in srgb,var(--ad-ink) 86%,transparent);color:var(--ad-bone)}
+#app.s-location .loc-row.on{border:2px solid var(--ad-bit);background:color-mix(in srgb,var(--ad-bit) 16%,var(--ad-ink))}
+#app.s-location .loc-row.locked{opacity:.55;cursor:default}
+#app.s-location .loc-row>i .pr-ic{width:30px;height:30px;color:var(--ad-bit)}
+#app.s-location .loc-row>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+#app.s-location .loc-row b{font:800 18px "Archivo",sans-serif;letter-spacing:.05em}
+#app.s-location .loc-row small{font:600 12px "IBM Plex Sans",sans-serif;color:color-mix(in srgb,var(--ad-bit) 55%,var(--ad-bone));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app.s-location .loc-threat .pr-ic{width:14px;height:14px;color:var(--ad-danger)}
+#app.s-location .loc-card{position:relative;min-height:0;border-radius:14px;overflow:hidden;border:1px solid color-mix(in srgb,var(--ad-bit) 35%,transparent);background:var(--ad-ink);box-shadow:0 9px 22px #0005}
+#app.s-location .loc-art{position:absolute;inset:0;background:url("../assets/production/raid-prep-archipelago.avif") center/cover no-repeat}
+#app.s-location .loc-card[data-area="bunker"] .loc-art{background-image:url("../assets/production/env_tunnel.webp")}
+#app.s-location .loc-card[data-area="town"] .loc-art{background-image:url("../assets/production/env_transit_map.webp")}
+#app.s-location .loc-art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--ad-night) 88%,transparent) 0%,color-mix(in srgb,var(--ad-night) 55%,transparent) 48%,transparent 75%)}
+#app.s-location .loc-info{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;max-width:58%;padding:16px 18px}
+#app.s-location .loc-mode{align-self:flex-start;padding:3px 8px;border-radius:6px;font:700 12px "IBM Plex Mono",monospace;letter-spacing:.14em;color:var(--ad-night);background:var(--ad-bit)}
+#app.s-location .loc-info h2{margin:0;font:800 30px/1 "Archivo",sans-serif;letter-spacing:.06em;color:var(--ad-bone)}
+#app.s-location .loc-info p{margin:0;font:500 15px/1.35 "IBM Plex Sans",sans-serif;color:var(--ad-bone)}
+#app.s-location .loc-zones{display:flex;flex-wrap:wrap;gap:6px}
+#app.s-location .loc-zones span{padding:4px 8px;border-radius:6px;font:600 12px "IBM Plex Sans",sans-serif;color:var(--ad-bone);border:1px solid color-mix(in srgb,var(--ad-bit) 35%,transparent);background:color-mix(in srgb,var(--ad-ink) 70%,transparent)}
+#app.s-location .loc-zones span.lit{border-color:var(--ad-bit);color:var(--ad-bit)}
+#app.s-location .loc-next{position:absolute;right:14px;bottom:14px;z-index:2;display:flex;align-items:center;gap:12px;min-height:56px;padding:0 22px}
+#app.s-location .loc-next>b{font:800 20px "Archivo",sans-serif;letter-spacing:.1em}
+#app.s-location .loc-next .pr-step>b{background:var(--ad-night);color:var(--ad-primary)}
+#app.s-location .loc-card .playbtn.loc-next{position:absolute!important;left:auto!important;right:14px!important;bottom:14px!important;top:auto!important;width:auto!important;min-width:0!important;max-width:none!important;height:auto!important;margin:0!important;
+  flex-direction:row!important;display:inline-flex!important;align-items:center;justify-content:center;gap:12px;min-height:56px;padding:0 24px!important}
+#app.s-location .loc-next .pr-step{margin:0}
