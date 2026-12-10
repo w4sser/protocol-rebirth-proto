@@ -3,9 +3,9 @@
 // into one world, not a hand-authored facility. Player walks through; no loadLevel() swap.
 // v2.28.64: corridors are at least 2.4 m clear with chamfered joints so the capsule does not
 // snag, and every combat room gets 2-4 cover pieces between the entry and the enemies.
-import {generateLevel,placePowerPads,placeSupplyShelves,RULES} from './levels.js?v=2.28.114';
-import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.28.114';
-import '../data/raid-depth.js?v=2.28.114';
+import {generateLevel,placePowerPads,placeSupplyShelves,RULES} from './levels.js?v=2.28.115';
+import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.28.115';
+import '../data/raid-depth.js?v=2.28.115';
 const DEPTH=globalThis.DATA.raidDepth;
 
 const WALL_T=RULES.wallThickness;
@@ -586,6 +586,7 @@ export function generateDepthLevel(seed,opts={}){
     // this on an archipelago level would narrow its already-wide timber bridges.
     widenDepthPassages(level);
   }
+  relocateDepthExits(level);
   placeDepthCover(level);
   // One hatch per area so EXTRACT in area 3 is visible in area 3, not back at the area-1 pad
   // that buildWorld used to treat as the only exit (Robert, 21 Nov 2026: "jag hittade inte ut").
@@ -727,6 +728,46 @@ function roomExitPoint(level,room,entry){
   return bestD>1?best:null;
 }
 // Perpendicular distance from p to the entry->exit segment (clamped to the segment span).
+// Openings of a room: where a corridor or doorway meets its edge, plus the area start inside it.
+export function roomOpenings(level,room){
+  const out=[],pad=.8;
+  for(const c of level.corridors??[]){
+    const touches=Math.abs(c.x-room.x)<=room.w/2+c.w/2+pad&&Math.abs(c.z-room.z)<=room.d/2+c.d/2+pad;
+    const inside=Math.abs(c.x-room.x)<room.w/2-pad&&Math.abs(c.z-room.z)<room.d/2-pad;
+    if(touches&&!inside)out.push(snapToRoom(room,c,0));
+  }
+  for(const d of level.doors??[])if(Math.abs(d.x-room.x)<=room.w/2+1&&Math.abs(d.z-room.z)<=room.d/2+1)out.push(snapToRoom(room,d,0));
+  for(const st of level.depthStarts??[])if(inRoom(room,st,0))out.push({x:st.x,z:st.z});
+  return out;
+}
+// How far a point is from every walking lane through a room (opening to opening) and every opening.
+export function exitLaneClearance(level,room,p){
+  const ops=roomOpenings(level,room);let best=Infinity;
+  for(const o of ops)best=Math.min(best,Math.hypot(p.x-o.x,p.z-o.z));
+  for(let i=0;i<ops.length;i++)for(let j=i+1;j<ops.length;j++)best=Math.min(best,segmentLateral(p,ops[i],ops[j])+.0);
+  return best;
+}
+// Robert (10 Dec 2026): an extract may never stand in the way of a corridor. Each area's extract moves,
+// within its room, to the free spot farthest from every lane between the room's openings (needs at least
+// the depth clear half-width plus the pad radius), preferring spots near its original place.
+export const EXIT_LANE_CLEAR=DEPTH_CLEAR_WIDTH/2+DEPTH.extractRadius+.3;
+function relocateDepthExits(level){
+  for(const e of level.depthExits??[]){
+    const room=(level.rooms??[]).find(r=>r.depthArea===e.depthArea&&inRoom(r,e,0));if(!room)continue;
+    if(exitLaneClearance(level,room,e)>=EXIT_LANE_CLEAR)continue;
+    let best=null;
+    for(let x=room.x-room.w/2+1.6;x<=room.x+room.w/2-1.6;x+=.5)for(let z=room.z-room.d/2+1.6;z<=room.z+room.d/2-1.6;z+=.5){
+      const p={x,z};const solids=[...(level.walls??[]),...(level.boxes??[])];
+      if(solids.some(o=>Math.abs(p.x-o.x)<(o.w||0)/2+DEPTH.extractRadius&&Math.abs(p.z-o.z)<(o.d||0)/2+DEPTH.extractRadius))continue;
+      if([...(level.lootBoxes??[]),...(level.enemies??[]),...(level.nodes??[]),...(level.hazards??[])].some(o=>Math.hypot(p.x-o.x,p.z-o.z)<DEPTH.extractRadius+1))continue;
+      const clear=exitLaneClearance(level,room,p);if(clear<EXIT_LANE_CLEAR)continue;
+      const score=Math.min(clear,EXIT_LANE_CLEAR+1.5)*2-Math.hypot(p.x-e.x,p.z-e.z)*.15;
+      if(!best||score>best.score)best={x,z,score};
+    }
+    if(best){e.x=best.x;e.z=best.z;}
+  }
+  level.exit={...level.depthExits[0]};
+}
 function segmentLateral(p,a,b){
   const dx=b.x-a.x,dz=b.z-a.z,len2=dx*dx+dz*dz||1;
   const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/len2));
