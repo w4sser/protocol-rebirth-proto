@@ -12,7 +12,7 @@ const MODS  = {}; D.modules.forEach(m => MODS[m.id] = m);
 const ZONES = {}; D.raidZones.forEach(z => ZONES[z.id] = z);
 const PROG  = D.progression;
 const TAL   = D.bitTalents;
-const APP_VERSION = "2.28.118"; // keep in sync with ?v= in index.html and nodspel/
+const APP_VERSION = "2.28.119"; // keep in sync with ?v= in index.html and nodspel/
 const SAVE_KEY = "pr_meta_save";
 // Read-only, in-memory test state for sharing a live Deploy preview from a PR.
 // Normal save files and the first-time user experience are never touched.
@@ -3675,7 +3675,7 @@ function warmRaidPrep3D(){
   if(deployPreloadPromise || typeof window === "undefined" || !window.WebGLRenderingContext ||
      /jsdom/i.test(navigator.userAgent || "") ||
      new URLSearchParams(location.search).get("q")==="low")return;
-  deployPreloadPromise=import("./ui/raid-prep-op01.mjs?v=2.28.118-hero-stage")
+  deployPreloadPromise=import("./ui/raid-prep-op01.mjs?v=2.28.119-hero-stage")
     .then(mod=>mod.preloadOP01Menu())
     .catch(error=>{deployPreloadPromise=null;console.warn("OP01 menu preload unavailable:",error?.message||error);});
 }
@@ -3689,7 +3689,7 @@ function mountRaidPrep3D(){
   // morph into the authored operator. Keep art only for genuine fallbacks.
   hero?.classList.add("awaiting-3d");
   host.dataset.presentation="loading";
-  import("./ui/raid-prep-scene.mjs?v=2.28.118-hero-stage")
+  import("./ui/raid-prep-scene.mjs?v=2.28.119-hero-stage")
     .then(async mod=>{
       if(session.screen!=="prep" || !host.isConnected)return;
       const view=await mod.mountRaidPrepScene(host);
@@ -3720,19 +3720,21 @@ function lobbyHtml(gear, miss, locked){
   const sceneAttrs = ' data-weapon="' + esc(nodeRaidWeaponId()) + '" data-armor="' + esc((session.prep && session.prep.loadout.armor) || '') + '"';
   return '<div class="lobby pr-cinematic">' +
     '<div class="lobby-top"><span class="pr-brand">PROTOCOL REBIRTH</span><span class="pr-slash" aria-hidden="true">//</span><h1 class="pr-title">RAID PREPARATION</h1></div>' +
-    '<div class="lobby-side left"><h2 class="pr-panel-title">LOADOUT</h2><div class="slotgrid pr-loadout-grid">' + loadout + '</div></div>' +
+    '<div class="lobby-side left"><h2 class="pr-panel-title pr-step"><b>2</b>GEAR</h2><div class="slotgrid pr-loadout-grid">' + loadout + '</div></div>' +
     '<div class="lobby-hero"><div class="hero-art" role="img" aria-label="Your hooded operator"></div>' +
       '<div class="hero-weapon" title="' + esc(weaponStatsLine(nodeRaidWeaponId())) + '"><i aria-hidden="true">' + itemIcon(nodeRaidWeaponId()) + '</i>' + esc(ITEMS[nodeRaidWeaponId()].name) + (ITEMS[nodeRaidWeaponId()].free ? ' <small>FREE</small>' : '') + '</div>' +
       '<div id="pr-operator-stage" class="pr-operator-stage" tabindex="0" role="group" aria-label="3D operator: drag or use arrow keys to rotate"' + sceneAttrs + '></div>' +
       '<span class="pr-rotate-tip" aria-hidden="true">DRAG TO ROTATE</span>' +
       operatorRowHtml(gear) + '</div>' +
+    // Graff playtest (Dec 2026): the screen reads as three steps, 1 WHERE (left) -> 2 GEAR (right) -> 3 GO.
     '<div class="lobby-side right"><div class="lobby-bottom">' +
-      '<div class="pr-destination"><span class="pr-overline">DESTINATION</span>' +
-        areaPickerHtml() + '<div class="pr-dest-preview" data-area="' + esc(area.id) + '" aria-hidden="true"></div></div>' +
+      '<div class="pr-destination"><span class="pr-overline pr-step"><b>1</b>WHERE</span>' +
+        areaPickerHtml() + '<div class="pr-dest-preview" data-area="' + esc(area.id) + '" aria-hidden="true"></div>' +
       '<button type="button" class="mission-btn pr-mission-btn" onclick="A.planToggle(true)" aria-controls="mission-panel">' +
-        '<i aria-hidden="true">' + IC("mission") + '</i><span><small>MISSION · TAP TO PLAN</small><b>' + (raidModeParam() === 'infiltrate' ? 'INFILTRATE' : depthRaidSelected() ? 'DEPTH RAID' : area.name.toUpperCase()) + '</b></span></button>' + (raidModeParam() === 'infiltrate' ? infilPickerHtml() : '') +
-      progressionGoalHtml(true) +
-      '<button type="button" class="playbtn node-raid-launch" onclick="A.deployNodeRaid()" aria-label="Raid"><b>RAID</b></button>' +
+        '<i aria-hidden="true">' + IC("mission") + '</i><span><small>TAP TO PLAN</small><b>' + (raidModeParam() === 'infiltrate' ? 'INFILTRATE' : depthRaidSelected() ? 'DEPTH RAID' : area.name.toUpperCase()) + '</b></span></button>' + (raidModeParam() === 'infiltrate' ? infilPickerHtml() : '') +
+      progressionGoalHtml(true) + '</div>' +
+      '<div class="pr-go"><span class="pr-step"><b>3</b>GO</span>' +
+      '<button type="button" class="playbtn node-raid-launch" onclick="A.deployNodeRaid()" aria-label="Raid"><b>RAID</b></button></div>' +
     '</div></div></div>';
 }
 function loadoutSlotsHtml(locked){

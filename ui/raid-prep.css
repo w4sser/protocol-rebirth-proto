@@ -474,3 +474,47 @@ body #app.s-prep{
   #app.s-prep .pr-cinematic .pr-gear-strip>.lslot[data-slot="c1"] .qty{bottom:12%}
 }
 
+
+/* Graff playtest (Dec 2026): three readable steps. 1 WHERE on the left, the operator in the middle,
+   2 GEAR top right, 3 GO (RAID) bottom right. Bigger type, fewer labels, no unexplained stat chips. */
+#app.s-prep .lobby.pr-cinematic{
+  grid-template-columns:minmax(0,30fr) minmax(0,36fr) minmax(0,34fr);
+  grid-template-rows:minmax(0,1fr) auto;
+  grid-template-areas:"dest hero gear" "dest hero go";
+}
+#app.s-prep .pr-cinematic .lobby-top{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);border:0;padding:0}
+#app.s-prep .pr-cinematic .lobby-side.right,#app.s-prep .pr-cinematic .lobby-bottom{display:contents}
+#app.s-prep .pr-cinematic .pr-destination,#app.s-prep .pr-cinematic .lobby-side.left{
+  min-height:0;gap:8px;background:color-mix(in srgb,var(--ad-ink) 86%,transparent);
+  border:1px solid color-mix(in srgb,var(--ad-bit) 32%,transparent);border-radius:12px;padding:10px;box-shadow:0 9px 22px #0005
+}
+#app.s-prep .pr-cinematic .pr-destination{grid-area:dest}
+#app.s-prep .pr-cinematic .lobby-side.left{grid-area:gear}
+#app.s-prep .pr-cinematic .pr-go{grid-area:go;display:flex;flex-direction:column;gap:6px;min-width:0}
+#app.s-prep .pr-cinematic .pr-step,#app.s-prep .pr-cinematic .pr-panel-title.pr-step{
+  display:flex;align-items:center;gap:8px;margin:0;font:800 16px "Archivo",sans-serif;letter-spacing:.14em;color:var(--ad-bone);text-shadow:none
+}
+#app.s-prep .pr-cinematic .pr-step>b{
+  display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;flex:none;
+  background:var(--ad-bit);color:var(--ad-night);font:800 14px "Archivo",sans-serif;letter-spacing:0
+}
+#app.s-prep .pr-cinematic .pr-go .pr-step>b{background:var(--ad-primary)}
+#app.s-prep .pr-cinematic .area-pick.map-open span b{font-size:18px;letter-spacing:.05em}
+#app.s-prep .pr-cinematic .pr-mission-btn{padding:6px 0;border-bottom:0;border-top:1px solid color-mix(in srgb,var(--ad-bit) 22%,transparent)}
+#app.s-prep .pr-cinematic .pr-mission-btn small{font-size:12px;letter-spacing:.12em;color:var(--ad-bit)}
+#app.s-prep .pr-cinematic .pr-mission-btn b{font-size:17px}
+#app.s-prep .pr-cinematic .pr-mission-btn .pr-ic{width:24px;height:24px}
+#app.s-prep .pr-cinematic .progress-goal.compact{font-size:12px}
+#app.s-prep .pr-cinematic .progress-goal.compact>b{font-size:13px}
+#app.s-prep .pr-cinematic .lslot>b{font-size:15px}
+#app.s-prep .pr-cinematic .lslot .qty{font-size:13px}
+#app.s-prep .pr-cinematic .pr-rotate-tip,#app.s-prep .pr-cinematic .lobby-hero .operator-stats.compact{display:none!important}
+#app.s-prep .pr-cinematic .pr-go .playbtn{flex:1 1 auto;min-height:56px}
+#app.s-prep .pr-cinematic .pr-loadout-grid>.lslot[data-slot="weapon"]>b{font-size:17px;letter-spacing:.02em}
+#app.s-prep .pr-cinematic .lobby-side.left .pr-panel-title.pr-step{font-size:16px;letter-spacing:.14em}
+#app.s-prep .pr-cinematic .pr-go{position:relative}
+#app.s-prep .pr-cinematic .pr-go .pr-step{position:absolute;left:14px;top:50%;transform:translateY(-50%);z-index:2;pointer-events:none;font-size:0}
+#app.s-prep .pr-cinematic .pr-go .pr-step>b{width:28px;height:28px;font-size:16px;background:var(--ad-night);color:var(--ad-primary)}
+#app.s-prep .pr-cinematic .lobby-side.left h2.pr-panel-title.pr-step{display:flex!important;margin:0!important;font-size:16px!important;line-height:1.2;letter-spacing:.14em}
+#app.s-prep .pr-cinematic .lobby-side.left{overflow:hidden}
+#app.s-prep .pr-cinematic .pr-spare-slot:has(.lslot:not(.filled)){display:none}
