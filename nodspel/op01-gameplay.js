@@ -10,9 +10,9 @@
  * and the hand-mounted weapon stays aligned while LODs switch.
  */
 import * as THREE from './vendor/three.module.js';
-import {pbrEnvironment} from './environment-look.js?v=2.28.115';
+import {pbrEnvironment} from './environment-look.js?v=2.28.116';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import '../data/raid-operator.js?v=2.28.115';
+import '../data/raid-operator.js?v=2.28.116';
 
 export const OP01_GAME_PATHS=Object.freeze([
   '../assets/operators/OP01_Game_LOD0.glb',
