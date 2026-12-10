@@ -75,7 +75,7 @@ export function buildWorld(level,scene,{quality='high',town=null,pine=null,bunke
     const coreMaterial=new THREE.MeshStandardMaterial({color:'#8a9b9b',emissive:'#75cfcc',emissiveIntensity:0,roughness:.4,fog:false});
     let kit=null,doorCtrl=null;
     // Depth Raid hack terminals: the DOOR CTRL cabinet (Robert's concept, 10 Dec 2026), not the grey kit box
-    if(node.depthTerminal){doorCtrl=buildDoorCtrl();doorCtrl.group.traverse(o=>{if(o.material)o.material.fog=false;});g.add(doorCtrl.group);}
+    if(node.depthTerminal){doorCtrl=buildDoorCtrl();doorCtrl.group.scale.setScalar(1.3);doorCtrl.group.traverse(o=>{if(o.material)o.material.fog=false;});g.add(doorCtrl.group);}
     else if(K){const s=level.nodeSize??1.4;kit={};for(const st of ['idle','shielded','active']){kit[st]=kitGroup(K['node_terminal_'+st],{sx:s/1.2,sy:1,sz:s/1.2});noFog(kit[st]);g.add(kit[st]);}
       const top=new THREE.Mesh(cube,coreMaterial);top.scale.set(.5,.02,.5);top.position.y=1.42;g.add(top);}
     else{

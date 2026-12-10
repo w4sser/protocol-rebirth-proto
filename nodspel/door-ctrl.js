@@ -5,7 +5,7 @@
 // flickering screen + sparks at the key) and done (green lamp). Built from primitives, no assets.
 import * as THREE from './vendor/three.module.js';
 
-export const DOOR_CTRL={olive:'#5f6a52',oliveDark:'#4a5341',metal:'#7c8079',screenIdle:'#1c4a46',screen:'#55e3cc',lamp:'#3dff6a',key:'#9b2f26'};
+export const DOOR_CTRL={olive:'#8a9873',oliveDark:'#717d5c',metal:'#a2a69d',screenIdle:'#1c4a46',screen:'#55e3cc',lamp:'#3dff6a',key:'#9b2f26'};
 
 function stencilTexture(){
   const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');
@@ -25,7 +25,7 @@ function hazardTexture(){
 let shared=null;
 function sharedMats(){
   if(shared)return shared;
-  const std=(color,o={})=>new THREE.MeshStandardMaterial({color,roughness:.78,metalness:.15,fog:false,...o});
+  const std=(color,o={})=>new THREE.MeshStandardMaterial({color,roughness:.7,metalness:.1,fog:false,emissive:color,emissiveIntensity:.12,...o});
   shared={olive:std(DOOR_CTRL.olive),oliveDark:std(DOOR_CTRL.oliveDark),metal:std(DOOR_CTRL.metal,{metalness:.6,roughness:.45}),
     bezel:std('#2a2e2a'),key:std(DOOR_CTRL.key,{roughness:.5}),
     hazard:std('#ffffff',{map:hazardTexture()}),stencil:std('#ffffff',{map:stencilTexture()})};

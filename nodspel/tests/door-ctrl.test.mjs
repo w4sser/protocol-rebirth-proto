@@ -7,6 +7,6 @@ test('depth hack terminals use the DOOR CTRL cabinet with idle/hacking/done stat
   assert.match(src, /export function buildDoorCtrl/);
   for (const s of ['hacking', 'done']) assert.ok(src.includes(`'${s}'`), s);
   const world = fs.readFileSync(new URL('../world.js', import.meta.url), 'utf8');
-  assert.match(world, /node\.depthTerminal\)\{doorCtrl=buildDoorCtrl\(\)/);
+  assert.match(world, /node\.depthTerminal\)\{doorCtrl=buildDoorCtrl\(\);/);
   assert.match(world, /v\.doorCtrl\.setState\(/);
 });
