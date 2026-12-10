@@ -37,6 +37,8 @@ All economy/tuning values live in `data/*.js` (a test enforces it); every player
   and what unlocks it. Never a bare "locked" with no path forward.
 - **An extract never stands in the way of a corridor** (Robert, 10 Dec 2026). Depth Raid extracts are moved
   after the areas are linked (`relocateDepthExits`); `nodspel/tests/depth-exit-lane.test.mjs` guards it.
+- **Hack terminals and keycards belong only to the door they open** (Robert, 10 Dec 2026): terminal ~3 m from
+  its door, never within 4.5 m of an extract; extracts stay 6.5 m from their area's door.
 - **No paid services.** Everything (audio, art, tooling) must run free/local. Audio generation
   follows `docs/audio-pipeline.md` (local CPU TTS + procedural SFX, nothing commercial; lands with
   PR #133 `feat/bit-audio-pipeline`, not yet on `main`).
