@@ -1,23 +1,24 @@
-import {propReservations} from './props-placement.mjs?v=2.28.115';
+import {propReservations} from './props-placement.mjs?v=2.28.117';
 // @hot updateVfx
-import {attachEnemyModel} from './enemy-animation.js?v=2.28.115';
-import {isShieldTurret,ENEMY_COLORS} from './enemies.js?v=2.28.115';
+import {attachEnemyModel} from './enemy-animation.js?v=2.28.117';
+import {isShieldTurret,ENEMY_COLORS} from './enemies.js?v=2.28.117';
 import * as THREE from './vendor/three.module.js';
-import {RULES,hazardState,hazardTiming} from './levels.js?v=2.28.115';
-import {rarityOf,lootColor,RARITY_COLORS,RARITY_ORDER} from './rarity.js?v=2.28.115';
-import {buildTown} from './town.js?v=2.28.115';
-import {DEPTH_CLEAR_WIDTH} from './depth-level.js?v=2.28.115';
-import {paintedProp} from './bunker-surfaces.js?v=2.28.115';
-import {buildBunker,kitGroup,planKitProps,BUNKER_DIMS,LAYER,bunkerSurfaces} from './bunker.js?v=2.28.115';
-import {buildArchipelago,pineTree,propInPassage} from './archipelago.js?v=2.28.115-glacial-merge1';
-import {dressPines,dressFuelDrum,dressSupplyCrates,dressLockedDoor} from './granite-kit.js?v=2.28.115';
-import {planArchipelagoPines,archipelagoCoastalPine,setArchipelagoPineOpacity} from './archipelago-visual-v2.mjs?v=2.28.115-glacial-merge1';
-import {PALETTE,glow,propSpots,buildProp,PROP_KINDS,rngFrom,qualitySettings,lootTier,LOOT_COLORS,EXTRACT_COLOR} from './art.js?v=2.28.115';
-import {controlCablePath} from './control-cables.js?v=2.28.115';
-import {extractAvailable} from './big-level.js?v=2.28.115';
-import {createExtractBeam} from './vfx-extract-beam.js?v=2.28.115';
-import {createLootBurstPool} from './vfx-loot-burst.js?v=2.28.115';
-import {tagBloom,BLOOM_LAYER} from './postfx.js?v=2.28.115';
+import {RULES,hazardState,hazardTiming} from './levels.js?v=2.28.117';
+import {rarityOf,lootColor,RARITY_COLORS,RARITY_ORDER} from './rarity.js?v=2.28.117';
+import {buildTown} from './town.js?v=2.28.117';
+import {DEPTH_CLEAR_WIDTH} from './depth-level.js?v=2.28.117';
+import {paintedProp} from './bunker-surfaces.js?v=2.28.117';
+import {buildBunker,kitGroup,planKitProps,BUNKER_DIMS,LAYER,bunkerSurfaces} from './bunker.js?v=2.28.117';
+import {buildArchipelago,pineTree,propInPassage} from './archipelago.js?v=2.28.117-glacial-merge1';
+import {dressPines,dressFuelDrum,dressSupplyCrates,dressLockedDoor} from './granite-kit.js?v=2.28.117';
+import {planArchipelagoPines,archipelagoCoastalPine,setArchipelagoPineOpacity} from './archipelago-visual-v2.mjs?v=2.28.117-glacial-merge1';
+import {PALETTE,glow,propSpots,buildProp,PROP_KINDS,rngFrom,qualitySettings,lootTier,LOOT_COLORS,EXTRACT_COLOR} from './art.js?v=2.28.117';
+import {controlCablePath} from './control-cables.js?v=2.28.117';
+import {extractAvailable} from './big-level.js?v=2.28.117';
+import {createExtractBeam} from './vfx-extract-beam.js?v=2.28.117';
+import {createLootBurstPool} from './vfx-loot-burst.js?v=2.28.117';
+import {tagBloom,BLOOM_LAYER} from './postfx.js?v=2.28.117';
+import {buildDoorCtrl} from './door-ctrl.js?v=2.28.117';
 const KEY_AMBER='#FF9D4D'; // AD palette: amber = loot (the keycard crate), coral = danger, cyan = system
 export function setNodeHold(visual,progress){
   const fill=visual.node.active?0:Math.max(0,Math.min(1,progress));
@@ -72,8 +73,10 @@ export function buildWorld(level,scene,{quality='high',town=null,pine=null,bunke
     const g=new THREE.Group();g.position.set(node.x,0,node.z);group.add(g);
     // Mood pass: a supply node is a primary gameplay target, so its body/glow stay readable through fog.
     const coreMaterial=new THREE.MeshStandardMaterial({color:'#8a9b9b',emissive:'#75cfcc',emissiveIntensity:0,roughness:.4,fog:false});
-    let kit=null;
-    if(K){const s=level.nodeSize??1.4;kit={};for(const st of ['idle','shielded','active']){kit[st]=kitGroup(K['node_terminal_'+st],{sx:s/1.2,sy:1,sz:s/1.2});noFog(kit[st]);g.add(kit[st]);}
+    let kit=null,doorCtrl=null;
+    // Depth Raid hack terminals: the DOOR CTRL cabinet (Robert's concept, 10 Dec 2026), not the grey kit box
+    if(node.depthTerminal){doorCtrl=buildDoorCtrl();doorCtrl.group.traverse(o=>{if(o.material)o.material.fog=false;});g.add(doorCtrl.group);}
+    else if(K){const s=level.nodeSize??1.4;kit={};for(const st of ['idle','shielded','active']){kit[st]=kitGroup(K['node_terminal_'+st],{sx:s/1.2,sy:1,sz:s/1.2});noFog(kit[st]);g.add(kit[st]);}
       const top=new THREE.Mesh(cube,coreMaterial);top.scale.set(.5,.02,.5);top.position.y=1.42;g.add(top);}
     else{
     noFog(box(0,.1,0,1.9,.2,1.9,'#1c262d',g));
@@ -81,16 +84,16 @@ export function buildWorld(level,scene,{quality='high',town=null,pine=null,bunke
     noFog(box(0,1.23,0,1.6,.16,1.6,'#56666d',g));
     const front=new THREE.Mesh(cube,coreMaterial);front.scale.set(.95,.7,.03);front.position.set(0,.69,.711);g.add(front);
     const top=new THREE.Mesh(cube,coreMaterial);top.scale.set(1,.025,1);top.position.y=1.323;g.add(top);}
-    const panel=box(0,1.46,.1,.72,.09,.48,PALETTE.base,g);panel.rotation.x=.24;
+    if(!doorCtrl){const panel=box(0,1.46,.1,.72,.09,.48,PALETTE.base,g);panel.rotation.x=.24;
     const display=new THREE.Mesh(cube,coreMaterial);display.scale.set(.48,.025,.25);display.position.set(0,1.52,.1);display.rotation.x=.24;g.add(display);
-    for(const x of [-.48,.48])box(x,.3,.55,.14,.2,.14,PALETTE.base,g);
+    for(const x of [-.48,.48])box(x,.3,.55,.14,.2,.14,PALETTE.base,g);}
     const light=new THREE.PointLight('#3FE0D0',0,8,1.6);light.position.y=1.9;g.add(light);
     const nodeReach=node.depthTerminal?globalThis.DATA.raidDepth.hack.radius:RULES.resources.nodeReach;
     const halo=new THREE.Mesh(new THREE.RingGeometry(nodeReach-.1,nodeReach,64),new THREE.MeshBasicMaterial({color:'#75cfcc',transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false,fog:false}));
     halo.rotation.x=-Math.PI/2;halo.position.y=.018;g.add(halo);
     const holdRing=new THREE.Mesh(new THREE.RingGeometry(nodeReach-.16,nodeReach+.03,64,1,-Math.PI/2),new THREE.MeshBasicMaterial({color:'#3FE0D0',side:THREE.DoubleSide,depthWrite:false,fog:false}));
     holdRing.rotation.x=-Math.PI/2;holdRing.position.y=.026;holdRing.visible=false;holdRing.geometry.setDrawRange(0,0);g.add(holdRing);
-    const v={node,group:g,coreMaterial,light,halo,holdRing,kit};nodeKit(v);return v;
+    const v={node,group:g,coreMaterial,light,halo,holdRing,kit,doorCtrl};nodeKit(v);return v;
   });
   function nodeKit(v){if(!v.kit)return;const st=v.node.active?'active':v.node.shielded?'shielded':'idle';for(const k in v.kit)v.kit[k].visible=k===st;}
   const exit=level.exit;
@@ -390,7 +393,7 @@ export function buildWorld(level,scene,{quality='high',town=null,pine=null,bunke
 for(const d of doors){const open=!d.door.locked;d.panel.visible=!open;d.strip.visible=!open;d.mark.material.opacity=open?.35+Math.sin(time*3)*.08:0;}
     for(const s of spawners){const st=s.sp.state;s.group.visible=st!=='spawned';
       s.ring.material.opacity=st==='warning'?.55+.45*Math.sin(time*18):.28+.12*Math.sin(time*2.4);s.ring.scale.setScalar(st==='warning'?1+.08*Math.sin(time*18):1);}
-for(const v of nodes){nodeKit(v);if(v.node.active){v.coreMaterial.color.set('#75cfcc');v.coreMaterial.emissiveIntensity=2.5;v.light.intensity=12+Math.sin(time*2.5)*1.5;v.halo.material.opacity=.7;v.halo.scale.setScalar(1+Math.sin(time*2.5)*.035);}}}
+for(const v of nodes){nodeKit(v);if(v.doorCtrl)v.doorCtrl.setState(v.node.active?'done':v.node.hacking?'hacking':'idle',time);if(v.node.active&&!v.doorCtrl){v.coreMaterial.color.set('#75cfcc');v.coreMaterial.emissiveIntensity=2.5;v.light.intensity=12+Math.sin(time*2.5)*1.5;v.halo.material.opacity=.7;v.halo.scale.setScalar(1+Math.sin(time*2.5)*.035);}}}
   function dispose(){
     if(disposed)return;disposed=true;
     disposeVfx();
