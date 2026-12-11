@@ -1,15 +1,15 @@
-import {planArchipelagoDepthDressing} from './archipelago-depth-dressing.mjs?v=2.28.119';
+import {planArchipelagoDepthDressing} from './archipelago-depth-dressing.mjs?v=2.28.124';
 // Self-hosted Polyfork low-poly decoration for Archipelago. ?polyfork=0 disables it.
 // Visual-only, deterministic and bounded. No gameplay collision, no changes to terrain/shore.
 import * as THREE from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {POLYFORK_CANDIDATES} from './polyfork-catalog.mjs?v=polyfork-catalog1';
-import {polyforkLocalUrl} from './polyfork-local-url.mjs?v=2.28.119';
+import {polyforkLocalUrl} from './polyfork-local-url.mjs?v=2.28.124';
 import {planProfiledDressing} from './polyfork-profiles.mjs?v=profile-v1';
 import {planCoastalLifeDressing} from './polyfork-coastal-life.mjs?v=coastal-life-v1';
 import {planMilitaryRemnantsDressing} from './polyfork-military-remnants.mjs?v=military-remnants-v3';
 import {renderMilitaryArchitecture} from './military-architecture.mjs?v=military-architecture-v2';
-import {propReservations} from './props-placement.mjs?v=2.28.119';
+import {propReservations} from './props-placement.mjs?v=2.28.124';
 const SAMPLE_IDS=[
   'young-pine-0d7695','birch-tree-181b33','tall-pine-tree-ab4108',
   'fern-plant-1559b8','grass-tuft-a40a08','round-bush-cd2ac0',
@@ -97,13 +97,15 @@ function geometryParts(asset){
   if(!parts.length)throw new Error('No meshes in Polyfork GLB');
   return {size,parts};
 }
-export function addPolyforkDressing(level,scene,{quality='high',density=1,mode='scatter',nativePines=false}={}){
+export function addPolyforkDressing(level,scene,{quality='high',density=1,mode='scatter',nativePines=false,paintedShrubs=null}={}){
   const group=new THREE.Group();group.name='polyfork-experimental-dressing';scene.add(group);
   const composition=level.depth&&level.archipelago?planArchipelagoDepthDressing(level,{quality,density}):mode==='profiles'?planProfiledDressing(level,{quality,density}):
     mode==='coastal'?planCoastalLifeDressing(level,{quality,density}):
     mode==='military'?planMilitaryRemnantsDressing(level,{quality,density}):null;
   const planned=composition?composition.items:planPolyforkDressing(level,{quality,density});
-  const items=filterDressingTrees(planned,{nativePines}),groups=new Map();
+  let items=filterDressingTrees(planned,{nativePines});const groups=new Map();
+  // Painted archipelago (Dec 2026): round bushes become the painted juniper clumps, built by the caller.
+  if(paintedShrubs){group.add(paintedShrubs(items.filter(v=>v.id==='round-bush-cd2ac0')));items=items.filter(v=>v.id!=='round-bush-cd2ac0');}
   const fortifications=composition?.architecture?.length?
     renderMilitaryArchitecture(composition.architecture,group,{quality,seed:level.seed}):null;
   for(const item of items){if(!groups.has(item.id))groups.set(item.id,[]);groups.get(item.id).push(item);}

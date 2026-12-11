@@ -2,20 +2,21 @@
 // corridors as wooden piers, walls as clusters of chunky faceted boulders, crates stay
 // crates, props become pines (town kit pine_tree.glb when loaded, else a cone stand-in), boats float offshore.
 import * as THREE from './vendor/three.module.js';
-import {rngFrom} from './art.js?v=2.28.119';
+import {rngFrom} from './art.js?v=2.28.124';
 // v2.10.0 mood pass: grass was desaturated enough to read grey-green under fog; lifted back toward a real green.
 export const ARCH_PALETTE={water:'#17526b',waterDeep:'#06161f',sand:'#7a6d52',grass:'#7b8b42',pier:'#6b4c32',post:'#3d2a1c',rock:'#7c7e97',rockDark:'#62627f',crate:'#7a5a3a',hull:'#8a3b2e',hullTop:'#d8d2c0',foam:'#9fd6e0'};
-import {archipelagoPassages,inPassageClearance,clearPassageProps} from './archipelago-passages.js?v=2.28.119';
-export {archipelagoPassages} from './archipelago-passages.js?v=2.28.119';
-import {createWaterMesh} from './water-shader.js?v=2.28.119-baltic-calm3';
-import {coastlineProfile,coastRingData,separateArchipelagoCoastProfiles,authorHeroIslandCoast} from './coastline.mjs?v=2.28.119-glacial-s42';
-import {registerWalkableCoast} from './archipelago-playable.mjs?v=2.28.119-organic-v2';
-import {planArchipelagoBedrock,addArchipelagoGraniteV2,addArchipelagoGroundV2,addArchipelagoTargetPortal,addArchipelagoTargetShed,addArchipelagoHorizonIslets} from './archipelago-visual-v2.mjs?v=2.28.119-glacial-merge1';
-import {bridgeClearances} from './bridge-flow.mjs?v=2.28.119-bridge1';
+import {archipelagoPassages,inPassageClearance,clearPassageProps} from './archipelago-passages.js?v=2.28.124';
+export {archipelagoPassages} from './archipelago-passages.js?v=2.28.124';
+import {createWaterMesh} from './water-shader.js?v=2.28.124-baltic-calm3';
+import {paintedCoverStone} from './archipelago-painted-trees.mjs?v=2.28.124';
+import {coastlineProfile,coastRingData,separateArchipelagoCoastProfiles,authorHeroIslandCoast} from './coastline.mjs?v=2.28.124-glacial-s42';
+import {registerWalkableCoast} from './archipelago-playable.mjs?v=2.28.124-organic-v2';
+import {planArchipelagoBedrock,addArchipelagoGraniteV2,addArchipelagoGroundV2,addArchipelagoTargetPortal,addArchipelagoTargetShed,addArchipelagoHorizonIslets} from './archipelago-visual-v2.mjs?v=2.28.124-glacial-merge1';
+import {bridgeClearances} from './bridge-flow.mjs?v=2.28.124-bridge1';
 import {planBridgeDeck} from './bridge-deck.mjs?v=timber-v1';
-import {dressGraniteKit,planGraniteSlabs} from './granite-kit.js?v=2.28.119';
-import {propReservations} from './props-placement.mjs?v=2.28.119';
-import {planArchipelagoBoatsV2,createArchipelagoDinghyV2} from './archipelago-boats-v2.mjs?v=2.28.119-dinghy2';
+import {dressGraniteKit,planGraniteSlabs} from './granite-kit.js?v=2.28.124';
+import {propReservations} from './props-placement.mjs?v=2.28.124';
+import {planArchipelagoBoatsV2,createArchipelagoDinghyV2} from './archipelago-boats-v2.mjs?v=2.28.124-dinghy2';
 // Check the transformed geometry, including rotated boats and supplied pine models.
 export function propInPassage(object,passages){
   const b=new THREE.Box3().setFromObject(object);
@@ -175,7 +176,7 @@ V2_ROOT_MAT.userData.shared=true;
 // One clearly visible natural obstacle per authored cover collider. Preserve
 // rect coordinates for gameplay; no invisible enclosing wall or new vertical
 // terrain. Returns a Group with userData.collider and organicCover metadata.
-function naturalCoverV2(rect,{kind='boulder',tone=0}={}){
+function naturalCoverV2(rect,{kind='boulder',tone=0,painted=false}={}){
   const g=new THREE.Group();
   const h=Math.max(.62,rect.h??.95);
   const longX=rect.w>=rect.d;
@@ -194,7 +195,7 @@ function naturalCoverV2(rect,{kind='boulder',tone=0}={}){
     trunk.scale.set(diameter/.76,length,diameter/.76);
     trunk.castShadow=trunk.receiveShadow=true;
     g.add(trunk);
-    const roots=new THREE.Mesh(V2_COVER_STONE,V2_ROOT_MAT);
+    const roots=new THREE.Mesh(V2_COVER_STONE,painted?paintedCoverStone(tone+1):V2_ROOT_MAT);
     roots.position.set(longX?-length*.30:0,diameter*.39,longX?0:-length*.30);
     roots.scale.set(diameter*.36,Math.min(h*.46,diameter*.46),diameter*.35);
     roots.castShadow=roots.receiveShadow=true;g.add(roots);
@@ -206,7 +207,7 @@ function naturalCoverV2(rect,{kind='boulder',tone=0}={}){
     broken.scale.set(diameter*.16,diameter*.52,diameter*.16);
     broken.castShadow=true;g.add(broken);
   }else{
-    const stone=new THREE.Mesh(V2_COVER_STONE,V2_COVER_STONE_MAT[tone%2]);
+    const stone=new THREE.Mesh(V2_COVER_STONE,painted?paintedCoverStone(tone):V2_COVER_STONE_MAT[tone%2]);
     stone.position.y=h*.44;
     // Horizontal scale and height are restrained: this is an isolated erratic,
     // not a mountain or a raised traversable island landform.
@@ -403,7 +404,17 @@ export function buildArchipelago(level,group,box,{pine=null,quality={props:1},mi
     return p?{points:p.points.map(v=>({x:v.x,z:v.z}))}:
       {x:f.x,z:f.z,w:f.w+1.2,d:f.d+1.2,round:.6};
   });
-  const water=createWaterMesh(shoreRects,{x0:cx-W/2,z0:cz-D/2,w:W,d:D},{caustics:!visualV2&&(quality?.props??1)>=1,lite:(quality?.props??1)<1,balticCalm:visualV2});
+  // Archipelago art direction v1 (Dec 2026): painted look uses the calm Baltic water in daytime colours
+  // (the concept's dark clear blue, turquoise over sunken granite, soft foam only at the rock).
+  // ?archLook=old keeps the previous bright water.
+  const paintedLook=typeof location!=='undefined'&&new URLSearchParams(location.search).get('archLook')!=='old';
+  const water=createWaterMesh(shoreRects,{x0:cx-W/2,z0:cz-D/2,w:W,d:D},{caustics:!visualV2&&!paintedLook&&(quality?.props??1)>=1,lite:(quality?.props??1)<1,balticCalm:visualV2||paintedLook});
+  out.painted=paintedLook&&!visualV2; // painted trees in world.js (archipelago-painted-trees.mjs)
+  if(paintedLook&&!visualV2){
+    const U=water.material.uniforms;
+    U.cShallow.value.set('#2f7471');U.cMid.value.set('#173f55');U.cDeep.value.set('#0a2032');
+    U.cFoam.value.set('#cfdcd8');U.cSky.value.set('#4f7488');U.cRose.value.set('#5f8496');
+  }
   if(visualV2){
     const U=water.material.uniforms;
     // Baltic summer night: slate-blue depths and pale pink sky ribbons,
@@ -540,14 +551,15 @@ export function buildArchipelago(level,group,box,{pine=null,quality={props:1},mi
     const res=propReservations(level);
     const slabs=planGraniteSlabs(level,(x,z,r)=>res.blocked(x,z,r)||out.passages.some(p=>Math.abs(x-p.x)<p.w/2+r&&Math.abs(z-p.z)<p.d/2+r),rngFrom(`${level.seed}:granite-slabs`));
     out.graniteSlabs=slabs;
-    out.graniteKit=dressGraniteKit(group,{high:(quality?.props??1)>=1,slabs});
+    out.graniteKit=dressGraniteKit(group,{high:(quality?.props??1)>=1,slabs,painted:out.painted});
   }
   for(let i=0;i<level.boxes.length;i++){
     const c=level.boxes[i];
-    if(visualV2){
+    if(visualV2||out.painted){
+      // Painted look (Dec 2026): granite erratics and windfall pines instead of grey concrete cubes; same colliders.
       // Generic authored cover objects also become organic archipelago cover,
       // regardless of whether the military art-mode toggle was passed in.
-      const g=naturalCoverV2(c,{kind:i%3===1?'windfall':'boulder',tone:i});
+      const g=naturalCoverV2(c,{kind:i%3===1?'windfall':'boulder',tone:i,painted:out.painted});
       group.add(g);
       continue;
     }

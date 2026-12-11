@@ -11,8 +11,10 @@ const fixture={archipelago:true,seed:'archipelago-default-qa',
   start:{x:-9,z:0},exit:{x:53,z:0}};
 
 test('normal Archipelago includes Bungenas Military Remnants and Coastal Life without URL flags',()=>{
-  const config=archipelagoDressingConfig({area:'archipelago',quality:'high'});
+  // Painted archipelago (Dec 2026) runs the default at half density; ?archLook=old keeps the full layer.
+  const config=archipelagoDressingConfig({area:'archipelago',quality:'high',search:'?archLook=old'});
   assert.deepEqual(config,{enabled:true,mode:'military',quality:'high',density:1});
+  assert.equal(archipelagoDressingConfig({area:'archipelago',quality:'high'}).density,.5);
   const plan=planMilitaryRemnantsDressing(fixture,config);
   assert.deepEqual(plan.architecture,plan.militaryLandmarks);
   assert.ok(plan.militaryLandmarks.length>=1,'default Archipelago should have real concrete landmarks');
@@ -23,11 +25,11 @@ test('normal Archipelago includes Bungenas Military Remnants and Coastal Life wi
 });
 
 test('weak mobile and medium retain a deterministic subset of HIGH dressing',()=>{
-  const low=archipelagoDressingConfig({area:'archipelago',quality:'low'});
-  const medium=archipelagoDressingConfig({area:'archipelago',quality:'medium'});
+  const low=archipelagoDressingConfig({area:'archipelago',quality:'low',search:'?archLook=old'});
+  const medium=archipelagoDressingConfig({area:'archipelago',quality:'medium',search:'?archLook=old'});
   assert.deepEqual(medium,low);
   assert.equal(low.density,1);
-  const high=planMilitaryRemnantsDressing(fixture,archipelagoDressingConfig({area:'archipelago',quality:'high'}));
+  const high=planMilitaryRemnantsDressing(fixture,archipelagoDressingConfig({area:'archipelago',quality:'high',search:'?archLook=old'}));
   const plan=planMilitaryRemnantsDressing(fixture,low);
   assert.ok(plan.items.length<=40,'LOW stays inside mobile budget');
   assert.ok(plan.items.length<=high.items.length,'LOW must never produce more instances than HIGH');

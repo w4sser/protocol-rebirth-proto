@@ -113,7 +113,9 @@ test('quiet v2 adds a bounded coastal-life layer instead of a barren green plate
   assert.ok(hi.density>.2&&hi.density<.5,'sparse coastal dressing, no big military landmarks');
   assert.ok(lo.density<hi.density,'low stays mobile safe');
   assert.equal(archipelagoDressingConfig({area:'archipelago',search:'?archVisual=v2&polyfork=0'}).enabled,false);
-  assert.equal(archipelagoDressingConfig({area:'archipelago'}).density,1,'default remains unchanged');
+  // Painted archipelago (Dec 2026) thins the default dressing; the old look keeps full density.
+  assert.equal(archipelagoDressingConfig({area:'archipelago'}).density,.5,'painted default is thinner');
+  assert.equal(archipelagoDressingConfig({area:'archipelago',search:'?archLook=old'}).density,1,'old look unchanged');
   assert.equal(archipelagoDressingConfig({area:'archipelago',search:'?archVisual=v2&polyfork=1'}).density,1,'explicit full layer comparison');
 });
 

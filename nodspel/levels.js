@@ -1,14 +1,14 @@
-import {ENEMY_TUNING,ENEMIES} from './enemies.js?v=2.28.119';
-import {generateBigLevel} from './big-level.js?v=2.28.119';
-import '../data/items.js?v=2.28.119';
-import '../data/raid-ftue.js?v=2.28.119';
-import {clearPassageProps} from './archipelago-passages.js?v=2.28.119';
-import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.28.119-bridge1-timber-v2';
-import {townizeLevel} from './town-layout.js?v=2.28.119';
-import {applyEncounters,ensureRearClearance,walkMap} from './encounters.js?v=2.28.119';
-import '../data/raid-combat.js?v=2.28.119';
-import '../data/raid-junction.js?v=2.28.119';
-import '../data/raid-shelf.js?v=2.28.119';
+import {ENEMY_TUNING,ENEMIES} from './enemies.js?v=2.28.124';
+import {generateBigLevel} from './big-level.js?v=2.28.124';
+import '../data/items.js?v=2.28.124';
+import '../data/raid-ftue.js?v=2.28.124';
+import {clearPassageProps} from './archipelago-passages.js?v=2.28.124';
+import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.28.124-bridge1-timber-v2';
+import {townizeLevel} from './town-layout.js?v=2.28.124';
+import {applyEncounters,ensureRearClearance,walkMap} from './encounters.js?v=2.28.124';
+import '../data/raid-combat.js?v=2.28.124';
+import '../data/raid-junction.js?v=2.28.124';
+import '../data/raid-shelf.js?v=2.28.124';
 // Seeded level design: dimensions, connections, cover and placement live here.
 export const RULES=Object.freeze({
   earlyLoot:globalThis.DATA.raidFtue.earlyLoot,
@@ -277,7 +277,8 @@ export const AREAS=['bunker','archipelago','town'];
 // unlocks the next area in meta when extracted. Level index = zone (1..3).
 export const AREA_RULES={
   bunker:{hpMul:1,dmgMul:1,extraEnemies:[1,2,3],scout:{level:3,item:'archipelago_chart'}},
-  archipelago:{hpMul:1.25,dmgMul:1.15,extraEnemies:[1,2,4],sizeMul:1.25,lootNext:true,
+  // sizeMul 1.25 -> 1.75 (Dec 2026, Robert): larger middle-archipelago islands with room for meadow and forest.
+  archipelago:{hpMul:1.25,dmgMul:1.15,extraEnemies:[1,2,4],sizeMul:1.75,lootNext:true,
     mix:[{grunt:.7,rusher:.3},{rusher:.4,sentry:.4,thrower:.2},{grunt:.3,rusher:.3,sentry:.2,thrower:.2}],scout:{level:3,item:'town_survey'}},
   town:{hpMul:1.4,dmgMul:1.25,extraEnemies:[1,3,4]}};
 export function setArea(a){AREA=AREAS.includes(a)?a:'bunker';return AREA;}

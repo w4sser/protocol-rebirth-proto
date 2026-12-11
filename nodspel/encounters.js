@@ -1,4 +1,4 @@
-import {ENEMY_TUNING,isShieldTurret} from './enemies.js?v=2.28.119';
+import {ENEMY_TUNING,isShieldTurret} from './enemies.js?v=2.28.124';
 // Encounters (docs/design-encounters-toolkit.md §1, PR C): one named problem per level, placed in the
 // existing seeded rooms. This file is the pure part: placement + small geometry helpers. The live behaviour
 // (guard turning, patrol sight, swarm spawn) runs in combat.js, hit rules in round.js, visuals in world.js.
@@ -13,9 +13,9 @@ import {ENEMY_TUNING,isShieldTurret} from './enemies.js?v=2.28.119';
 //   shield  shoot the generator                          | EMP drops the node shield
 //   grenadier  leave the coral ring before the blast     | kill / flank it before the lob (Decoy also pulls it off)
 // The guard is a L2+ problem (L1 teaches the patrol). Hard (RULES.hard.plan) stacks two or three problems per level.
-import {RULES} from './levels.js?v=2.28.119';
-import {traceTargets} from './physics.mjs?v=2.28.119';
-import {detectionMultiplier} from './stakes.js?v=2.28.119';
+import {RULES} from './levels.js?v=2.28.124';
+import {traceTargets} from './physics.mjs?v=2.28.124';
+import {detectionMultiplier} from './stakes.js?v=2.28.124';
 
 const PI=Math.PI,dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const ENCOUNTER_TYPES=['guard','turret','shield_turret','patrol','swarm','shield','door','grenadier'];
@@ -285,6 +285,9 @@ function placeSwarm(level,rng){
   const grid=[];for(let x=room.x-room.w/2+need;x<=room.x+room.w/2-need;x+=.5)for(let z=room.z-room.d/2+need;z<=room.z+room.d/2-need;z+=.5)grid.push({x:round2(x),z:round2(z)});
   const order=shuffled(grid,rng);
   for(const tier of [0,1,2])for(const P of order){
+    // Larger rooms (archipelago sizeMul 1.75, Dec 2026): keep the spawn point within reach of the doorway on the
+    // first two tiers, so the warning still fires close enough to fall back into the corridor before they emerge.
+    if(tier<2&&dist(P,entry)>S.minEntry+S.triggerRadius*.5)continue;
     if(dist(P,entry)<S.minEntry-tier*1.5||exits.some(e=>dist(P,e)<3.2-tier*1.2))continue;
     if(!spotFree(level,P,need,solids)||keep.some(o=>dist(P,o)<(o.r?need:need+.4)-tier*.4))continue;
     const id=`swarm-${level.number}`,ids=[];
