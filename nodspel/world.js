@@ -1,24 +1,25 @@
-import {propReservations} from './props-placement.mjs?v=2.28.122';
+import {propReservations} from './props-placement.mjs?v=2.28.123';
 // @hot updateVfx
-import {attachEnemyModel} from './enemy-animation.js?v=2.28.122';
-import {isShieldTurret,ENEMY_COLORS} from './enemies.js?v=2.28.122';
+import {attachEnemyModel} from './enemy-animation.js?v=2.28.123';
+import {isShieldTurret,ENEMY_COLORS} from './enemies.js?v=2.28.123';
 import * as THREE from './vendor/three.module.js';
-import {RULES,hazardState,hazardTiming} from './levels.js?v=2.28.122';
-import {rarityOf,lootColor,RARITY_COLORS,RARITY_ORDER} from './rarity.js?v=2.28.122';
-import {buildTown} from './town.js?v=2.28.122';
-import {DEPTH_CLEAR_WIDTH} from './depth-level.js?v=2.28.122';
-import {paintedProp} from './bunker-surfaces.js?v=2.28.122';
-import {buildBunker,kitGroup,planKitProps,BUNKER_DIMS,LAYER,bunkerSurfaces} from './bunker.js?v=2.28.122';
-import {buildArchipelago,pineTree,propInPassage} from './archipelago.js?v=2.28.122-glacial-merge1';
-import {dressPines,dressFuelDrum,dressSupplyCrates,dressLockedDoor} from './granite-kit.js?v=2.28.122';
-import {planArchipelagoPines,archipelagoCoastalPine,setArchipelagoPineOpacity} from './archipelago-visual-v2.mjs?v=2.28.122-glacial-merge1';
-import {PALETTE,glow,propSpots,buildProp,PROP_KINDS,rngFrom,qualitySettings,lootTier,LOOT_COLORS,EXTRACT_COLOR} from './art.js?v=2.28.122';
-import {controlCablePath} from './control-cables.js?v=2.28.122';
-import {extractAvailable} from './big-level.js?v=2.28.122';
-import {createExtractBeam} from './vfx-extract-beam.js?v=2.28.122';
-import {createLootBurstPool} from './vfx-loot-burst.js?v=2.28.122';
-import {tagBloom,BLOOM_LAYER} from './postfx.js?v=2.28.122';
-import {buildDoorCtrl} from './door-ctrl.js?v=2.28.122';
+import {RULES,hazardState,hazardTiming} from './levels.js?v=2.28.123';
+import {rarityOf,lootColor,RARITY_COLORS,RARITY_ORDER} from './rarity.js?v=2.28.123';
+import {buildTown} from './town.js?v=2.28.123';
+import {DEPTH_CLEAR_WIDTH} from './depth-level.js?v=2.28.123';
+import {paintedProp} from './bunker-surfaces.js?v=2.28.123';
+import {buildBunker,kitGroup,planKitProps,BUNKER_DIMS,LAYER,bunkerSurfaces} from './bunker.js?v=2.28.123';
+import {buildArchipelago,pineTree,propInPassage} from './archipelago.js?v=2.28.123-glacial-merge1';
+import {dressPines,dressFuelDrum,dressSupplyCrates,dressLockedDoor} from './granite-kit.js?v=2.28.123';
+import {planArchipelagoPines,archipelagoCoastalPine,setArchipelagoPineOpacity} from './archipelago-visual-v2.mjs?v=2.28.123-glacial-merge1';
+import {planPaintedTrees,paintedArchipelagoTree} from './archipelago-painted-trees.mjs?v=2.28.123';
+import {PALETTE,glow,propSpots,buildProp,PROP_KINDS,rngFrom,qualitySettings,lootTier,LOOT_COLORS,EXTRACT_COLOR} from './art.js?v=2.28.123';
+import {controlCablePath} from './control-cables.js?v=2.28.123';
+import {extractAvailable} from './big-level.js?v=2.28.123';
+import {createExtractBeam} from './vfx-extract-beam.js?v=2.28.123';
+import {createLootBurstPool} from './vfx-loot-burst.js?v=2.28.123';
+import {tagBloom,BLOOM_LAYER} from './postfx.js?v=2.28.123';
+import {buildDoorCtrl} from './door-ctrl.js?v=2.28.123';
 const KEY_AMBER='#FF9D4D'; // AD palette: amber = loot (the keycard crate), coral = danger, cyan = system
 export function setNodeHold(visual,progress){
   const fill=visual.node.active?0:Math.max(0,Math.min(1,progress));
@@ -457,15 +458,16 @@ for(const v of nodes){nodeKit(v);if(v.doorCtrl)v.doorCtrl.setState(v.node.active
     spots.splice(0,spots.length,...kept);
   }
   if(archInfo?.visualV2)spots.splice(0,spots.length,...planArchipelagoPines(level,spots));
+  else if(archInfo?.painted)spots.splice(0,spots.length,...planPaintedTrees(level,spots)); // edge clusters, open island middle
   const PS=K&&bunkerSurfaces();
-  const props=K?planKitProps(level,spots,prng).map(t=>{const p=PS?paintedProp(t.kind,BUNKER_DIMS[t.kind],PS):kitGroup(K[t.kind]);p.position.set(t.x,0,t.z);p.rotation.y=t.ry;group.add(p);return p;}):spots.map(spot=>{if(isArch){const p=archInfo.visualV2?archipelagoCoastalPine(spot,{low:Q.props<1}):pineTree(spot,box,prng,pine);if(propInPassage(p,archInfo.passages)||propInPassage(p,archInfo.bridgeClearances))return null;group.add(p);return p;}const p=buildProp(PROP_KINDS[Math.floor(prng()*PROP_KINDS.length)],spot,box,prng);group.add(p);return p;}).filter(Boolean);
+  const props=K?planKitProps(level,spots,prng).map(t=>{const p=PS?paintedProp(t.kind,BUNKER_DIMS[t.kind],PS):kitGroup(K[t.kind]);p.position.set(t.x,0,t.z);p.rotation.y=t.ry;group.add(p);return p;}):spots.map(spot=>{if(isArch){const p=archInfo.visualV2?archipelagoCoastalPine(spot,{low:Q.props<1}):archInfo.painted?paintedArchipelagoTree(spot,{low:Q.props<1}):pineTree(spot,box,prng,pine);if(propInPassage(p,archInfo.passages)||propInPassage(p,archInfo.bridgeClearances))return null;group.add(p);return p;}const p=buildProp(PROP_KINDS[Math.floor(prng()*PROP_KINDS.length)],spot,box,prng);group.add(p);return p;}).filter(Boolean);
   // Opt-in v2 pines are cosmetic, but their crowns can block the isometric
   // camera. Check just their meshes at 10 Hz with orthographic-parallel rays,
   // then smoothly fade only the trees hiding nearby gameplay-critical targets.
   // Default archipelago pines: textured instanced pine once it loads (granite-kit.js), groups stay as fallback.
-  if(isArch&&!archInfo?.visualV2)dressPines(props.filter(p=>p?.name==='pine'),group,{high:Q.props>=1});
+  if(isArch&&!archInfo?.visualV2&&!archInfo?.painted)dressPines(props.filter(p=>p?.name==='pine'),group,{high:Q.props>=1});
   if(isArch&&!archInfo?.visualV2)dressSupplyCrates(group); // textured supply crates on the procedural cover crates
-  const pineProps=archInfo?.visualV2?props.filter(p=>p?.name==='arch-v2-coastal-pine'):[];
+  const pineProps=archInfo?.visualV2||archInfo?.painted?props.filter(p=>p?.name==='arch-v2-coastal-pine'):[];
   const pineMeshes=pineProps.flatMap(p=>p.pineMeshes);
   const pineRay=new THREE.Raycaster(),pineOrigin=new THREE.Vector3(),pineDirection=new THREE.Vector3();
   const pineOccluded=new Set();
