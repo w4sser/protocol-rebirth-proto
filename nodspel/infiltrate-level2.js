@@ -5,8 +5,8 @@
 //             SIDE ROOM -- long quiet bypass (blinking laser) -- joins the corridor's east end, EXIT side only
 // The exit is never locked: the alarm sends a hunt wave instead of a lockdown. Downed guards in the junction and
 // corridor are rebuilt after 25 s (stealth.js stepRespawn). Pure data + geometry, same shape as level 1.
-import {RULES} from './levels.js?v=2.28.121';
-import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,guard,HIGH,INFIL_LINES} from './infiltrate-level.js?v=2.28.121';
+import {RULES} from './levels.js?v=2.28.122';
+import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,guard,HIGH,INFIL_LINES} from './infiltrate-level.js?v=2.28.122';
 
 const h=INFIL_LW/2,t=INFIL_T;
 export const L2_START={x:-8,z:0};

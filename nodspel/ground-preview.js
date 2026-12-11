@@ -2,7 +2,7 @@
 // No collision, camera, controls or gameplay changes. With ?ground=0 this file is never imported.
 import * as THREE from './vendor/three.module.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
-import { planOrganicTrail } from './ground-organic-trail.mjs?v=2.28.121';
+import { planOrganicTrail } from './ground-organic-trail.mjs?v=2.28.122';
 
 const DIR = new URL('../assets/env/terrain/', import.meta.url);
 // Archipelago art direction v1 (Dec 2026): painted granite / meadow / path / forest-floor textures cut
@@ -93,7 +93,7 @@ function coastFeatherMaterial(surface,profile,painted=false,granite=null){
       'vec4 coastWeights=texture2D(coastMask,vCoastXZ/16.0);',
       painted?'coastWeights*=vec4(1.05,1.55,0.38,0.85); coastWeights.b*=smoothstep(0.30,0.55,coastWeights.b)*1.6;':'coastWeights*=vec4(0.93,1.44,0.80,0.90);',
       'coastWeights/=max(dot(coastWeights,vec4(1.0)),0.001);',
-      'vec2 coastUV=vCoastXZ/4.0;',
+      painted?'vec2 coastUV=vCoastXZ/7.5;':'vec2 coastUV=vCoastXZ/4.0;',
       'vec3 terrainColor=texture2D(coastLayer0,coastUV).rgb*coastWeights.r+texture2D(coastLayer1,coastUV).rgb*coastWeights.g+texture2D(coastLayer2,coastUV).rgb*coastWeights.b+texture2D(coastLayer3,coastUV).rgb*coastWeights.a;',
       'float mossCoverage=smoothstep(0.32,0.70,coastWeights.g); float mossDepth=smoothstep(0.56,0.83,coastWeights.g);',
       'terrainColor*=mix(vec3(1.0),vec3(0.92,1.015,0.89),mossCoverage); terrainColor*=1.0-0.060*mossDepth;'
@@ -113,7 +113,7 @@ function coastFeatherMaterial(surface,profile,painted=false,granite=null){
       // Painted archipelago (Dec 2026): the slope down to the water is painted grey granite, shaded by
       // the coast's own vertex colour (darker toward the water toe), instead of flat blue-grey.
       painted&&granite
-        ? 'vec3 coastRock=texture2D(coastGranite,vCoastXZ/3.0).rgb*clamp(dot(diffuseColor.rgb,vec3(0.299,0.587,0.114))*3.4,0.62,1.2); diffuseColor.rgb=mix(terrainColor,coastRock,coastFeather);'
+        ? 'vec3 coastRock=texture2D(coastGranite,vCoastXZ/6.0).rgb*clamp(dot(diffuseColor.rgb,vec3(0.299,0.587,0.114))*3.4,0.62,1.2); diffuseColor.rgb=mix(terrainColor,coastRock,coastFeather);'
         : 'diffuseColor.rgb=mix(terrainColor,diffuseColor.rgb,coastFeather);'
     ].join(' ');
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',
@@ -149,7 +149,7 @@ function highMaterial(layers, mask, biome, painted = false) {
       'vec4 groundWeights=texture2D(groundMask,vGroundXZ/16.0);',
       weightTune,
       'groundWeights/=max(dot(groundWeights,vec4(1.0)),0.001);',
-      'vec2 groundUV=vGroundXZ/4.0;',
+      painted ? 'vec2 groundUV=vGroundXZ/7.5;' : 'vec2 groundUV=vGroundXZ/4.0;',
       'vec3 groundColor=texture2D(groundLayer0,groundUV).rgb*groundWeights.r+texture2D(groundLayer1,groundUV).rgb*groundWeights.g+texture2D(groundLayer2,groundUV).rgb*groundWeights.b+texture2D(groundLayer3,groundUV).rgb*groundWeights.a;',
       colorTune,
       painted ? 'groundColor*=1.12;' : '',

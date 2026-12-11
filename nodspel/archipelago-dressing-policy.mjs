@@ -20,5 +20,8 @@ export function archipelagoDressingConfig({area,search='',quality='high'}={}){
   const visualQuality=quality==='high'?'high':'low';
   // Keep density at the reference value for both tiers: the LOW planner picks
   // a deterministic subset of HIGH and enforces its own 40-instance ceiling.
-  return {enabled,mode,quality:visualQuality,density:!enabled?0:nativeV2?(visualQuality==='high'?.32:.24):1};
+  // Painted archipelago (Dec 2026): the larger islands read busy at full density, so thin the dressing
+  // to give meadow and outcrops room to read; ?archLook=old keeps the previous density.
+  const painted=area==='archipelago'&&params.get('archLook')!=='old';
+  return {enabled,mode,quality:visualQuality,density:!enabled?0:nativeV2?(visualQuality==='high'?.32:.24):painted?.5:1};
 }

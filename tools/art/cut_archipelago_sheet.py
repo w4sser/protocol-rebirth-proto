@@ -7,7 +7,7 @@ Grade (Dec 2026, Robert): more green meadow; grey granite with moss and lichen r
 """
 import sys, os
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = os.path.join(os.path.dirname(__file__), '..', '..')
 OUT = os.path.join(ROOT, 'assets/env/surfaces/archipelago/')
@@ -20,16 +20,26 @@ def seamless(img, n=512):
     w1 = np.clip(t * 2.2, 0, 1); w = np.outer(w1, w1)[..., None]
     return x * w + s * (1 - w)
 
-def grade(x, sat=1.0, mul=(1, 1, 1), gain=1.0):
+def soften(x, amount):
+    # Calmer read at gameplay distance (Dec 2026, "too busy"): pull fine detail toward a blurred copy and
+    # flatten local contrast, keeping the broad shapes of the painting.
+    if amount <= 0: return x
+    b = np.asarray(Image.fromarray(x.astype(np.uint8)).filter(ImageFilter.GaussianBlur(3))).astype(np.float32)
+    mean = x.mean((0, 1), keepdims=True)
+    y = x * (1 - amount) + b * amount
+    return mean + (y - mean) * (1 - amount * 0.35)
+
+def grade(x, sat=1.0, mul=(1, 1, 1), gain=1.0, soft=0.0):
+    x = soften(x, soft)
     lum = (x * [0.299, 0.587, 0.114]).sum(2, keepdims=True)
     y = lum + (x - lum) * sat
     return np.clip(y * np.array(mul) * gain, 0, 255)
 
 GRADES = {
-    'granite': dict(sat=0.38, mul=(0.97, 1.0, 1.02), gain=1.08),  # grey granite, lichen/moss stay readable
-    'meadow': dict(sat=1.08, mul=(0.86, 1.06, 0.80), gain=1.04),  # greener, less straw
-    'path': dict(sat=0.9, mul=(1.0, 1.0, 0.98), gain=1.0),
-    'forest': dict(sat=1.0, mul=(0.9, 1.05, 0.88), gain=1.0),
+    'granite': dict(sat=0.38, mul=(0.97, 1.0, 1.02), gain=1.08, soft=0.35),  # grey granite, lichen/moss stay readable
+    'meadow': dict(sat=0.95, mul=(0.86, 1.06, 0.80), gain=1.04, soft=0.55),  # greener, calmer flowers
+    'path': dict(sat=0.9, mul=(1.0, 1.0, 0.98), gain=1.0, soft=0.45),
+    'forest': dict(sat=0.95, mul=(0.9, 1.05, 0.88), gain=1.0, soft=0.5),
 }
 
 def main(sheet):
