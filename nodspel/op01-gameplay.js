@@ -10,9 +10,9 @@
  * and the hand-mounted weapon stays aligned while LODs switch.
  */
 import * as THREE from './vendor/three.module.js';
-import {pbrEnvironment} from './environment-look.js?v=2.28.124';
+import {pbrEnvironment} from './environment-look.js?v=2.28.125';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import '../data/raid-operator.js?v=2.28.124';
+import '../data/raid-operator.js?v=2.28.125';
 
 export const OP01_GAME_PATHS=Object.freeze([
   '../assets/operators/OP01_Game_LOD0.glb',
@@ -20,7 +20,7 @@ export const OP01_GAME_PATHS=Object.freeze([
   '../assets/operators/OP01_Game_LOD2.glb'
 ]);
 const REQUIRED_CLIPS=Object.freeze(['idle','run','aim','shoot','hit','dash','death','hero_pose']);
-// Opt-in visual-only A/B variants. 100% is today's shipped 1.30x OP01 silhouette.
+// Visual-only size variants on top of the 1.30x OP01 silhouette. The raid ships 120 % (game.mjs, 10 Dec 2026).
 // Never use this value for physics, aiming, movement or player collision.
 export const OP01_SCALE_PERCENTAGES=Object.freeze([100,120,135,150]);
 // Rim is shader lighting, not an always-visible geometric outline or gameplay effect.

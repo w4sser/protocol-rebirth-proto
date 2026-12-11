@@ -74,9 +74,11 @@ try{
         dash,aimCos:accuracy(aim),shootCos:accuracy(shoot),errors};
       checks.push(report);
       if(!idle.canvas||!run.canvas)failures.push(tag+': game canvas missing');
-      if(Math.abs((idle.visualScale||0)-1.30)>.001 ||
-         Math.abs((idle.visualHeight||0)-2.314)>.01)
-        failures.push(tag+': OP01 gameplay silhouette is not 30% larger');
+      // Shipped default since 10 Dec 2026: 120 % of the 1.30x silhouette (Robert: OP01 read too small),
+      // so 1.56x and 1.78 m * 1.56 = 2.777 m tall. Visual only; collision and speed are unchanged.
+      if(Math.abs((idle.visualScale||0)-1.56)>.001 ||
+         Math.abs((idle.visualHeight||0)-2.777)>.01)
+        failures.push(tag+': OP01 gameplay silhouette is not the shipped 1.56x (120 % of 1.30x)');
       if(!['run','back'].includes(run.lower))failures.push(tag+': running animation missing ('+run.lower+')');
       if(aim.upper!=='aim')failures.push(tag+': aiming animation missing ('+aim.upper+')');
       if(aim.faceLocked)failures.push(tag+': aim preview marked as fired');

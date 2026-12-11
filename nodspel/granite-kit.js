@@ -6,7 +6,7 @@
 // visuals once they load. Colliders, reservations and placement never change, so gameplay is identical and
 // the procedural rocks stay as the fallback if a GLB fails (or in Node tests, where nothing is fetched).
 import * as THREE from './vendor/three.module.js';
-import {applyPaintedGranite} from './archipelago-painted-trees.mjs?v=2.28.124';
+import {applyPaintedGranite} from './archipelago-painted-trees.mjs?v=2.28.125';
 
 const BASE='../assets/env/nature/rocks/';
 export const GRANITE_KIT=Object.freeze({
@@ -22,7 +22,7 @@ export const SLAB_RULES=Object.freeze({areaPer:70,maxPerIsland:2,minIsland:36,sc
 
 const kitCache=new Map();
 function loadPiece(file,load){
-  if(!kitCache.has(file))kitCache.set(file,load(`${BASE}${file}.glb?v=2.28.124`).then(scene=>{
+  if(!kitCache.has(file))kitCache.set(file,load(`${BASE}${file}.glb?v=2.28.125`).then(scene=>{
     let mesh=null;scene.traverse(n=>{if(!mesh&&n.isMesh)mesh=n;});
     if(!mesh)throw new Error(`${file} has no mesh`);
     mesh.geometry.computeBoundingBox();
@@ -158,7 +158,7 @@ export const PINE_KIT=Object.freeze({high:'tree_pine_xl_a',low:'tree_pine_xl_a_l
 export function dressPines(pines,parent,{high=true,load}={}){
   if((typeof document==='undefined'&&!load)||!pines.length)return Promise.resolve(null);
   const fetchScene=load??defaultLoad,file=high?PINE_KIT.high:PINE_KIT.low;
-  if(!kitCache.has('pine:'+file))kitCache.set('pine:'+file,fetchScene(`${PINE_KIT.base}${file}.glb?v=2.28.124`).then(scene=>{
+  if(!kitCache.has('pine:'+file))kitCache.set('pine:'+file,fetchScene(`${PINE_KIT.base}${file}.glb?v=2.28.125`).then(scene=>{
     let mesh=null;scene.traverse(n=>{if(!mesh&&n.isMesh)mesh=n;});
     if(!mesh)throw new Error(`${file} has no mesh`);
     return {geometry:mesh.geometry,material:mesh.material};
@@ -178,7 +178,7 @@ export function dressPines(pines,parent,{high=true,load}={}){
 // supply_crate_large_a (olive supply crate, 44 tris), each with its own 512 px JPEG and no normals.
 const PROP_BASE='../assets/env/props/';
 export function loadProp(file,load=defaultLoad){
-  if(!kitCache.has('prop:'+file))kitCache.set('prop:'+file,load(`${PROP_BASE}${file}.glb?v=2.28.124`).then(scene=>{
+  if(!kitCache.has('prop:'+file))kitCache.set('prop:'+file,load(`${PROP_BASE}${file}.glb?v=2.28.125`).then(scene=>{
     let mesh=null;scene.traverse(n=>{if(!mesh&&n.isMesh)mesh=n;});
     if(!mesh)throw new Error(`${file} has no mesh`);
     mesh.geometry.computeBoundingBox();
