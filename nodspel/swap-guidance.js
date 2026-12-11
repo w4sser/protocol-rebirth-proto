@@ -1,5 +1,5 @@
-import {goalProgress} from './progression-goal.js?v=2.28.120';
-import {RARITY_ORDER,rarityOf} from './rarity.js?v=2.28.120';
+import {goalProgress} from './progression-goal.js?v=2.28.121';
+import {RARITY_ORDER,rarityOf} from './rarity.js?v=2.28.121';
 
 const itemDef=id=>globalThis.DATA.items.find(item=>item.id===id);
 const relates=(part,id)=>part.kind==='currency'?!!itemDef(id)?.grantsCurrency?.[part.id]:part.id===id;

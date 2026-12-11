@@ -2,7 +2,7 @@
 // No collision, camera, controls or gameplay changes. With ?ground=0 this file is never imported.
 import * as THREE from './vendor/three.module.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
-import { planOrganicTrail } from './ground-organic-trail.mjs?v=2.28.120';
+import { planOrganicTrail } from './ground-organic-trail.mjs?v=2.28.121';
 
 const DIR = new URL('../assets/env/terrain/', import.meta.url);
 // Archipelago art direction v1 (Dec 2026): painted granite / meadow / path / forest-floor textures cut
@@ -61,7 +61,7 @@ function model(filename) {
 // Pass 10: a SHARED opaque coastline material covers an inset strip of island
 // terrain and then smoothly transitions into the Pass 9 rocky shore shell.
 // The actual logical floor and all collision data remain unchanged.
-function coastFeatherMaterial(surface,profile,painted=false){
+function coastFeatherMaterial(surface,profile,painted=false,granite=null){
   const high=profile==='high';
   const material=new THREE.MeshStandardMaterial({
     roughness:.96,metalness:0,vertexColors:true,side:THREE.DoubleSide,
@@ -72,6 +72,7 @@ function coastFeatherMaterial(surface,profile,painted=false){
       for(let i=0;i<4;i++)shader.uniforms['coastLayer'+i]={value:surface[0][i]};
       shader.uniforms.coastMask={value:surface[1]};
     }else shader.uniforms.coastAtlas={value:surface};
+    if(painted&&granite)shader.uniforms.coastGranite={value:granite};
 
     shader.vertexShader=shader.vertexShader
       .replace('#include <common>',
@@ -81,8 +82,9 @@ function coastFeatherMaterial(surface,profile,painted=false){
     const uniforms=high
       ? 'uniform sampler2D coastLayer0,coastLayer1,coastLayer2,coastLayer3,coastMask;'
       : 'uniform sampler2D coastAtlas;';
+    const graniteUniform=painted&&granite?' uniform sampler2D coastGranite;':'';
     shader.fragmentShader=shader.fragmentShader.replace('#include <common>',
-      '#include <common>\nvarying float vCoastBlend; varying vec2 vCoastXZ; '+uniforms);
+      '#include <common>\nvarying float vCoastBlend; varying vec2 vCoastXZ; '+uniforms+graniteUniform);
 
     // Both profiles use the very same cliff/sand vertex colors. HIGH samples
     // the identical ground textures and splat mask as the main terrain.
@@ -108,12 +110,16 @@ function coastFeatherMaterial(surface,profile,painted=false){
       ...terrain,
       'float coastDither='+wobble+'*min(vCoastBlend*2.0,(1.0-vCoastBlend)*2.0);',
       'float coastFeather=smoothstep(0.035,0.965,vCoastBlend+coastDither);',
-      'diffuseColor.rgb=mix(terrainColor,diffuseColor.rgb,coastFeather);'
+      // Painted archipelago (Dec 2026): the slope down to the water is painted grey granite, shaded by
+      // the coast's own vertex colour (darker toward the water toe), instead of flat blue-grey.
+      painted&&granite
+        ? 'vec3 coastRock=texture2D(coastGranite,vCoastXZ/3.0).rgb*clamp(dot(diffuseColor.rgb,vec3(0.299,0.587,0.114))*3.4,0.62,1.2); diffuseColor.rgb=mix(terrainColor,coastRock,coastFeather);'
+        : 'diffuseColor.rgb=mix(terrainColor,diffuseColor.rgb,coastFeather);'
     ].join(' ');
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',
       '#include <color_fragment>\n'+blend);
   };
-  material.customProgramCacheKey=()=> 'ground-coast-v10-'+profile+(painted?'-painted':'');
+  material.customProgramCacheKey=()=> 'ground-coast-v10-'+profile+(painted&&granite?'-painted':'');
   return material;
 }
 function highMaterial(layers, mask, biome, painted = false) {
@@ -174,7 +180,7 @@ async function loadAssets(biome, profile, painted = false) {
       ? [4, 8].map(size => 'terrain_tile_' + size + 'm_splat_' + biome + '.glb')
       : [4, 8].flatMap(size => ['a','b','c','d'].map(v =>
         'terrain_tile_' + size + 'm_mobile_' + biome + '_' + v + '.glb'));
-    const [tileModels, decalModels, trailTex, decalTex, surface] = await Promise.all([
+    const [tileModels, decalModels, trailTex, decalTex, surface, coastGranite] = await Promise.all([
       Promise.all(tileFiles.map(model)),
       Promise.all(allDecals.map(f => model('decal_' + f + '.glb'))),
       painted ? texture(PAINTED.trail, {dir:PAINTED_DIR}) : texture('ground_trail_albedo.png'),
@@ -187,6 +193,7 @@ async function loadAssets(biome, profile, painted = false) {
             texture(MASK[biome], {repeat:true, srgb:false}),
           ])
         : painted ? texture(PAINTED.atlas, {dir:PAINTED_DIR}) : texture('ground_mobile_' + biome + '_atlas.png'),
+      painted ? texture('granite.jpg', {repeat:true, dir:PAINTED_DIR}) : null,
     ]);
     const surfaceMaterial = profile === 'high'
       ? highMaterial(surface[0], surface[1], biome, painted)
@@ -196,7 +203,7 @@ async function loadAssets(biome, profile, painted = false) {
           color: biome === 'nature' ? new THREE.Color().setRGB(.975,1.035,.96) : new THREE.Color(0xffffff),
         });
 
-    const coastMaterial=biome==='nature'?coastFeatherMaterial(surface,profile,painted):null;
+    const coastMaterial=biome==='nature'?coastFeatherMaterial(surface,profile,painted,coastGranite):null;
     // Draw surface in the opaque pass, behind game rings and transparent effects.
     // The legacy grass backup is lowered in archipelago.js for the preview.
     // Do not push the opaque terrain *away* in the depth buffer on mobile:
