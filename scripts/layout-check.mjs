@@ -408,8 +408,10 @@ async function cinematicPrep3DRun([w,h]){
         weaponLoaded:!!img?.naturalWidth,
         allSlots:['weapon','armor','c1','c2'].every(k=>!!left?.querySelector('[data-slot="'+k+'"]'))};
     });
-    if(composition.heroWidth<=composition.leftWidth*1.8 ||
-       composition.heroWidth<=composition.rightWidth*1.8)
+    // Raid prep in steps (Graff playtest, 10 Dec 2026) puts the GEAR card beside the operator by design;
+    // Robert approved 11 Dec: the stage only has to stay clearly wider than that card (was 1.8x).
+    if(composition.heroWidth<=composition.leftWidth*1.2 ||
+       composition.heroWidth<=composition.rightWidth*1.2)
       fail(tag,"approved character stage was squeezed by side panels: "+JSON.stringify(composition));
     if(!composition.pngHidden||!composition.canvasVisible||!composition.poseReady)
       fail(tag,"3D first-frame handoff is not clean: "+JSON.stringify(composition));
@@ -998,8 +1000,8 @@ async function extractPopupRun([w,h]){
   await page.evaluate(async()=>{
     window.__NR.backpackDemo(['shotgun_breach','smg_vector']);window.__NR.extractDemo();
     // Stress every known item type, beyond today's nine material drops, using the real presenter.
-    const {createRound}=await import('./round.js?v=2.28.124');
-    const {resultView,renderResult}=await import('./result-screen.js?v=2.28.124');
+    const {createRound}=await import('./round.js?v=2.28.125');
+    const {resultView,renderResult}=await import('./result-screen.js?v=2.28.125');
     const round=createRound('result-layout-stress',0);round.over=true;round.reason='extract';round.levelsCleared=3;
     round.extracted=Object.fromEntries(globalThis.DATA.items.map(i=>[i.id,1]));
     round.equip={weapon:'shotgun_breach',armor:'scout_rig'};round.backpack=['smg_vector','scavenger_vest'];
