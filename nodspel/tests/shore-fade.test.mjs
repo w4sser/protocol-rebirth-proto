@@ -33,7 +33,7 @@ test('shoreline fade is deterministic and does not affect piers',()=>{
 });
 test('both profiles blend the same world-space terrain into rock, without alpha sorting',async()=>{
   const src=await readFile(new URL('../ground-preview.js',import.meta.url),'utf8');
-  assert.match(src,/function coastFeatherMaterial\(surface,profile\)/);
+  assert.match(src,/function coastFeatherMaterial\(surface,profile(,painted=false)?\)/); // painted archipelago set (Dec 2026) adds an optional flag
   assert.match(src,/attribute float shoreBlend/);
   assert.match(src,/vCoastBlend=shoreBlend/);
   assert.match(src,/texture2D\(coastMask,vCoastXZ\/16\.0\)/,'HIGH matches its original splat mask');

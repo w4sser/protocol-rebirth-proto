@@ -2,9 +2,18 @@
 // No collision, camera, controls or gameplay changes. With ?ground=0 this file is never imported.
 import * as THREE from './vendor/three.module.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
-import { planOrganicTrail } from './ground-organic-trail.mjs?v=2.28.119';
+import { planOrganicTrail } from './ground-organic-trail.mjs?v=2.28.120';
 
 const DIR = new URL('../assets/env/terrain/', import.meta.url);
+// Archipelago art direction v1 (Dec 2026): painted granite / meadow / path / forest-floor textures cut
+// from the ChatGPT texture sheet that follows the locked middle-archipelago concept (a larger island with
+// meadows, boulders, pines and spruces; art-direction/archipelago/koncept-03-mellanskargard.png).
+// Default for the archipelago; ?archLook=old shows the previous Khronos-sourced layers for comparison.
+const PAINTED_DIR = new URL('../assets/env/surfaces/archipelago/', import.meta.url);
+const PAINTED = { layers: ['granite.jpg', 'meadow.jpg', 'path.jpg', 'forest.jpg'], atlas: 'mobile_atlas.png', trail: 'trail.png' };
+export function paintedArchipelagoGround(area, search = '') {
+  return area === 'archipelago' && new URLSearchParams(search).get('archLook') !== 'old';
+}
 const LAYERS = {
   nature: ['granite', 'moss', 'gravel', 'pine_needles'],
   bunker: ['concrete', 'wet_concrete', 'concrete_worn', 'grime'],
@@ -17,9 +26,9 @@ const DECALS = {
 const allDecals = [...new Set(Object.values(DECALS).flat())];
 const cache = new Map();
 
-function texture(filename, {repeat = false, srgb = true} = {}) {
+function texture(filename, {repeat = false, srgb = true, dir = DIR} = {}) {
   return new Promise((resolve, reject) => new THREE.TextureLoader().load(
-    new URL(filename, DIR).href,
+    new URL(filename, dir).href,
     t => {
       t.wrapS = t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
       if (srgb) t.colorSpace = THREE.SRGBColorSpace;
@@ -52,7 +61,7 @@ function model(filename) {
 // Pass 10: a SHARED opaque coastline material covers an inset strip of island
 // terrain and then smoothly transitions into the Pass 9 rocky shore shell.
 // The actual logical floor and all collision data remain unchanged.
-function coastFeatherMaterial(surface,profile){
+function coastFeatherMaterial(surface,profile,painted=false){
   const high=profile==='high';
   const material=new THREE.MeshStandardMaterial({
     roughness:.96,metalness:0,vertexColors:true,side:THREE.DoubleSide,
@@ -80,7 +89,7 @@ function coastFeatherMaterial(surface,profile){
     // LOW samples one corner of its existing low-frequency nature atlas.
     const terrain=high?[
       'vec4 coastWeights=texture2D(coastMask,vCoastXZ/16.0);',
-      'coastWeights*=vec4(0.93,1.44,0.80,0.90);',
+      painted?'coastWeights*=vec4(1.05,1.55,0.38,0.85); coastWeights.b*=smoothstep(0.30,0.55,coastWeights.b)*1.6;':'coastWeights*=vec4(0.93,1.44,0.80,0.90);',
       'coastWeights/=max(dot(coastWeights,vec4(1.0)),0.001);',
       'vec2 coastUV=vCoastXZ/4.0;',
       'vec3 terrainColor=texture2D(coastLayer0,coastUV).rgb*coastWeights.r+texture2D(coastLayer1,coastUV).rgb*coastWeights.g+texture2D(coastLayer2,coastUV).rgb*coastWeights.b+texture2D(coastLayer3,coastUV).rgb*coastWeights.a;',
@@ -104,10 +113,10 @@ function coastFeatherMaterial(surface,profile){
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',
       '#include <color_fragment>\n'+blend);
   };
-  material.customProgramCacheKey=()=> 'ground-coast-v10-'+profile;
+  material.customProgramCacheKey=()=> 'ground-coast-v10-'+profile+(painted?'-painted':'');
   return material;
 }
-function highMaterial(layers, mask, biome) {
+function highMaterial(layers, mask, biome, painted = false) {
   // PASS 4: reweight existing smooth macro splat, no extra texture lookups/no new noise.
   // Nature keeps the moss and the path legibility; bunker uses existing broad wet/worn/grime masks.
   const m = new THREE.MeshStandardMaterial({roughness: .94, metalness: 0});
@@ -117,7 +126,11 @@ function highMaterial(layers, mask, biome) {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vGroundXZ;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvGroundXZ=(modelMatrix*vec4(transformed,1.0)).xz;');
-    const weightTune = biome === 'nature'
+    // Painted set: meadow carries the island with granite outcrops and forest floor in patches; the dirt
+    // path layer only shows where the splat really wants it (the concept reads meadow, not brown earth).
+    const weightTune = painted
+      ? 'groundWeights *= vec4(1.05,1.55,0.38,0.85); groundWeights.b*=smoothstep(0.30,0.55,groundWeights.b)*1.6;'
+      : biome === 'nature'
       ? 'groundWeights *= vec4(0.93,1.44,0.80,0.90);'
       : 'groundWeights *= vec4(1.0,1.28,1.28,1.32);';
     const colorTune = biome === 'nature'
@@ -133,6 +146,7 @@ function highMaterial(layers, mask, biome) {
       'vec2 groundUV=vGroundXZ/4.0;',
       'vec3 groundColor=texture2D(groundLayer0,groundUV).rgb*groundWeights.r+texture2D(groundLayer1,groundUV).rgb*groundWeights.g+texture2D(groundLayer2,groundUV).rgb*groundWeights.b+texture2D(groundLayer3,groundUV).rgb*groundWeights.a;',
       colorTune,
+      painted ? 'groundColor*=1.12;' : '',
       'diffuseColor.rgb*=groundColor;'
     ].join(' ');
     shader.fragmentShader = shader.fragmentShader
@@ -140,7 +154,7 @@ function highMaterial(layers, mask, biome) {
         '#include <common>\nvarying vec2 vGroundXZ; uniform sampler2D groundLayer0,groundLayer1,groundLayer2,groundLayer3,groundMask;')
       .replace('#include <map_fragment>', fragment);
   };
-  m.customProgramCacheKey = () => 'ground-v10-' + biome;
+  m.customProgramCacheKey = () => 'ground-v10-' + biome + (painted ? '-painted' : '');
   return m;
 }
 function cutoutMaterial(tex) {
@@ -152,8 +166,8 @@ function cutoutMaterial(tex) {
     polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
   });
 }
-async function loadAssets(biome, profile) {
-  const key = biome + ':' + profile;
+async function loadAssets(biome, profile, painted = false) {
+  const key = biome + ':' + profile + (painted ? ':painted' : '');
   if (cache.has(key)) return cache.get(key);
   const p = (async () => {
     const tileFiles = profile === 'high'
@@ -163,24 +177,26 @@ async function loadAssets(biome, profile) {
     const [tileModels, decalModels, trailTex, decalTex, surface] = await Promise.all([
       Promise.all(tileFiles.map(model)),
       Promise.all(allDecals.map(f => model('decal_' + f + '.glb'))),
-      texture('ground_trail_albedo.png'),
+      painted ? texture(PAINTED.trail, {dir:PAINTED_DIR}) : texture('ground_trail_albedo.png'),
       texture('decal_atlas.png'),
       profile === 'high'
         ? Promise.all([
-            Promise.all(LAYERS[biome].map(f => texture('ground_' + f + '_albedo.png', {repeat:true}))),
+            painted
+              ? Promise.all(PAINTED.layers.map(f => texture(f, {repeat:true, dir:PAINTED_DIR})))
+              : Promise.all(LAYERS[biome].map(f => texture('ground_' + f + '_albedo.png', {repeat:true}))),
             texture(MASK[biome], {repeat:true, srgb:false}),
           ])
-        : texture('ground_mobile_' + biome + '_atlas.png'),
+        : painted ? texture(PAINTED.atlas, {dir:PAINTED_DIR}) : texture('ground_mobile_' + biome + '_atlas.png'),
     ]);
     const surfaceMaterial = profile === 'high'
-      ? highMaterial(surface[0], surface[1], biome)
+      ? highMaterial(surface[0], surface[1], biome, painted)
       : new THREE.MeshStandardMaterial({
           map:surface,roughness:.94,metalness:0,vertexColors:true,
           // Single atlas lookup remains unchanged. Subtle LOW-only green lift.
           color: biome === 'nature' ? new THREE.Color().setRGB(.975,1.035,.96) : new THREE.Color(0xffffff),
         });
 
-    const coastMaterial=biome==='nature'?coastFeatherMaterial(surface,profile):null;
+    const coastMaterial=biome==='nature'?coastFeatherMaterial(surface,profile,painted):null;
     // Draw surface in the opaque pass, behind game rings and transparent effects.
     // The legacy grass backup is lowered in archipelago.js for the preview.
     // Do not push the opaque terrain *away* in the depth buffer on mobile:
@@ -311,7 +327,7 @@ function placeDecor(floors, group, assets, biome, profile, levelSeed, stats) {
 // not after the raid is already visible. loadAssets caches each biome/profile.
 export async function preloadGroundAssets(area='archipelago', profile='high') {
   const biome = area === 'bunker' ? 'bunker' : 'nature';
-  await loadAssets(biome, profile === 'low' ? 'low' : 'high');
+  await loadAssets(biome, profile === 'low' ? 'low' : 'high', paintedArchipelagoGround(area, typeof location !== 'undefined' ? location.search : ''));
 }
 
 export function addGroundPreview(level, scene, {area = 'archipelago', profile = 'high'} = {}) {
@@ -324,7 +340,9 @@ export function addGroundPreview(level, scene, {area = 'archipelago', profile = 
   const backupVisibility = new Map();
   const coastMaterials = new Map();
   const stats = {profile:mode,biome,tiles4m:0,tiles8m:0,trails:0,decals:0,backupsHidden:0,coastFeatherMeshes:0,ready:false};
-  const ready = loadAssets(biome, mode).then(assets => {
+  const painted = paintedArchipelagoGround(area, typeof location !== 'undefined' ? location.search : '');
+  group.userData.painted = painted;
+  const ready = loadAssets(biome, mode, painted).then(assets => {
     if (!group.parent) return;
     const seed = floorSeed(level);
     // Real wood planks and the approach funnel must stay visible on bridges.
