@@ -21,3 +21,11 @@ test('every tree part has a real material, also for negative seeds, and works wi
     for(const m of g.pineMeshes){assert.equal(m.material.type,'MeshStandardMaterial');assert.equal(m.pineOpaqueMaterial,m.material);}
   }
 });
+
+test('painted shrubs: one instanced mesh per colour, nothing for an empty list',async()=>{
+  const {buildPaintedShrubs}=await import('../archipelago-painted-trees.mjs');
+  assert.equal(buildPaintedShrubs([]).children.length,0);
+  const g=buildPaintedShrubs([{x:1,z:2,h:.7},{x:-3,z:-1,h:.6},{x:4,z:-5,h:.8}]);
+  assert.ok(g.children.length>=1&&g.children.length<=3);
+  assert.equal(g.children.reduce((n,m)=>n+m.count,0),9);
+});

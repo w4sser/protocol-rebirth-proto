@@ -2,7 +2,7 @@
 // No collision, camera, controls or gameplay changes. With ?ground=0 this file is never imported.
 import * as THREE from './vendor/three.module.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
-import { planOrganicTrail } from './ground-organic-trail.mjs?v=2.28.123';
+import { planOrganicTrail } from './ground-organic-trail.mjs?v=2.28.124';
 
 const DIR = new URL('../assets/env/terrain/', import.meta.url);
 // Archipelago art direction v1 (Dec 2026): painted granite / meadow / path / forest-floor textures cut

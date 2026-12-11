@@ -1,8 +1,8 @@
 // Reuse the approved, instanced local asset vocabulary with a progression in density.
-import {planProfiledDressing} from './polyfork-profiles.mjs?v=2.28.123';
-import {planCoastalLifeDressing} from './polyfork-coastal-life.mjs?v=2.28.123';
-import {planMilitaryRemnantsDressing} from './polyfork-military-remnants.mjs?v=2.28.123';
-import {propReservations} from './props-placement.mjs?v=2.28.123';
+import {planProfiledDressing} from './polyfork-profiles.mjs?v=2.28.124';
+import {planCoastalLifeDressing} from './polyfork-coastal-life.mjs?v=2.28.124';
+import {planMilitaryRemnantsDressing} from './polyfork-military-remnants.mjs?v=2.28.124';
+import {propReservations} from './props-placement.mjs?v=2.28.124';
 export function planArchipelagoDepthDressing(level,{quality='high',density=1}={}){
   const natural=planProfiledDressing(level,{quality:'high',density});
   const coastal=planCoastalLifeDressing(level,{quality:'high',density});

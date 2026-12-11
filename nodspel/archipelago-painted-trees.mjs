@@ -76,3 +76,66 @@ export function paintedArchipelagoTree(spot,{low=false}={}){
   }
   return g;
 }
+
+// ---- Painted granite (rocks and stone cover) -------------------------------------------------------------
+// The textured granite kit and the stone cover read near-black against the painted meadow. This lifts them
+// toward the concept's warm grey granite: world-space triplanar granite.jpg (the same texture as the ground's
+// rock layer, so rock and ground match), blended over the material's own colour, with moss and lichen on
+// faces that look up. Face normals come from screen derivatives, so it works on unindexed, normal-less kits.
+let graniteTex=null;
+function paintedGraniteTexture(){
+  if(!graniteTex&&typeof document!=='undefined'){
+    graniteTex=new THREE.TextureLoader().load(new URL('../assets/env/surfaces/archipelago/granite.jpg?v=2.28.124',import.meta.url).href);
+    graniteTex.wrapS=graniteTex.wrapT=THREE.RepeatWrapping;graniteTex.colorSpace=THREE.SRGBColorSpace;
+  }
+  return graniteTex;
+}
+export function applyPaintedGranite(material,{own=.35,lift=1.18}={}){
+  if(!material||material.userData.paintedGranite)return material;
+  const tex=paintedGraniteTexture();if(!tex)return material;
+  material.userData.paintedGranite=true;
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.paintedGranite={value:tex};
+    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vPgWorld;')
+      .replace('#include <project_vertex>',['#include <project_vertex>',
+        'vec4 pgW=vec4(transformed,1.0);',
+        '#ifdef USE_INSTANCING','pgW=instanceMatrix*pgW;','#endif',
+        'vPgWorld=(modelMatrix*pgW).xyz;'].join('\n'));
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vPgWorld;\nuniform sampler2D paintedGranite;')
+      .replace('#include <map_fragment>',['#include <map_fragment>',
+        'vec3 pgN=normalize(cross(dFdx(vPgWorld),dFdy(vPgWorld)));',
+        'vec3 pgB=pow(abs(pgN),vec3(4.0));pgB/=pgB.x+pgB.y+pgB.z;',
+        'vec3 pgT=texture2D(paintedGranite,vPgWorld.zy/2.6).rgb*pgB.x+texture2D(paintedGranite,vPgWorld.xz/2.6).rgb*pgB.y+texture2D(paintedGranite,vPgWorld.xy/2.6).rgb*pgB.z;',
+        `diffuseColor.rgb=mix(pgT*${lift.toFixed(3)},diffuseColor.rgb*${(lift*1.25).toFixed(3)},${own.toFixed(3)});`,
+        'float pgMoss=smoothstep(0.55,0.92,abs(pgN.y))*smoothstep(0.35,0.75,texture2D(paintedGranite,vPgWorld.xz/7.0).g);',
+        'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.40,0.45,0.25)*(0.8+pgT.g*0.5),pgMoss*0.55);'].join('\n'));
+  };
+  material.customProgramCacheKey=()=>'painted-granite-v1';
+  material.needsUpdate=true;
+  return material;
+}
+const coverStone=['#a49c95','#958e87'].map(c=>applyPaintedGranite(mat(c),{own:.25}));
+export function paintedCoverStone(tone=0){return pick(coverStone,tone);}
+
+// ---- Painted shrubs ---------------------------------------------------------------------------------------
+// Low juniper and young-pine clumps in the trees' muted greens replace the bright round Polyfork bushes.
+// One InstancedMesh per crown colour, so a whole island of shrubs costs three draw calls.
+const shrubCrown=['#44602f','#4e6a34','#3a5530'].map(mat);
+export function buildPaintedShrubs(items,{low=false}={}){
+  const group=new THREE.Group();group.name='painted-shrubs';group.userData.visualOnly=true;
+  if(!items.length)return group;
+  const per=low?2:3,lists=shrubCrown.map(()=>[]);
+  const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
+  items.forEach((it,n)=>{
+    const seed=Math.round(it.x*131+it.z*71),size=clamp((it.h??.7)*.95,.42,.85);
+    for(let i=0;i<per;i++){
+      const a=hash(seed+i*13)*TAU,r=i?size*(.35+hash(seed+i*7)*.25):0,s=size*(i?.62:.8)*(.85+hash(seed+i*5)*.3);
+      P.set(it.x+Math.cos(a)*r,s*.32,it.z+Math.sin(a)*r);Q.setFromAxisAngle(UP,hash(seed+i*3)*TAU);S.set(s,s*.62,s*.9);
+      lists[((seed+i+n)%3+3)%3].push(M.compose(P,Q,S).clone());
+    }
+  });
+  lists.forEach((list,k)=>{if(!list.length)return;
+    const mesh=new THREE.InstancedMesh(clumpGeo,shrubCrown[k],list.length);list.forEach((m,i)=>mesh.setMatrixAt(i,m));
+    mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.castShadow=!low;mesh.name='painted-shrub';group.add(mesh);});
+  return group;
+}
