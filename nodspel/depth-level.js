@@ -848,7 +848,7 @@ export function placeDepthCover(level){
     for(const fl of [flank,-flank]){
       for(let i=0;i<18;i++){
         const t=0.25+0.55*(i/17);
-        const side=fl*(LANE+0.55*(i%4)/3);
+        const side=fl*(LANE+0.02+0.55*(i%4)/3); // +2 cm: coordinates are rounded to cm later, keep them off the lane edge
         candidates.push({x:entry.x+ux*len*t+px*side,z:entry.z+uz*len*t+pz*side});
       }
     }
