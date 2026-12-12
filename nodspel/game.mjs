@@ -90,6 +90,10 @@ import {resultView,renderResult,toggleResultDetails} from './result-screen.js?v=
 import {swapItemStatus,suggestSwap} from './swap-guidance.js?v=2.28.125';
 import {levelIntroTitle,LEVEL_INTRO_MS} from './level-intro.mjs?v=2.28.125';
 import {attachBitModel} from './bit-model.js?v=2.28.125';
+import {raidSession,connect as coopConnect,clearSession as clearCoopSession,COOP as COOP_RULES} from './net-client.mjs?v=2.28.125';
+import {applyWorld,applyProjectiles,createServerClock} from './net-sync.mjs?v=2.28.125';
+import {applyCoopLevelDefaults,scaleEnemiesForSquad,levelFingerprint,COOP_CONTEXT} from './raid-sim.mjs?v=2.28.125';
+import {createCoopAvatars} from './coop-avatars.mjs?v=2.28.125';
 const keys=new Set(),sticks=[],fireInputGate=createFireInputGate();let mouseDown=false;
 
 // File integration is paused; no order fetch or result export runs.
@@ -125,8 +129,13 @@ function noteLootCollected(item,ms){
 // their pre-Fabricator first raid, old save or new); ftue=1 only ever comes from app.js's
 // startFtueDirect(), so a returning save mid-onboarding keeps the pre-v2.22.2 raid behaviour exactly.
 const launch=readLaunch(location.search);
+// Co-op (docs/multiplayer-plan.md): the lobby page left a session for this ?coop=CODE. Everyone in the
+// squad must build the same level, so the raid uses the fixed co-op launch instead of own progress.
+// NET is null in single player; every co-op branch below is behind it.
+const COOP_SESSION=raidSession(location.search);let NET=null;
+if(COOP_SESSION)Object.assign(launch,readLaunch(`?raids=${COOP_CONTEXT.completedRaids}`),{returnUrl:launch.returnUrl,kit:{medkit:Math.min(RULES.kitMax.medkit,COOP_RULES.startMedkits)}});
 // D3.1/D3.2: BIT is first met inside the bunker after this raid.
-const bitAlong=bitAccompaniesRaid(launch);
+const bitAlong=bitAccompaniesRaid(launch)&&!COOP_SESSION;
 const FTUE_KEY='pr_ftue_v1';
 // FTUE metrics are local-only (no network) and only ever written for a profile app.js already
 // marked as tracked; a returning/legacy save has no pr_ftue_v1 key, so these are silent no-ops for it.
@@ -134,7 +143,7 @@ function ftueMark(key){try{const raw=localStorage.getItem(FTUE_KEY);if(raw===nul
 function ftueBumpAttempt(){try{const raw=localStorage.getItem(FTUE_KEY);if(raw===null)return;const ftue=JSON.parse(raw);if(!ftue||typeof ftue!=='object')return;ftue.attempts=(ftue.attempts||0)+1;localStorage.setItem(FTUE_KEY,JSON.stringify(ftue));}catch{}}
 function fadeStickLabel(el){if(!el||el.hidden)return;el.style.transition='opacity .4s ease';el.style.opacity='0';setTimeout(()=>{el.hidden=true;},400);}
 let tutorialStorage;try{tutorialStorage=sessionStorage;}catch{tutorialStorage=null;}
-const earlyStart=document.documentElement.dataset.startRequested==='true'||launch.ftue;
+const earlyStart=document.documentElement.dataset.startRequested==='true'||launch.ftue||!!COOP_SESSION;
 // The first-ever raid keeps MOVE/AIM stick labels on screen; captured before completeTutorial marks it seen.
 const firstRaid=tutorialNeeded(tutorialStorage)||launch.ftue;
 document.querySelectorAll('.stick-label').forEach(el=>{el.hidden=!firstRaid;});
@@ -289,7 +298,7 @@ Object.assign(sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18,near:1,far:
 const AREA_PARAM=new URLSearchParams(location.search).get('area');
 const _infilQuery=decodeSearch(location.search);
 const _infilArea=resolveInfiltrateArea({mode:_infilQuery.get('mode'),areaParam:AREA_PARAM,storedArea:(()=>{try{return localStorage.getItem('nr_area');}catch{return null;}})(),ftue:launch.ftue,intro:launch.intro});
-let AREA_SEL=_infilArea.area;
+let AREA_SEL=COOP_SESSION?(COOP_SESSION.area==='archipelago'?'archipelago':'bunker'):_infilArea.area;
 if(_infilArea.persistArea){try{localStorage.setItem('nr_area',AREA_PARAM);}catch{}}
 let TOWN=null,PINE=null;
 const DEBUG=new URLSearchParams(location.search).has('debug');
@@ -371,8 +380,8 @@ setArea(AREA_SEL);document.documentElement.dataset.area=AREA_SEL;setHard(new URL
 // nodspel/depth-raid.js depthModeEnabled().
 // PRB-14: ?mode=infiltrate -- one fixed stealth floor (bunker only, never FTUE/intro/BIG MAP). Rides on the
 // Depth Raid flow (walk-in extract, result screen) with a single area.
-const INFILTRATE=_infilArea.infiltrate&&!isBigLevelMode();
-const DEPTH_MODE=INFILTRATE||depthModeEnabled({area:AREA_SEL,ftue:launch.ftue,intro:launch.intro,big:isBigLevelMode(),depthParam:new URLSearchParams(location.search).get('depth')});
+const INFILTRATE=!COOP_SESSION&&_infilArea.infiltrate&&!isBigLevelMode();
+const DEPTH_MODE=!!COOP_SESSION||INFILTRATE||depthModeEnabled({area:AREA_SEL,ftue:launch.ftue,intro:launch.intro,big:isBigLevelMode(),depthParam:new URLSearchParams(location.search).get('depth')});
 if(DEPTH_MODE){document.documentElement.dataset.depth='1';const eye=document.querySelector('#tutorial .eyebrow');if(eye)eye.textContent=INFILTRATE?'INFILTRATE':'DEPTH RAID';const mv=document.querySelector('#raid-settings .menu-ver');if(mv?.firstChild?.nodeType===3)mv.firstChild.textContent=INFILTRATE?'Infiltrate ':'Depth Raid ';}
 if(INFILTRATE)document.documentElement.dataset.infiltrate='1';
 // ?level=N picks the INFILTRATE floor (1 = K-4, 2 = Pressure Vessel, ...); unknown numbers fall back to 1.
@@ -640,13 +649,16 @@ function isValuableLoot(item){
   if(globalThis.DATA.items.find(i=>i.id===item)?.protocolTarget)return true;
   return neededItem(item);
 }
-function gameClock(){const wall=Date.now();advanceHitstop(round,wall);return gameTime(round,wall);}
+function gameClock(){const wall=Date.now();
+  // Co-op runs on the server's clock and a shared world never pauses for one player.
+  if(NET&&round){round.pauseAt=null;round.hitstopUntil=null;round.pausedMs=NET.clock.offset();}
+  advanceHitstop(round,wall);return gameTime(round,wall);}
 function requestDash(){
   if(!round||round.over||inputPaused(round)||resultPending||tutorialOpen||!$('#inventory').hidden)return;
   let sx=movement.x+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
   let sy=movement.y+Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'));
   const direction=Math.hypot(sx,sy)>.12?screenToWorld(sx,sy):walkDirection;
-  if(startDash(dash,direction,gameClock(),dashInterval(round,round.stats.dashCooldownMs))){round.telemetry.dashes++;if(hasPerk(round,'roll'))logCombat(round,{kind:'perk',perk:'roll',at:gameClock(),text:`Rolling: dash used, ${dashInterval(round,round.stats.dashCooldownMs)/1000} s cooldown.`});}
+  if(startDash(dash,direction,gameClock(),dashInterval(round,round.stats.dashCooldownMs))){if(NET)NET.queued.d=1;round.telemetry.dashes++;if(hasPerk(round,'roll'))logCombat(round,{kind:'perk',perk:'roll',at:gameClock(),text:`Rolling: dash used, ${dashInterval(round,round.stats.dashCooldownMs)/1000} s cooldown.`});}
 }
 const ability=createDashAbility(requestDash,()=>dash.cooldownMs??dashInterval(round,round.stats.dashCooldownMs));
 mountAbility($('#dash'),ability);
@@ -804,7 +816,7 @@ function toolFxRing(x,z,radius,color,opacity){
   toolFxUsed++;m.visible=true;m.position.set(x,.07,z);m.scale.setScalar(Math.max(.01,radius));m.material.color.set(color);m.material.opacity=opacity;
 }
 function clearToolFx(){for(const m of toolFxPool)m.visible=false;for(const fx of artilleryShells)fx.group.visible=false;toolArc.visible=false;}
-function toolBlocked(){return !round||round.over||inputPaused(round)||resultPending||tutorialOpen||!$('#inventory').hidden||!(round.hitstopUntil!=null?toolCharges(round)>0:canUseTool(round));}
+function toolBlocked(){return !!(typeof NET!=='undefined'&&NET)||!round||round.over||inputPaused(round)||resultPending||tutorialOpen||!$('#inventory').hidden||!(round.hitstopUntil!=null?toolCharges(round)>0:canUseTool(round));}
 // One-time explanations (persisted): shown through the shared notice, never as a popup.
 const FIRST_HINT_KEY='nodspel.firstHints.v1';
 function firstHint(id,text){let seen=[];try{seen=JSON.parse(localStorage.getItem(FIRST_HINT_KEY)||'[]');}catch{}if(seen.includes(id))return;try{localStorage.setItem(FIRST_HINT_KEY,JSON.stringify([...seen,id]));}catch{}notice(text,6000);}
@@ -1614,10 +1626,10 @@ function loadLevelInner(){
   propsPreview?.dispose();propsPreview=null;
   // Shock pads + shoot-box junctions are cut for now (Robert, 8 Dec 2026). Level generation is untouched
   // (same seeds, same layouts); the hazards are only stripped before the level is built. ?pads=1 restores them.
-  if(!SHOCK_PADS){round.level.hazards=[];round.level.junctions=[];}
+  if(!SHOCK_PADS||NET){round.level.hazards=[];round.level.junctions=[];}
   // Exploration first (Graff playtest, 9 Dec 2026): never an enemy where you start. In a Depth Raid the
   // first wing is for walking and looting; combat starts behind the first door. ?startEnemies=1 restores.
-  if(round.level.depth&&!START_ENEMIES)stripStartWing(round.level);
+  if(round.level.depth&&(!START_ENEMIES||NET))stripStartWing(round.level);
   world=buildWorld(round.level,scene,{quality:QUALITY,town:TOWN,pine:PINE,bunker:AREA_SEL==='bunker'?BUNKER:null,militaryStyle:MILITARY_STYLE});
   refreshArchipelagoDressing(round.level);
   if(GROUND_V2){
@@ -1697,9 +1709,11 @@ function showLevelIntro(){
 // Per-player adaptive difficulty (docs/difficulty-bots.md §3). Loaded once; applied at raid
 // generation only (never mid-fight) and never during FTUE/intro -- see ddaEligible() below.
 let ddaState=loadDdaState(localStorage);
-const ddaEligible=()=>!launch.ftue&&!launch.intro&&!INFILTRATE; // the infiltrate floor is hand-tuned, never DDA-reshaped
+const ddaEligible=()=>!NET&&!launch.ftue&&!launch.intro&&!INFILTRATE; // the infiltrate floor is hand-tuned, never DDA-reshaped
 function reset(requestedSeed){
   if(!gameReady)return;
+  if(NET?.began){leaveCoop();return;} // "play again" in co-op goes back to the squad lobby
+  if(NET){NET.began=true;applyCoopLevelDefaults(AREA_SEL);if(NET.start)requestedSeed=NET.start.seed;}
   human?.reset();op01Facing?.reset();if(!human)robotPresence.reset();operatorFX.reset();
   const seed=typeof requestedSeed==='string'&&requestedSeed?requestedSeed.slice(0,64):`${crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0')}-${++resetCount}`;
   const url=new URL(location.href);url.searchParams.set('seed',seed);history.replaceState(null,'',url);
@@ -1708,8 +1722,8 @@ function reset(requestedSeed){
   // latestResult=null;
   // round=createRound(seed,gameClock(),raidOrder);weapon=createWeapon(round.order.loadout.ammo);
   audioEvent('start',{area:AREA_SEL});
-  round=createRound(seed,Date.now(),{...launch.stats,bagCapacity:launch.bag},launch);initDepthRound(round,DEPTH_MODE,Date.now(),{area:AREA_SEL,infiltrate:INFILTRATE,infilLevel:INFIL_LEVEL,infilStyle:INFIL_STYLE});depthHudRevealed=true;
-  raidStartClock=Date.now();runShotsFired=0;runShotsHit=0;runLootValue=0;
+  round=createRound(seed,Date.now(),{...launch.stats,bagCapacity:launch.bag},launch);initDepthRound(round,DEPTH_MODE,Date.now(),{area:AREA_SEL,infiltrate:INFILTRATE,infilLevel:INFIL_LEVEL,infilStyle:INFIL_STYLE});if(NET?.start)round=coopRound(seed);depthHudRevealed=true;
+  raidStartClock=NET?0:Date.now();runShotsFired=0;runShotsHit=0;runLootValue=0;
   runLog=createRunLog({v:CORE_VERSION,raidId:round.seed,seed:round.seed,mode:round.infiltrate?'infiltrate':round.depth?'depth':'node',ftue:!!launch.ftue,area:AREA_SEL,
     device:buildDeviceInfo({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,coarsePointer:(navigator.maxTouchPoints??0)>0,userAgent:navigator.userAgent})});
   // stepDepthRaid only emits 'area-entered' for zone 2+; zone 1 starts here.
@@ -1810,7 +1824,7 @@ $('#result-close').addEventListener('click',()=>{const action=resultPending?(lau
 // so the base can ingest a death/timeout/abandon silently instead of showing it a second time.
 $('#return-base').addEventListener('click',()=>{if(!round?.over||!launch.returnUrl)return;writeRaidResult(globalThis.localStorage,buildRaidResult(round,{launch,acknowledged:true}));location.assign(launch.returnUrl);});
 $('#reset').hidden=!!launch.returnUrl;$('#abandon').hidden=!launch.returnUrl;
-$('#abandon').addEventListener('click',()=>{if(!round||round.over)return;if(!confirm('Abandon the raid? Your bag and equipment count as lost.'))return;if(abandonRound(round,gameClock()))finishRound();});
+$('#abandon').addEventListener('click',()=>{if(!round||round.over)return;if(!confirm('Abandon the raid? Your bag and equipment count as lost.'))return;if(NET){NET.conn.send({t:'quit'});return;}if(abandonRound(round,gameClock()))finishRound();});
 $('#extract-raid').addEventListener('click',()=>{if(!resultPending)return;if(extractRound(round,gameClock()))$('#round-over').hidden=true;finishRound();});
 $('#reset').addEventListener('click',()=>{audioSettings.close();reset();});$('#new-round').addEventListener('click',reset);
 $('#continue-raid').addEventListener('click',()=>{tickRound(round,gameClock());if(round.over){finishRound();return;}resultPending=false;$('#round-over').hidden=true;viewport.classList.remove('round-ended');loadLevel();});
@@ -1822,6 +1836,7 @@ function flushHitstopActions(){
   if(kit)useKit();
 }
 function fire(tap=false){
+  if(typeof NET!=='undefined'&&NET){coopFire(tap);return;} // co-op: the server fires (typeof keeps this function usable standalone in tests)
   if(round?.hitstopUntil!=null&&!tutorialOpen&&!round.over&&!resultPending&&$('#inventory').hidden){pendingShot={direction:{...aim},tap};return;}
   if(!round||round.over||inputPaused(round)||resultPending||tutorialOpen||!$('#inventory').hidden)return;
   tickRound(round,gameClock());if(round.over){finishRound();return;}
@@ -1890,7 +1905,7 @@ function infilFireFallback(clock){
 }
 // Weapon name is a brief toast (switch / raid start), not a permanent label.
 function weaponToast(){const name=$('#weapon-name');if(!name)return;name.hidden=false;clearTimeout(weaponToast.t);weaponToast.t=setTimeout(()=>{name.hidden=true;},2000);}
-function useKit(){if(!round||round.over||inputPaused(round)||resultPending)return;if(round.hitstopUntil!=null){pendingKit=true;return;}const reason=healthKitBlock(round);if(reason){notice(reason);return;}const before=round.health;if(useHealthKit(round,gameClock())){updateHUD();notice(`Medkit: +${Math.round(round.health-before)} HP`,1600);}}
+function useKit(){if(!round||round.over||inputPaused(round)||resultPending)return;if(typeof NET!=='undefined'&&NET){const reason=healthKitBlock(round);if(reason)notice(reason);else NET.queued.h=1;return;}if(round.hitstopUntil!=null){pendingKit=true;return;}const reason=healthKitBlock(round);if(reason){notice(reason);return;}const before=round.health;if(useHealthKit(round,gameClock())){updateHUD();notice(`Medkit: +${Math.round(round.health-before)} HP`,1600);}}
 function renderKitHUD(){refreshKitLabels();const b=$('#use-kit');if(!b)return;const n=(round.kit?.medkit??0)+(round.bag.medkit??0);b.querySelector('b').textContent=n;b.disabled=round.over;b.setAttribute('aria-disabled',String(!!healthKitBlock(round)));b.title=healthKitBlock(round)||'Use medkit';b.setAttribute('aria-label',`Use medkit (Q) · ${n} left`);const show=n>0&&round.health<round.maxHealth;b.hidden=!show;b.classList.toggle('pulse',show&&round.health<40);const m=$('#heal-budget-meter');if(m)m.hidden=!show;}
 function renderWeaponHUD(clock){
   renderKitHUD();if(round.infilKit)renderInfilSwap();
@@ -2497,7 +2512,7 @@ function showFatal(title,msg,{retry=null,keep=false}={}){
   const mk=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;btns.append(b);};
   if(retry)mk('Try again',()=>{el.hidden=true;retry();});
   mk('Reload',()=>location.reload());
-  if(launch?.returnUrl)mk('Back to base',()=>{try{if(round&&!round.over)abandonRound(round,gameClock());writeRaidResult(globalThis.localStorage,buildRaidResult(round,{launch}));}catch{}location.assign(launch.returnUrl);});
+  if(launch?.returnUrl)mk('Back to base',()=>{try{if(NET)NET.conn.send({t:'quit'});if(round&&!round.over)abandonRound(round,gameClock());writeRaidResult(globalThis.localStorage,buildRaidResult(round,{launch}));}catch{}location.assign(launch.returnUrl);});
   card.append(btns);el.append(card);el.hidden=false;
 }
 function onFatal(e){console.error('[node-raid] fatal',e);if(fatal)return;fatal=true;
@@ -2514,6 +2529,166 @@ const hotCamGoal=new THREE.Vector3(),hotRayDir=new THREE.Vector3(),SUN_OFFSET=ne
 const hotOne=[null];function one(x){hotOne[0]=x;return hotOne;} // single-target list for traceTargets (not kept)
 function copyXZ(out,p){out.x=p.x;out.z=p.z;return out;}
 const hotFps={fps:0,now:0},hotMoveDelta={x:0,z:0},hotEnemyDir={x:0,z:0};
+// ---- Co-op client (docs/multiplayer-plan.md) --------------------------------------------------
+// The server runs the raid (nodspel/raid-sim.mjs). This client predicts only its own movement,
+// sends input, and writes each snapshot into the same round/combat/weapon objects the renderer
+// already reads, so everything below the simulation is shared with single player.
+function coopBanner(text,fatal=false){
+  let el=$('#coop-banner');
+  if(!el){el=document.createElement('div');el.id='coop-banner';el.className='area-notice coop-banner';el.setAttribute('role','status');document.body.append(el);}
+  el.hidden=!text;el.textContent=text||'';el.classList.toggle('fatal',fatal);
+}
+// A co-op raid lives on the server's clock, which starts at 0: same level, same time base as the server.
+function coopRound(seed){
+  const r=createRound(seed,0,{...launch.stats,bagCapacity:launch.bag},launch);
+  initDepthRound(r,true,0,{area:AREA_SEL});scaleEnemiesForSquad(r.level,NET.start.players.length);
+  return r;
+}
+function leaveCoop(){NET?.conn.close();clearCoopSession();location.assign(new URL('coop.html',location.href));}
+function coopFatal(text){coopBanner(text+' Tap to go back.',true);$('#coop-banner').onclick=leaveCoop;if(NET)NET.failed=true;}
+function coopJoin(){
+  return new Promise(resolve=>{
+    NET={session:COOP_SESSION,clock:createServerClock(),queued:{f:0,tap:0,d:0,h:0},seq:0,sentAt:0,history:new Map(),snapshots:[],start:null,running:false,began:false,failed:false,
+      me:null,names:new Map(),avatars:null,extracting:false};
+    const fail=setTimeout(()=>{if(!NET.start){coopFatal('Could not reach the squad server.');resolve();}},45000);
+    NET.conn=coopConnect({url:COOP_SESSION.url,
+      hello:()=>({t:'join',code:COOP_SESSION.code,token:COOP_SESSION.token,v:CORE_VERSION.replace(/^v/,'')}),
+      onStatus:status=>{if(NET.failed)return;if(status==='reconnecting')coopBanner('RECONNECTING TO SQUAD');else if(status==='open'&&NET.running)coopBanner('');},
+      onMessage:message=>{
+        if(message.t==='error'){clearTimeout(fail);coopFatal(message.message);if(!NET.start)resolve();}
+        else if(message.t==='room')NET.me=message.you;
+        else if(message.t==='start'){const first=!NET.start;NET.start=message;NET.me=message.you;for(const p of message.players)NET.names.set(p.id,p);if(first){clearTimeout(fail);resolve();}else if(NET.began)NET.conn.send({t:'loaded',fingerprint:levelFingerprint(round.level)});}
+        else if(message.t==='go'){NET.clock.sync(0,Date.now());NET.running=true;coopBanner('');}
+        else if(message.t==='s')NET.snapshots.push(message);
+      }});
+  });
+}
+// Called right after the level is built: confirm we generated the same level as the server.
+function coopLoaded(){
+  if(NET.failed||!NET.start)return;
+  if(levelFingerprint(round.level)!==NET.start.fingerprint){coopFatal('Your game version does not match the squad.');return;}
+  NET.avatars=createCoopAvatars({THREE,scene,smoothingPerSecond:COOP_RULES.smoothingPerSecond,
+    loadOperator:()=>loadOP01GameplayOperator({quality:QUALITY,dashDuration:RULES.dash.durationSeconds}),
+    onOperator:op=>{op.setVisualScalePercent?.(120);op.setRimStrength?.(.32);}});
+  document.documentElement.dataset.coop='1';
+  coopBanner('WAITING FOR SQUAD');
+  NET.conn.send({t:'loaded',fingerprint:NET.start.fingerprint});
+}
+function coopFire(tap){
+  if(!round||round.over||resultPending||!NET.running||!$('#inventory').hidden)return;
+  if(tap)NET.queued.tap=1;else NET.queued.f=1;
+  const clock=gameClock();
+  // Instant local feedback; the shot itself comes back from the server.
+  if(weapon.ammo>0&&clock>=(weapon.nextShotAt??0)&&weapon.reloadAt==null){
+    human?.shoot();if(!human)robotPresence.shoot();muzzle.getWorldPosition(muzzleFlash.position);muzzleFlashAt=clock;muzzleFlash.visible=true;hapticPulse(RULES.feedback.hapticShotMs);
+  }else $('#ammo-hud').classList.add('empty');
+}
+const coopName=id=>NET.names.get(id)?.name??'Operator';
+function coopEvent(e,clock,now){
+  const mine=e.player===NET.me;
+  if(e.type==='audio')audioEvent(e.name,e.detail??{});
+  else if(e.type==='shot'){if(!mine){NET.avatars.shoot(e.player);operatorFX.shot(e.x,e.z,e.dx,e.dz,QUALITY==='low');}else op01Facing?.record(e.dx,e.dz);}
+  else if(e.type==='feel'){
+    const isKill=e.kind!=='hit';operatorFX.sparks(e.x,e.z,QUALITY==='low');
+    const shake=isKill?RULES.feedback.cameraShake.kill:RULES.feedback.cameraShake.hit;
+    if(Math.hypot(e.x-position.x,e.z-position.z)<12)addShake(shake.distance,shake.ms,now);
+    if(isKill){spawnKillMarker(e.x,e.z);world.burst(e.x,e.z,RULES.enemyTypes[e.enemy]?.color??PALETTE.warm,true);}
+  }
+  else if(e.type==='damage'){
+    if(!mine){NET.avatars.hit(e.player);return;}
+    hitUntil=clock+200;human?.hit();if(!human)robotPresence.hit();operatorFX.sparks(position.x,position.z,QUALITY==='low');pixelFeedback.playerHit(position.x,position.z);
+    const s=RULES.feedback.cameraShake.playerDamage;addShake(s.distance,s.ms,now);
+  }
+  else if(e.type==='pickup'&&mine)pickupToast(e.item);
+  else if(e.type==='door')notice('DOOR UNLOCKED · KEYCARD USED');
+  else if(e.type==='player-over'&&!mine)notice(`${coopName(e.player).toUpperCase()} ${e.reason==='death'?'IS DOWN':e.reason==='abandon'?'LEFT THE RAID':e.reason==='timeout'?'RAN OUT OF TIME':'EXTRACTED'}`,5000);
+  else if(e.type==='depth'){
+    if(e.result==='area-cleared')notice(round.depth.zone<3?'DOOR OPEN · CLEAR CACHE AT BEAM':'AREA CLEAR · CACHE AT BEAM');
+    else if(e.result==='hack-done')notice('DOOR OPEN');
+    else if(e.result==='area-entered'&&!mine)notice(`${coopName(e.player).toUpperCase()} WENT DEEPER · AREA ${e.zone}`,5000);
+  }
+}
+function coopApply(snap,clock,now){
+  NET.clock.sync(snap.now,Date.now());
+  // Enemies ease toward the server position instead of jumping 15 times a second.
+  const moved=snap.w.enemies;
+  if(moved&&!snap.full)for(const id of Object.keys(moved)){const patch=moved[id];if(patch.$new)continue;if('x' in patch){patch.netX=patch.x;delete patch.x;}if('z' in patch){patch.netZ=patch.z;delete patch.z;}}
+  const solidsChanged=applyWorld(round,snap.w,(list,item)=>{if(list==='enemies')spawnEnemyVisuals([item]);});
+  if(snap.full)for(const e of round.level.enemies){e.netX=null;e.netZ=null;}
+  const you=snap.you;
+  if(you.own){Object.assign(round,you.own);if(round.depth){round.depth.earlyExtract=round.earlyExtract;round.depth.extractCleared=round.extractCleared;round.depth.z3ClearBonus=round.z3ClearBonus??0;}}
+  if(you.weapon)Object.assign(weapon,you.weapon);
+  dash.readyAt=you.dash.readyAt;if(you.dash.cooldownMs!=null)dash.cooldownMs=you.dash.cooldownMs;
+  // Own position: compare the server with what we predicted for the same input, and correct the drift.
+  const predicted=NET.history.get(you.seq);
+  if(predicted||snap.full){
+    const ex=you.x-(predicted?.x??position.x),ez=you.z-(predicted?.z??position.z),error=Math.hypot(ex,ez);
+    const limit=playerMoving||dash.remaining>0?COOP_RULES.reconcileDistance:COOP_RULES.idleReconcileDistance;
+    const k=error>COOP_RULES.snapDistance||snap.full?1:error>limit?COOP_RULES.reconcileRate:0;
+    if(k){position={x:position.x+ex*k,z:position.z+ez*k};for(const h of NET.history.values()){h.x+=ex*k;h.z+=ez*k;}}
+    for(const seq of NET.history.keys())if(seq<=you.seq)NET.history.delete(seq);
+  }
+  for(const row of snap.pl){
+    if(row[0]===NET.me){
+      const extracting=!!row[9];
+      if(extracting!==NET.extracting){NET.extracting=extracting;if(round.depth)round.depth.extracting=extracting?{startedAt:clock}:null;}
+    }else NET.avatars.set(NET.names.get(row[0])??{id:row[0],name:'Operator',color:COOP_RULES.playerColors[0]},row);
+  }
+  applyProjectiles(combat.projectiles,snap.ep,1.5);
+  for(const shot of applyProjectiles(weapon.projectiles,snap.sh,1.5))addBulletVisual(shot);
+  combat.blasts=snap.bl;combat.booms=snap.bo;
+  if(solidsChanged||snap.w.depth||snap.w.exit)setCollisions();
+  for(const e of snap.ev)coopEvent(e,clock,now);
+  // Distance walked changes every snapshot and is not on the HUD; everything else is.
+  let hud=!!(you.weapon||snap.w.round||snap.w.depth||snap.w.nodes);
+  if(you.own)for(const key in you.own)if(key!=='telemetry'){hud=true;break;}
+  if(hud)updateHUD();
+}
+function coopFrame(clock,dt,now){
+  // Predict own movement exactly like single player (same stick, same collision code). The server
+  // moves in real time, so a slow frame is caught up in several short steps instead of being capped.
+  const positionBefore=copyXZ(hotPosBefore,position);
+  let sx=movement.x,sy=movement.y,wx=0,wz=0;
+  sx+=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
+  sy+=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'));
+  const magnitude=Math.hypot(sx,sy);
+  let left=Math.min(COOP_RULES.maxCatchUpSeconds,NET.lastFrameAt==null?dt:(now-NET.lastFrameAt)/1000);NET.lastFrameAt=now;
+  while(left>1e-4){
+    const step=Math.min(left,1/30);left-=step;
+    if(magnitude>.12){
+      const scale=Math.min(1,magnitude)/magnitude,delta=depthJambAssist(round.level,position,screenToWorld(sx*scale,sy*scale));
+      walkDirection=screenToWorld(sx/magnitude,sy/magnitude);wx=delta.x;wz=delta.z;
+      if(dash.remaining===0){const speed=round.stats.speed*speedMultiplier(round);hotMoveDelta.x=delta.x*speed*step;hotMoveDelta.z=delta.z*speed*step;position=moveWithActors(position,hotMoveDelta,round.level.enemies,playerSolids,round.level.floors,RULES.playerRadius);}
+    }
+    position=stepDash(dash,position,step,round.level.enemies,playerSolids,round.level.floors);
+  }
+  playerMoving=playerDisplaced(positionBefore,position);
+  playerGroundSpeed=dt>0?Math.hypot(position.x-positionBefore.x,position.z-positionBefore.z)/dt:0;
+  const currentRoom=roomAt(round.level,position);if(currentRoom>=0)round.currentRoom=currentRoom;
+  const stickDirection=sticks[1].state.gesture?.target;
+  if(stickDirection)aim=screenToWorld(stickDirection.x,stickDirection.y);
+  else if(mouseKnown)updateMouseAim();
+  // Send input at a fixed rate; one-shot actions ride along until sent.
+  if(now-NET.sentAt>=1000/COOP_RULES.inputHz){
+    const q=NET.queued,message={t:'in',seq:++NET.seq,m:[wx,wz],a:[aim.x,aim.z]};
+    if(q.f)message.f=1;if(q.tap)message.tap=1;if(q.d)message.d=1;if(q.h)message.h=1;
+    if(NET.conn.send(message)){NET.sentAt=now;q.f=q.tap=q.d=q.h=0;NET.history.set(NET.seq,{x:position.x,z:position.z});if(NET.history.size>120)NET.history.delete(NET.history.keys().next().value);}
+  }
+  // World from the server.
+  if(NET.snapshots.length){const pending=NET.snapshots;NET.snapshots=[];for(const snap of pending)coopApply(snap,clock,now);}
+  const k=1-Math.exp(-dt*COOP_RULES.smoothingPerSecond);
+  for(const e of round.level.enemies){if(e.netX!=null)e.x+=(e.netX-e.x)*k;if(e.netZ!=null)e.z+=(e.netZ-e.z)*k;}
+  // Shots fly on their own between snapshots.
+  const enemySpeed=RULES.combat.bulletSpeed*dt;
+  for(const b of combat.projectiles)if(clock>=(b.releaseAt??0)){b.x+=b.dx*enemySpeed;b.z+=b.dz*enemySpeed;}
+  const shotSpeed=weapon.rule.bulletSpeed*dt;
+  for(const b of weapon.projectiles){b.x+=b.dx*shotSpeed;b.z+=b.dz*shotSpeed;}
+  const activeShots=hotActiveShots;activeShots.clear();for(let i=0;i<weapon.projectiles.length;i++)activeShots.add(weapon.projectiles[i].id);
+  for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];if(!activeShots.has(b.shot.id)){releaseBullet(b.mesh);bullets.splice(i,1);}else b.mesh.position.set(b.shot.x,.65,b.shot.z);}
+  NET.avatars.update(dt);
+  if(round.depth){round.depth.zoneRemainingMs=Math.max(0,round.depth.zoneDeadline-clock);renderDepthHud();}
+  if(round.over)finishRound();
+}
 function frame(now){if(fatal)return;try{frameInner(now);}catch(e){onFatal(e);}}
 // Mood FX (bloom/vignette) replace the plain render call; dust drifts with the player whenever it's on.
 // v2.22.4 GC: three renders transparent+DoubleSide materials in two passes and flips material.side, which bumps
@@ -2543,7 +2718,7 @@ function frameInner(now){
   if(inputPaused(round)){renderFrame(dt);requestAnimationFrame(frame);return;}
   flushHitstopActions();
   if(!frozen&&pendingShot){const queued=pendingShot;aim=queued.direction;pendingShot=null;fire(queued.tap);}
-  if(tutorialOpen){renderFrame(dt);requestAnimationFrame(frame);return;}
+  if(tutorialOpen||(NET&&!NET.running)){renderFrame(dt);requestAnimationFrame(frame);return;}
   elapsed+=dt;
   tickRound(round,clock);
   if(launch.ftue&&!ftueKillMarked&&round.enemiesDefeated>0){ftueKillMarked=true;ftueMark('firstKill');}
@@ -2557,7 +2732,8 @@ function frameInner(now){
   // is the first point afterwards (next frame) where it's visible -- a harmless one-frame lag.
   if(round.over&&(round.reason==='death'||round.reason==='timeout'))triggerBitFailure(bitExpr,clock);
   if(round.over&&(round.reason==='extract'||round.reason==='complete'))triggerBitExtract(bitExpr,clock,false);
-  if(!frozen&&!round.over&&!resultPending){
+  if(NET){if(!round.over&&!resultPending)coopFrame(clock,dt,now);}
+  else if(!frozen&&!round.over&&!resultPending){
     const positionBefore=copyXZ(hotPosBefore,position),dashing=dash.remaining>0;
     let sx=movement.x,sy=movement.y;
     sx+=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
@@ -2851,6 +3027,7 @@ const audioNeedsTap=()=>!!(audio.context&&audio.context.state!=='running'&&!navi
 function beginRaid(){
   gameReady=true;clearInput();
   reset(new URLSearchParams(location.search).get('seed'));camera.position.copy(target).add(cameraOffset);camera.lookAt(target);camera.updateMatrixWorld();$('#loading').hidden=true;requestAnimationFrame(frame);
+  if(NET)coopLoaded(); // reset() used the squad's seed
   // Boot loader stays up until the first frame has been rendered and painted, then fades out.
   {const bl=document.getElementById('boot-loader');if(bl)requestAnimationFrame(()=>requestAnimationFrame(()=>{bl.classList.add('out');setTimeout(()=>bl.remove(),260);}));}
 }
@@ -2861,6 +3038,7 @@ if(audioNeedsTap()){
   (bl??document.body).append(tap);
   await new Promise(resolve=>tap.addEventListener('click',()=>{audio.unlockSync?.();void audio.unlock();tap.remove();resolve();},{once:true}));
 }
+if(COOP_SESSION)await coopJoin();
 beginRaid();
 // Landscape only: on the first tap go fullscreen and lock orientation where supported (Android). iOS shows the .rotate screen.
 {const once=()=>{document.removeEventListener('pointerdown',once,true);try{const el=document.documentElement,fs=el.requestFullscreen||el.webkitRequestFullscreen,lock=()=>{try{screen.orientation?.lock?.('landscape')?.catch?.(()=>{});}catch{}};if(fs&&!document.fullscreenElement){const p=fs.call(el,{navigationUI:'hide'});p?.then?p.then(lock,lock):lock();}else lock();}catch{}};document.addEventListener('pointerdown',once,true);}

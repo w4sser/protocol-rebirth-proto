@@ -9,6 +9,7 @@ import {applyEncounters,ensureRearClearance,walkMap} from './encounters.js?v=2.2
 import '../data/raid-combat.js?v=2.28.125';
 import '../data/raid-junction.js?v=2.28.125';
 import '../data/raid-shelf.js?v=2.28.125';
+import '../data/raid-coop.js?v=2.28.125';
 // Seeded level design: dimensions, connections, cover and placement live here.
 export const RULES=Object.freeze({
   earlyLoot:globalThis.DATA.raidFtue.earlyLoot,
@@ -162,6 +163,7 @@ export const RULES=Object.freeze({
       tool_emp:{kind:'emp',label:'EMP',charges:1,radius:3,stunMs:4000,stunTypes:['sentry','turret']},
       tool_decoy:{kind:'decoy',label:'Decoy',charges:2,radius:6,lureMs:5000}}},
   junction:globalThis.DATA.raidJunction,
+  coop:globalThis.DATA.raidCoop,
   shelf:globalThis.DATA.raidShelf,
   hazard:{size:1.8,onMs:1500,offMs:2500,warnMs:1200,damagePerSecond:12,clearance:2.2},
   // v2.28.48 fuel drums (docs/bit-narrator.md, docs/bug-lint.md `fuel-drums-chain-and-cap`): shared cap for

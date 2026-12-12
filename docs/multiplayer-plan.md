@@ -1,56 +1,74 @@
 # Co-op and multiplayer plan
 
-Status: plan approved in outline by Robert (12 Dec 2026). Step 1a is built; later steps each need
-their own design sign-off before building.
+Status (12 Dec 2026): co-op is playable end to end (lobby, 2-4 players, one shared Depth Raid).
+Single player runs on its old code path and is unchanged. PvP is not started.
 
-## Owner decisions (12 Dec 2026)
+## Owner decisions (Robert, 12 Dec 2026)
 - Co-op first, then PvP extraction. Both will exist.
 - 2 to 4 players per raid.
 - Friends via room code first. Matchmaking with strangers comes later.
-- Server: Colyseus on Render (same setup as WARLINE). GitHub `main` is the source of truth.
+- Server on Render (same account as WARLINE). GitHub `main` is the source of truth.
 
-## Approach: server-authoritative from the start
-The server runs the raid simulation; clients send input commands and render snapshots, predicting
-only their own operator. Co-op does not strictly need this, PvP does, and building co-op on a
-host-authoritative model would mean rebuilding it for PvP.
+## How it works
+The server is authoritative: it runs the raid, clients send input and draw what the server says.
+PvP needs that, and building co-op any other way would mean rebuilding it later.
 
-Mobile browsers get WebSocket only (no WebRTC peer-to-peer).
+| Part | File | Role |
+|---|---|---|
+| Raid simulation | `nodspel/raid-sim.mjs` | Fixed 30 Hz tick, input commands in, no DOM/Three/wall clock. Shared level + per-player health, bag, weapon. |
+| Enemy targeting | `nodspel/combat.js` (`stepCombatCoop`) | Each enemy fights the nearest living player; shots and blasts can hit anyone. Single player takes the old path. |
+| Wire format | `nodspel/net-sync.mjs` | Both sides build the same level from the seed, so snapshots carry only what changed. |
+| Server | `server/room.mjs`, `server/index.mjs` | Rooms with 4-letter codes, loading gate, 15 snapshots a second, rejoin by token. Plain WebSocket (`ws`). |
+| Lobby | `nodspel/coop.html` | Callsign, create or join a squad, invite link, leader starts. |
+| Raid client | `nodspel/game.mjs` (co-op section), `nodspel/coop-avatars.mjs` | Predicts own movement, applies snapshots into the same objects the renderer already reads, draws the other operators. |
+| Tuning | `data/raid-coop.js` | Everything numeric: squad size, enemy health per extra player, rates, server address. |
 
-## Steps
-1. **Multiplayer-ready simulation, no network.**
-   - 1a (done): `nodspel/raid-sim.mjs`, a headless fixed-tick (30 Hz) step built from the existing
-     raid modules, driven by input commands, with its own clock. `tests/raid-sim.test.mjs` proves
-     same seed + same inputs = same raid tick for tick. `game.mjs` is untouched.
-   - 1b: `game.mjs` calls `stepRaidSim` instead of its inline frame logic and only presents
-     `sim.events` and state (HUD, audio, FX). One source of truth. Must feel identical.
-   - 1c: per-player state. Today `round` is both the raid and the player (health, shield, bag,
-     backpack, equip, kit, perks, stakes, telemetry, `round.shooter`). Split into
-     `round.players[]`; enemies pick targets among players.
-2. **Co-op, 2 to 4 players.** Colyseus room runs `raid-sim`; room codes; client prediction for the
-   own operator, interpolation for everyone else. Needs a design proposal first (below).
-3. **Accounts and server-owned stash.** Anonymous start, reconnect, loot saved on the server
-   instead of `localStorage` (required before PvP, otherwise loot can be forged).
-4. **PvP extraction.** Same server plus lag compensation for shots and anti-cheat checks.
+Plain WebSocket instead of Colyseus: the sync is custom (seeded level + diffs), the game has no
+build step to bundle a client library, and the room code fits in one small file. `Room` has the
+same shape as a Colyseus room (join, leave, message, tick), so swapping later is contained.
 
-## Findings from step 1a
-- The raid modules already run in Node and use seeded randomness only. A full bunker raid tick
-  costs about 1 ms on a small VM, so one free Render instance can hold many rooms.
-- `levels.js` keeps the area, hard mode and level mode in module-level variables (`setArea`,
-  `setHard`, `setLevelMode`). A server running two raids at once would mix them up. They must move
-  into the round/level before step 2.
-- Hitstop and the perk-pick pause freeze game time. A shared world cannot freeze for one player:
-  hitstop becomes presentation-only and perk picks must not pause the raid in co-op.
-- `depthJambAssist` (movement help in door jambs) lives in `game.mjs`; it has to move into a sim
-  module in 1b so client and server agree on movement.
-- Several modules are imported under two different `?v=` tags and therefore load twice. Harmless
-  today because state lives on the `round` object; keep it that way.
-- Not yet in the headless step: FTUE scripting, infiltrate/stealth mode, BIT (follow, heal,
-  distract), tools thrown by input, inventory actions (swap, drop, medkit). These join in 1b/1c.
+## Co-op rules in this first version (defaults chosen to get it playable; all open to change)
+- Mode: Depth Raid in the bunker or the archipelago, picked by the squad leader.
+- Everyone starts with the base operator, the basic carbine and one medkit. Own gear, perks and
+  progress are not brought in yet, because the server does not know them (step 3).
+- Enemy health grows 60 % per extra player. Enemy count is unchanged.
+- Loot: whoever walks over it gets it. Keycards open the door for everyone.
+- Extraction is per player: stand in the beam and you leave with your bag; the others can go on.
+- A dead player is out and loses the bag. No revive yet. The raid ends when everyone is out.
+- Extracted loot is written to the player's own base like after a solo raid.
+- No BIT in co-op, no thrown tools, no picking up gear or weapons from the floor, no pause.
 
-## Design questions for the co-op proposal (step 2)
-- Down state and revive, or is a dead player out until the raid ends?
-- Loot: one pickup for whoever grabs it, or a copy per player?
-- Extraction: together, or each player on their own?
-- Enemy count and health scaling per player; how DDA works for a group.
-- Does every player bring their own BIT?
-- Which mode first: Depth Raid in the bunker, or the archipelago?
+## Known gaps
+- No link to the lobby from the base UI yet: open `nodspel/coop.html` directly. Where the button
+  goes is a design question for Robert.
+- A fuel-drum explosion only hurts the player nearest the front of the list, not everyone near it.
+- Hunter waves and the heal budget are shared by the squad, not per player.
+- Sounds from other players are not positional (a far shot is as loud as a near one).
+- Results are trusted from the client. Fine among friends, not for PvP (step 3).
+- `levels.js` keeps area/hard/level-mode in module variables. The server resets them before every
+  raid it builds (`applyCoopLevelDefaults`), which is safe because generation is synchronous.
+
+## Deploying the server
+1. Render dashboard, New, Blueprint, choose this repo. `render.yaml` creates the free web service
+   `protocol-rebirth-coop`.
+2. If Render gives the service another address, put it in `data/raid-coop.js` `serverUrl`.
+3. The free instance sleeps after 15 minutes without players; the lobby says so while it wakes.
+4. Client and server must be the same version (the server refuses others with a clear message).
+   Both deploy from `main`, so they move together.
+
+Local test: `cd server && npm ci && node index.mjs`, then open
+`nodspel/coop.html?server=ws://localhost:2567` from a local static server.
+
+## Tests
+- `nodspel/tests/raid-sim.test.mjs`: determinism for 1-3 players, per-player health/bag/death,
+  enemy targeting, squad scaling, per-player extraction.
+- `server/tests/room.test.mjs`: lobby, errors, loading gate, input, snapshot sync, rejoin, real socket.
+- `node scripts/coop-smoke.mjs`: two headless browsers through lobby, raid, movement, fire and a
+  fight; screenshots in `verify-out/coop-*.png`.
+
+## Next steps
+1. Robert's answers on the co-op rules above (revive, loot sharing, team vs own extraction, BIT).
+2. Lobby button in the base UI.
+3. Step 1b: single player also runs on `raid-sim` so there is one simulation, not two.
+4. Step 3: accounts and a server-owned stash (anonymous start, own gear in co-op, no forged loot).
+5. Step 4: PvP extraction on the same server (lag compensation for shots, anti-cheat checks).

@@ -25,8 +25,121 @@ function anyNearMissAggro(enemies){for(let i=0;i<enemies.length;i++){const e=ene
 function enemyCover(obstacles,enemies,self){coverList.length=0;for(let i=0;i<obstacles.length;i++)coverList.push(obstacles[i]);let n=0;
   for(let i=0;i<enemies.length;i++){const e=enemies[i];if(e===self||!(e.health>0)||e.active===false)continue;let b=coverBoxes[n];if(!b)b=coverBoxes[n]={x:0,z:0,w:.75,d:.75};n++;b.x=e.x;b.z=e.z;coverList.push(b);}
   return coverList;}
+// One enemy's AI for one tick against one target player. Shared by the single-player loop and co-op
+// (stepCombatCoop), where `round` is the targeted player's view and `player`/`dash` are theirs.
+function stepEnemyAI(round,combat,enemy,player,now,dt,obstacles,dash,rule,target){
+    if(enemy.sleeping||now<combat.graceUntil&&enemy.nearMissAt==null)return;
+    if(enemy.health<=0){enemy.windupAt=null;enemy.attackPhase=null;return;}
+    if(enemy.active===false||enemy.type==='generator'||(enemy.nearMissAt==null&&now<(enemy.spawnedAt??-Infinity)+(enemy.graceMs??rule.graceMs)))return;
+    if(enemy.attackWakeAt!=null){combat.nextFire.set(enemy.id,Math.min(combat.nextFire.get(enemy.id)??now,now));enemy.attackWakeAt=null;}
+    // EMP: a stunned enemy neither moves nor fires; its wind-up and salvo are cancelled (a fresh telegraph follows).
+    if(now<(enemy.stunnedUntil??0)){enemy.windupAt=null;enemy.attackPhase=null;enemy.attackTarget=null;enemy.alertAt=null;return;}
+    // Decoy/BIT distract (M42): a lured enemy heads for the lure instead of the player and holds fire
+    // until it ends -- even a stationary turret/sentry (speed 0) can't walk to it, but it still turns
+    // to face it and holds fire, which is the whole point of distracting one.
+    if(enemy.lureTarget&&now<(enemy.lureUntil??Infinity)){
+      enemy.windupAt=null;enemy.attackPhase=null;enemy.alertAt=null;
+      if(enemy.speed>0){
+        const lx=enemy.lureTarget.x-enemy.x,lz=enemy.lureTarget.z-enemy.z,ld=Math.hypot(lx,lz);
+        if(enemy.health>0&&ld>RULES.tools.lureStopDistance&&now>=combat.moveAt){
+          stepEnemy(round,enemy,{x:enemy.lureTarget.x,z:enemy.lureTarget.z}, // hot-ok: only while lured
+ld,obstacles,player,dt);
+        }
+      }
+      if(enemy.facing!==undefined)enemy.facing=turnToward(enemy.facing,angleTo(enemy,enemy.lureTarget),6*dt);
+      return;
+    }
+    // Patrol: unaware until the sight cone catches the player (a 1 s "!" first) or it is shot.
+    if(enemy.patrol&&!enemy.introGuard&&!enemy.aggro&&enemy.health>0)patrolSight(round,enemy,player,now,obstacles,target);
+    // Detection: stealth shrinks the range at which an enemy notices you, a full bag grows it (bag weight, data/raid-stakes.js). Once noticed (or shot) it stays aggro.
+    // PRB-14: infiltrate guards (enemy.stealth) are woken only by nodspel/stealth.js, never by proximity or a hit here.
+    const seen=!enemy.patrol&&!enemy.stealth&&Math.hypot(player.x-enemy.x,player.z-enemy.z)<=(enemy.ftueNoticeRadius??rule.detectRange)*(1-(round.stats?.stealth??0))*detectionMultiplier(round)*(round.level?.aggroMul??1);
+    if(seen||!enemy.stealth&&(enemy.lastHitAt!=null||enemy.nearMissAt!=null))enemy.aggro=true;
+    if(!enemy.aggro){enemy.windupAt=null;return;}
+    if(enemy.introGuard||enemy.encounter==='guard'||enemy.encounter==='turret'||isShieldTurret(enemy)){stepGuard(round,enemy,combat,player,now,dt,obstacles,target);return;}
+    if(enemy.type==='rusher'&&!enemy.swarm){stepCharger(round,enemy,combat,player,now,dt,obstacles,dash);return;}
+    if(enemy.windupAt==null)enemy.facing=turnToward(enemy.facing??angleTo(enemy,player),angleTo(enemy,player),RULES.shooting.telegraphs.turnRadPerSec*dt);
+    if(enemy.windupAt==null && enemy.health>0 && enemy.speed && (now>=combat.moveAt||enemy.nearMissAt!=null)){
+      const distance=Math.hypot(player.x-enemy.x,player.z-enemy.z);
+      // through the house doorway when the player is on the other side of the shell
+      const way=houseWaypoint(round.level.house,enemy,player)??(enemy.swarm?doorwayWaypoint(round.level,enemy,player):null),goal=way??player,gd=Math.hypot(goal.x-enemy.x,goal.z-enemy.z);
+      if(gd>1e-6&&(way||distance>(enemy.standoff??rule.standoff)) && (distance<14||enemy.swarm)){
+        stepEnemy(round,enemy,goal,gd,obstacles,player,dt);
+      }
+    }
+    if(enemy.health<=0 || now<combat.nextFire.get(enemy.id))return;
+    const distance=Math.hypot(player.x-enemy.x,player.z-enemy.z);
+    if(enemy.windupAt==null){
+      if(distance<.1 || distance>rule.range*(enemy.rangeMul??1))return;
+      const cover=enemyCover(obstacles,round.level.enemies,enemy);
+      if(traceTargets(enemy,player,cover,targetList)?.kind!=='player')return;
+      // hot-ok: attack target is kept on the enemy for the whole windup (only on windup start)
+      enemy.attackTarget={x:player.x,z:player.z};enemy.windupAt=now+telegraphDuration(enemy,round.level);
+      enemy.aimLockAt=enemy.windupAt-(enemy.type==='sentry'?RULES.shooting.telegraphs.sentryLockMs:0);
+    }
+    if(enemy.type==='sentry'&&now<enemy.aimLockAt)enemy.attackTarget={x:player.x,z:player.z}; // hot-ok: sentry aim tracking only; reusing the object risks aliasing the locked aim
+    if(now<enemy.windupAt)return;
+    enemy.windupAt=null;
+    if(enemy.type==='thrower'){lobGrenade(round,combat,enemy,now);return;}
+    const aim=enemy.attackTarget,lockedDistance=Math.hypot(aim.x-enemy.x,aim.z-enemy.z)||1;
+    const dx=(aim.x-enemy.x)/lockedDistance,dz=(aim.z-enemy.z)/lockedDistance;
+    // hot-ok: new projectile on fire only
+    combat.projectiles.push({id:++combat.nextId,x:enemy.x,z:enemy.z,dx,dz,life:rule.range*(enemy.rangeMul??1)/rule.bulletSpeed,...shotInfo(round,enemy)});
+    enemy.lastShotAt=now; // render-only: drives the patrol_grunt short_machine_gun recoil (nodspel/enemy-animation.js)
+    const cooldown=(enemy.cooldownMs??round.level.enemyCooldownMs??rule.cooldownMs)*(enemy.cooldownMul??1);
+    combat.nextFire.set(enemy.id,now+Math.max(cooldown,enemy.type==='sentry'?RULES.shooting.telegraphs.sentryRecoveryMs:0));
+}
+// Co-op (docs/multiplayer-plan.md): round.coop is [{position,view,dash}] where view is that player's
+// round (own health, bag, stats). Each enemy fights the nearest living player and keeps that target
+// until another player is clearly closer; enemy shots can hit any living player.
+const coopTargets=[];
+function coopTargetFor(enemy,players){
+  let best=null,bd=Infinity,current=null,cd=Infinity;
+  for(let i=0;i<players.length;i++){const p=players[i],d=Math.hypot(p.position.x-enemy.x,p.position.z-enemy.z);if(d<bd){bd=d;best=p;}if(p.id===enemy.targetPlayer){current=p;cd=d;}}
+  const pick=current&&cd<=bd*RULES.coop.retargetRatio?current:best;enemy.targetPlayer=pick.id;return pick;
+}
+function stepCombatCoop(round,combat,now,dt,obstacles){
+  const players=round.coop.filter(p=>!p.view.over); // hot-ok: co-op server tick, at most 4 players
+  if(!players.length)return;
+  const rooms=round.level.rooms;
+  for(const p of players){
+    const player=p.position;let room=-1;
+    for(let i=0;i<rooms.length;i++){const r=rooms[i];if(Math.abs(player.x-r.x)<=r.w/2&&Math.abs(player.z-r.z)<=r.d/2){room=i;break;}}
+    if(room>=0&&!combat.visited.has(room)){
+      combat.visited.add(room);combat.graceUntil=now+RULES.combat.graceMs;combat.projectiles.length=0;combat.moveAt=combat.graceUntil;
+      for(const enemy of round.level.enemies)combat.nextFire.set(enemy.id,Math.max(combat.nextFire.get(enemy.id)??0,combat.graceUntil));
+    }
+    Object.assign(player,moveWithActors(player,NO_DELTA,round.level.enemies,obstacles,round.level.floors,RULES.playerRadius));
+  }
+  const lead=players[0];
+  stepPatrolWalk(round,lead.position,now,dt,obstacles);
+  for(const p of players)stepSpawners(round,combat,p.position,now);
+  stepBlasts(round,combat,lead.position,now,lead.dash,obstacles);
+  stepDrums(round,now,obstacles,lead.position);
+  for(const p of players)stepShelves(p.view,p.position,now);
+  if(now<combat.graceUntil&&!anyNearMissAggro(round.level.enemies))return;
+  const rule=RULES.combat,target=hotPlayerTarget;
+  for(const enemy of round.level.enemies){
+    const p=coopTargetFor(enemy,players);target.x=p.position.x;target.z=p.position.z;
+    stepEnemyAI(p.view,combat,enemy,p.position,now,dt,obstacles,p.dash,rule,target);
+  }
+  coopTargets.length=0;
+  for(const p of players)if(!p.view.over)coopTargets.push({x:p.position.x,z:p.position.z,r:.36,kind:'player',player:p}); // hot-ok: co-op server tick
+  for(let i=combat.projectiles.length-1;i>=0;i--){
+    const b=combat.projectiles[i];if(b.sleeping)continue;if(now<(b.releaseAt??0))continue;
+    if(!b.audioStarted){b.audioStarted=true;audioEvent('shoot',ENEMY_SHOT_AUDIO);}
+    const end=hotShotEnd;end.x=b.x+b.dx*rule.bulletSpeed*dt;end.z=b.z+b.dz*rule.bulletSpeed*dt;
+    const hit=traceTargets(b,end,obstacles,coopTargets);b.life-=dt;
+    if(hit?.kind==='wall')audioEvent('impact');
+    if(hit||b.life<=0){
+      if(hit?.kind==='player'){const p=hit.target.player;p.view.lastHit={source:b.source??'Enemy',enemyId:b.enemyId,attack:b.attack??'projectile',at:now};if(!dashInvulnerable(p.dash,now))takeDamage(p.view,b.damage??round.level.enemyDamage??rule.damage,now);}
+      combat.projectiles.splice(i,1);
+    }else{b.x=end.x;b.z=end.z;}
+  }
+}
 export function stepCombat(round,combat,player,now,dt,obstacles,dash=null){
   tickRound(round,now);if(round.pauseAt!=null||round.over)return;
+  if(round.coop)return stepCombatCoop(round,combat,now,dt,obstacles);
   let room=-1;{const rooms=round.level.rooms;for(let i=0;i<rooms.length;i++){const r=rooms[i];if(Math.abs(player.x-r.x)<=r.w/2&&Math.abs(player.z-r.z)<=r.d/2){room=i;break;}}}
   if(room>=0&&!combat.visited.has(room)){
     combat.visited.add(room);combat.graceUntil=now+RULES.combat.graceMs;combat.projectiles.length=0;combat.moveAt=combat.graceUntil;
@@ -43,68 +156,7 @@ export function stepCombat(round,combat,player,now,dt,obstacles,dash=null){
   stepShelves(round,player,now);
   if(now<combat.graceUntil&&!anyNearMissAggro(round.level.enemies))return;
   const rule=RULES.combat,target=hotPlayerTarget;target.x=player.x;target.z=player.z;
-  for(const enemy of round.level.enemies){
-    if(enemy.sleeping||now<combat.graceUntil&&enemy.nearMissAt==null)continue;
-    if(enemy.health<=0){enemy.windupAt=null;enemy.attackPhase=null;continue;}
-    if(enemy.active===false||enemy.type==='generator'||(enemy.nearMissAt==null&&now<(enemy.spawnedAt??-Infinity)+(enemy.graceMs??rule.graceMs)))continue;
-    if(enemy.attackWakeAt!=null){combat.nextFire.set(enemy.id,Math.min(combat.nextFire.get(enemy.id)??now,now));enemy.attackWakeAt=null;}
-    // EMP: a stunned enemy neither moves nor fires; its wind-up and salvo are cancelled (a fresh telegraph follows).
-    if(now<(enemy.stunnedUntil??0)){enemy.windupAt=null;enemy.attackPhase=null;enemy.attackTarget=null;enemy.alertAt=null;continue;}
-    // Decoy/BIT distract (M42): a lured enemy heads for the lure instead of the player and holds fire
-    // until it ends -- even a stationary turret/sentry (speed 0) can't walk to it, but it still turns
-    // to face it and holds fire, which is the whole point of distracting one.
-    if(enemy.lureTarget&&now<(enemy.lureUntil??Infinity)){
-      enemy.windupAt=null;enemy.attackPhase=null;enemy.alertAt=null;
-      if(enemy.speed>0){
-        const lx=enemy.lureTarget.x-enemy.x,lz=enemy.lureTarget.z-enemy.z,ld=Math.hypot(lx,lz);
-        if(enemy.health>0&&ld>RULES.tools.lureStopDistance&&now>=combat.moveAt){
-          stepEnemy(round,enemy,{x:enemy.lureTarget.x,z:enemy.lureTarget.z}, // hot-ok: only while lured
-ld,obstacles,player,dt);
-        }
-      }
-      if(enemy.facing!==undefined)enemy.facing=turnToward(enemy.facing,angleTo(enemy,enemy.lureTarget),6*dt);
-      continue;
-    }
-    // Patrol: unaware until the sight cone catches the player (a 1 s "!" first) or it is shot.
-    if(enemy.patrol&&!enemy.introGuard&&!enemy.aggro&&enemy.health>0)patrolSight(round,enemy,player,now,obstacles,target);
-    // Detection: stealth shrinks the range at which an enemy notices you, a full bag grows it (bag weight, data/raid-stakes.js). Once noticed (or shot) it stays aggro.
-    // PRB-14: infiltrate guards (enemy.stealth) are woken only by nodspel/stealth.js, never by proximity or a hit here.
-    const seen=!enemy.patrol&&!enemy.stealth&&Math.hypot(player.x-enemy.x,player.z-enemy.z)<=(enemy.ftueNoticeRadius??rule.detectRange)*(1-(round.stats?.stealth??0))*detectionMultiplier(round)*(round.level?.aggroMul??1);
-    if(seen||!enemy.stealth&&(enemy.lastHitAt!=null||enemy.nearMissAt!=null))enemy.aggro=true;
-    if(!enemy.aggro){enemy.windupAt=null;continue;}
-    if(enemy.introGuard||enemy.encounter==='guard'||enemy.encounter==='turret'||isShieldTurret(enemy)){stepGuard(round,enemy,combat,player,now,dt,obstacles,target);continue;}
-    if(enemy.type==='rusher'&&!enemy.swarm){stepCharger(round,enemy,combat,player,now,dt,obstacles,dash);continue;}
-    if(enemy.windupAt==null)enemy.facing=turnToward(enemy.facing??angleTo(enemy,player),angleTo(enemy,player),RULES.shooting.telegraphs.turnRadPerSec*dt);
-    if(enemy.windupAt==null && enemy.health>0 && enemy.speed && (now>=combat.moveAt||enemy.nearMissAt!=null)){
-      const distance=Math.hypot(player.x-enemy.x,player.z-enemy.z);
-      // through the house doorway when the player is on the other side of the shell
-      const way=houseWaypoint(round.level.house,enemy,player)??(enemy.swarm?doorwayWaypoint(round.level,enemy,player):null),goal=way??player,gd=Math.hypot(goal.x-enemy.x,goal.z-enemy.z);
-      if(gd>1e-6&&(way||distance>(enemy.standoff??rule.standoff)) && (distance<14||enemy.swarm)){
-        stepEnemy(round,enemy,goal,gd,obstacles,player,dt);
-      }
-    }
-    if(enemy.health<=0 || now<combat.nextFire.get(enemy.id))continue;
-    const distance=Math.hypot(player.x-enemy.x,player.z-enemy.z);
-    if(enemy.windupAt==null){
-      if(distance<.1 || distance>rule.range*(enemy.rangeMul??1))continue;
-      const cover=enemyCover(obstacles,round.level.enemies,enemy);
-      if(traceTargets(enemy,player,cover,targetList)?.kind!=='player')continue;
-      // hot-ok: attack target is kept on the enemy for the whole windup (only on windup start)
-      enemy.attackTarget={x:player.x,z:player.z};enemy.windupAt=now+telegraphDuration(enemy,round.level);
-      enemy.aimLockAt=enemy.windupAt-(enemy.type==='sentry'?RULES.shooting.telegraphs.sentryLockMs:0);
-    }
-    if(enemy.type==='sentry'&&now<enemy.aimLockAt)enemy.attackTarget={x:player.x,z:player.z}; // hot-ok: sentry aim tracking only; reusing the object risks aliasing the locked aim
-    if(now<enemy.windupAt)continue;
-    enemy.windupAt=null;
-    if(enemy.type==='thrower'){lobGrenade(round,combat,enemy,now);continue;}
-    const aim=enemy.attackTarget,lockedDistance=Math.hypot(aim.x-enemy.x,aim.z-enemy.z)||1;
-    const dx=(aim.x-enemy.x)/lockedDistance,dz=(aim.z-enemy.z)/lockedDistance;
-    // hot-ok: new projectile on fire only
-    combat.projectiles.push({id:++combat.nextId,x:enemy.x,z:enemy.z,dx,dz,life:rule.range*(enemy.rangeMul??1)/rule.bulletSpeed,...shotInfo(round,enemy)});
-    enemy.lastShotAt=now; // render-only: drives the patrol_grunt short_machine_gun recoil (nodspel/enemy-animation.js)
-    const cooldown=(enemy.cooldownMs??round.level.enemyCooldownMs??rule.cooldownMs)*(enemy.cooldownMul??1);
-    combat.nextFire.set(enemy.id,now+Math.max(cooldown,enemy.type==='sentry'?RULES.shooting.telegraphs.sentryRecoveryMs:0));
-  }
+  for(const enemy of round.level.enemies)stepEnemyAI(round,combat,enemy,player,now,dt,obstacles,dash,rule,target);
   for(let i=combat.projectiles.length-1;i>=0;i--){
     const b=combat.projectiles[i];if(b.sleeping)continue;if(now<(b.releaseAt??0))continue;
     if(!b.audioStarted){b.audioStarted=true;audioEvent('shoot',ENEMY_SHOT_AUDIO);}
@@ -197,7 +249,15 @@ function stepBlasts(round,combat,player,now,dash=null,obstacles=[]){
       // Null origin permits AoE to bypass directional front shields.
       hitEnemy(round,enemy.id,now,G.enemyDamage,null,{grantKillHeal:false});
     }
-    if(playerHit&&!dashInvulnerable(dash,now)){
+    if(round.coop){
+      for(const p of round.coop){
+        if(p.view.over||Math.hypot(p.position.x-b.x,p.position.z-b.z)>b.radius||dashInvulnerable(p.dash,now))continue;
+        const blockers=[...obstacles,...actors.filter(e=>e.health>0&&e.active!==false).map(e=>({x:e.x,z:e.z,r:e.r??.48}))];
+        pushFromBlast(p.position,b,G.knockback,blockers,round.level.floors,RULES.playerRadius);
+        p.view.lastHit={source:b.source,enemyId:b.enemyId,attack:'grenade',at:now};
+        takeDamage(p.view,encounterDamage(p.view,'grenadier'),now);
+      }
+    }else if(playerHit&&!dashInvulnerable(dash,now)){
       const blockers=[...obstacles,...actors.filter(e=>e.health>0&&e.active!==false).map(e=>({x:e.x,z:e.z,r:e.r??.48}))];
       pushFromBlast(player,b,G.knockback,blockers,round.level.floors,RULES.playerRadius);
       round.lastHit={source:b.source,enemyId:b.enemyId,attack:'grenade',at:now};

@@ -18,6 +18,8 @@ function bitVoice(name){if(bitVoiceAllowed)void audio.voice(name);}
 audio.sfxWaitMs=config.raidSfxWaitMs;
 let rarePicked=false,kills=0,lastCountdown=null;
 export function audioEvent(name,detail={}){
+  // Co-op server (server/room.mjs): sim sounds are forwarded to the clients instead of played here.
+  if(globalThis.__raidAudioTap){globalThis.__raidAudioTap(name,detail);return;}
   const weapon=config.weaponClasses[detail.weapon]||'carbine',type=config.enemyTypes[detail.type]||'grunt';
   switch(name){
     case 'start':void audio.unlock();rarePicked=false;kills=0;lastCountdown=null;audio.stop();audio.music();break;
