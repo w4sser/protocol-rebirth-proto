@@ -144,8 +144,8 @@ export const RULES=Object.freeze({
     {mix:{grunt:.55,sentry:.3,thrower:.15},hazards:1,hazardDps:8,shieldedNodes:0,theme:{floor:'#4b4a3f',trim:'#8a8566'}},
     {mix:{grunt:.35,rusher:.3,sentry:.2,thrower:.15},hazards:2,hazardDps:12,shieldedNodes:1,theme:{floor:'#3f3f52',trim:'#7c6fa8'}}],
   // Player stats. Meta computes them (skills + gear, data/progression.js) and passes ?stats=; core clamps again.
-  // Without launch params (standalone) the new-player base applies: slower than before (3.6 vs 4.5 m/s).
-  playerStats:{base:{speed:3.6,stealth:0,maxHealth:100,dashCooldownMs:2500,searchMult:1,shield:0},
+  // Without launch params (standalone) the new-player base applies: slower than the old 4.5 m/s (3.9, raised from 3.6 on 12 Dec 2026).
+  playerStats:{base:{speed:3.9,stealth:0,maxHealth:100,dashCooldownMs:2500,searchMult:1,shield:0},
     clamp:{speed:[2.5,6],stealth:[0,.6],maxHealth:[50,200],dashCooldownMs:[1500,6000],searchMult:[.6,1],shield:[0,100]},
     gear:['scavenger_vest','scout_rig','dampener_cloak','smg_vector','rifle_marksman','shotgun_breach']},
   // Weapon launch params (?w=) are clamped to these ranges; missing keys fall back to RULES.weapon (Basic).

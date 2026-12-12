@@ -39,8 +39,13 @@ export function renderAbilitySlot(button,ability,charge,remainingMs,unavailable,
   const duration=typeof ability.cooldownMs==='function'?ability.cooldownMs(round):ability.cooldownMs;
   const fill=remainingMs<=0?1:Math.max(0,Math.min(1,1-remainingMs/duration));
   button.disabled=charge<1||unavailable;
-  button.querySelector(`#${prefix}-time`).textContent=remainingMs>0?`${(remainingMs/1000).toFixed(1)} s`:ability.readyText;
-  button.querySelector(`#${prefix}-meter`).setAttribute('aria-valuenow',Math.round(fill*100));
-  button.querySelector(`#${prefix}-fill`).style.width=`${fill*100}%`;
-  button.setAttribute('aria-label',remainingMs>0?`${ability.label} cooldown ${(remainingMs/1000).toFixed(1)} seconds`:`${ability.label} ${ability.readyText}`);
+  // perf 2.29.1: runs every frame per ability button; the DOM is only touched when what it shows changes
+  // (a ready ability showed the same text 60 times a second, each write dirtying the button's style).
+  const time=remainingMs>0?`${(remainingMs/1000).toFixed(1)} s`:ability.readyText,percent=String(Math.round(fill*100)),width=`${fill*100}%`;
+  const label=remainingMs>0?`${ability.label} cooldown ${(remainingMs/1000).toFixed(1)} seconds`:`${ability.label} ${ability.readyText}`;
+  const timeEl=button.querySelector(`#${prefix}-time`),meter=button.querySelector(`#${prefix}-meter`),fillEl=button.querySelector(`#${prefix}-fill`);
+  if(timeEl.textContent!==time)timeEl.textContent=time;
+  if(meter.getAttribute('aria-valuenow')!==percent)meter.setAttribute('aria-valuenow',percent);
+  if(fillEl.style.width!==width)fillEl.style.width=width;
+  if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
 }

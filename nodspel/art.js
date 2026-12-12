@@ -11,8 +11,9 @@ export function pickQuality({search='',storage=null,nav={},screen={}}={}){
   return touch||small||weak?'low':'high';
 }
 export function qualitySettings(q){
-  return q==='low'?{pixelRatio:1,shadows:false,shadowMap:512,props:.55,lights:0,antialias:false,beams:false}
-                  :{pixelRatio:2,shadows:true,shadowMap:1024,props:1,lights:2,antialias:true,beams:true};
+  // lightBudget: how many point lights are shaded at once (world.js light budget); the nearest lit ones win.
+  return q==='low'?{pixelRatio:1,shadows:false,shadowMap:512,props:.55,lights:0,lightBudget:5,antialias:false,beams:false}
+                  :{pixelRatio:2,shadows:true,shadowMap:1024,props:1,lights:2,lightBudget:6,antialias:true,beams:true};
 }
 // v2.10.0 mood pass: cold Nordic distance fog, tuned per area and tightened on deeper levels (claustrophobia
 // increases as the raid goes on). The camera sits ~33 units from its target at a 44 deg elevation (RAID_CAMERA

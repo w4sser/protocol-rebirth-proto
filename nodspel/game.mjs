@@ -546,6 +546,7 @@ const muzzle=human?human.muzzle:robotMuzzle;
 // Player-only fog exemption; environment materials stay unchanged.
 robot.traverse(n=>{if(n.isMesh)for(const mat of Array.isArray(n.material)?n.material:[n.material])mat.fog=false;});
 const cssTokens=getComputedStyle(document.documentElement);
+const OCCLUDED_TINT=cssTokens.getPropertyValue('--ad-cyan').trim(); // read once: asking the live style object every check forces a style pass
 const operatorFX=createOperatorFX(scene,{sparkColor:cssTokens.getPropertyValue('--ad-loot').trim(),dustColor:cssTokens.getPropertyValue('--ad-bone').trim(),tracerColor:cssTokens.getPropertyValue('--ad-cyan').trim()});
 const pixelFX=createPixelFX(scene,{quality:QUALITY});
 const pixelDemo=new URLSearchParams(location.search).get('debug')==='1'&&new URLSearchParams(location.search).get('fxdemo')==='1';
@@ -1228,7 +1229,14 @@ function setLootText(v){const l=v.label,r=rarityOf(v.loot.item);l.el.dataset.rar
   if(!v.loot.revealed){l.caption.textContent='SUPPLY CACHE · APPROACH TO IDENTIFY';l.shortEl.textContent='SUPPLY CACHE';return;}
   const n=(ITEM_NAMES[v.loot.item]??(v.loot.item==='keycard'?'Keycard':'Ammo'))+(v.loot.quantity>1?` x${v.loot.quantity}`:'')+(v.loot.contents?.length?` +${v.loot.contents.length} ITEMS`:''),a=lootAction(round,v.loot.item),need=neededItem(v.loot.item);l.el.classList.toggle('needed-loot',need);setIconText(l.caption,lootIcon(v.loot.item),`${need?'NEEDED · ':''}${v.loot.source==='Radio crate'?'Radio crate · ':''}${n} · ${a.text}${v.loot.optional?' · OPTIONAL':''}`);setIconText(l.shortEl,lootIcon(v.loot.item),`${need?'NEEDED · ':''}${n}`);l.el.classList.toggle('slot-full',a.full);if(v.loot.source)l.el.title=v.loot.source;}
 // kit count changed: refresh health kit labels (COLLECT / SLOT FULL)
-function refreshKitLabels(){for(const v of world?.lootBoxes??[])if(v.label&&v.loot.item==='medkit'&&!v.loot.collected)setLootText(v);}
+// perf 2.29.1: called every frame from renderKitHUD. The medkit labels only change with the kit count or when
+// a medkit box is revealed, collected or added, so they are rewritten (and re-measured) only then.
+function refreshKitLabels(){
+  let sig=`${round?.seed}|${round?.kit?.medkit??0}|${round?.bag?.medkit??0}`;
+  for(const v of world?.lootBoxes??[])if(v.label&&v.loot.item==='medkit'&&!v.loot.collected)sig+=`|${v.loot.id}${v.loot.revealed?'r':'h'}${v.loot.quantity??1}`; // hot-ok: a handful of medkit boxes
+  if(sig===refreshKitLabels.sig)return;refreshKitLabels.sig=sig;
+  for(const v of world?.lootBoxes??[])if(v.label&&v.loot.item==='medkit'&&!v.loot.collected)setLootText(v);
+}
 function renderInventory(){
   // Backpack gear/weapons share these slots (v2.4): the material rows only fill the capacity left over.
   const items=bagItems(round.bag),list=$('#inventory-slots'),materialSlots=Math.max(items.length,bagCapacityOf(round)-(round.backpack?.length??0));
@@ -1276,7 +1284,11 @@ function renderEnemyFeedback(clock){
     // blocked shot: the plate flashes bright (spark) for a moment; first block explains the counter once
     if(v.shield){const ba=clock-(v.enemy.blockedAt??-Infinity);v.shield.material.opacity=ba<220?.95:.5;if(ba<220)firstHint('shield','Front shield blocks shots from the front. Flank to the side or back.');}
     if(v.cone){const e=v.enemy,s=e.sight||RULES.encounters.patrol.coneRange;v.cone.visible=alive&&!e.aggro;v.cone.scale.set(s,1,s);v.coneFill.material.opacity=e.alertAt!=null?.5:.2;}
-    v.label.point.set(v.enemy.x,v.labelY??1.7,v.enemy.z);const winding=alive&&(v.enemy.windupAt!=null||v.enemy.alertAt!=null);v.label.el.classList.toggle('winding',winding);v.label.el.classList.toggle('stunned',alive&&clock<(v.enemy.stunnedUntil??0));v.label.caption.textContent=enemyStateText(v.enemy);v.label.defeated=!alive;v.label.obscured=alive&&traceTargets(position,v.enemy,solids,one(v.enemy))?.kind==='wall';v.label.el.hidden=!alive;
+    v.label.point.set(v.enemy.x,v.labelY??1.7,v.enemy.z);const winding=alive&&(v.enemy.windupAt!=null||v.enemy.alertAt!=null);v.label.el.classList.toggle('winding',winding);v.label.el.classList.toggle('stunned',alive&&clock<(v.enemy.stunnedUntil??0));{const text=enemyStateText(v.enemy);if(v.label.caption.textContent!==text)v.label.caption.textContent=text;}v.label.defeated=!alive;
+    // perf 2.29.1: renderLabels owns an enemy label's visibility (it runs later this frame and never reads
+    // `obscured` for enemies), so this no longer un-hides every label each frame only for renderLabels to hide the
+    // off-screen ones again (two style invalidations per enemy per frame), nor ray-traces every enemy against the walls.
+    v.label.obscured=false;if(!alive)v.label.el.hidden=true;
     // Floor geometry is local to the actor; committed aim cancels its rotation.
     const T=RULES.shooting.telegraphs,e=v.enemy;
     if(e.frontShield&&!e.introGuard){
@@ -1317,7 +1329,7 @@ function renderEnemyFeedback(clock){
         pos.needsUpdate=true;v.intent.geometry.setDrawRange(0,directions.length*2);v.intent.rotation.y=-v.group.rotation.y;
       }
     }
-    v.healthBar.setAttribute('aria-valuenow',v.enemy.health);renderHealthSegments(v.healthSegments,v.enemy.health,v.maxHealth);
+    if(v.healthBar._hp!==v.enemy.health){v.healthBar._hp=v.enemy.health;v.healthBar.setAttribute('aria-valuenow',v.enemy.health);}renderHealthSegments(v.healthSegments,v.enemy.health,v.maxHealth);
     const age=clock-(v.enemy.lastHitAt??-Infinity);v.flash.defeated=age>=RULES.feedback.hitFlashMs||v.enemy.active===false;
     v.flash.point.set(v.enemy.x,.65,v.enemy.z);setOpacity(v.flash.el,Math.max(0,1-age/RULES.feedback.hitFlashMs));
     v.flash.el.classList.toggle('flashing',!v.flash.defeated);
@@ -1325,7 +1337,7 @@ function renderEnemyFeedback(clock){
     const blocked=(v.enemy.blockedAt??-Infinity)>(v.enemy.lastHitAt??-Infinity),dage=blocked?clock-v.enemy.blockedAt:age;
     v.damage.defeated=dage>=RULES.feedback.damageNumberMs||v.enemy.active===false;
     const weak=clock-(v.enemy.weakMarkerAt??-Infinity)<RULES.shooting.weakSides.markerMs?v.enemy.weakMarker:null;
-    v.damage.caption.textContent=blocked?(isShieldTurret(v.enemy)?'SHIELDED':'BLOCKED'):weak??damageText(v.enemy.lastDamage??0);
+    {const text=blocked?(isShieldTurret(v.enemy)?'SHIELDED':'BLOCKED'):weak??damageText(v.enemy.lastDamage??0);if(v.damage.caption.textContent!==text)v.damage.caption.textContent=text;}
     if(isShieldTurret(v.enemy))v.damage.caption.style.color=blocked?ENEMY_COLORS.shield:ENEMY_COLORS.damage;
     v.damage.point.set(v.enemy.x,1+Math.min(1,dage/RULES.feedback.damageNumberMs)*.7,v.enemy.z);
     setOpacity(v.damage.el,Math.max(0,1-dage/RULES.feedback.damageNumberMs));
@@ -1906,7 +1918,7 @@ function infilFireFallback(clock){
 // Weapon name is a brief toast (switch / raid start), not a permanent label.
 function weaponToast(){const name=$('#weapon-name');if(!name)return;name.hidden=false;clearTimeout(weaponToast.t);weaponToast.t=setTimeout(()=>{name.hidden=true;},2000);}
 function useKit(){if(!round||round.over||inputPaused(round)||resultPending)return;if(typeof NET!=='undefined'&&NET){const reason=healthKitBlock(round);if(reason)notice(reason);else NET.queued.h=1;return;}if(round.hitstopUntil!=null){pendingKit=true;return;}const reason=healthKitBlock(round);if(reason){notice(reason);return;}const before=round.health;if(useHealthKit(round,gameClock())){updateHUD();notice(`Medkit: +${Math.round(round.health-before)} HP`,1600);}}
-function renderKitHUD(){refreshKitLabels();const b=$('#use-kit');if(!b)return;const n=(round.kit?.medkit??0)+(round.bag.medkit??0);b.querySelector('b').textContent=n;b.disabled=round.over;b.setAttribute('aria-disabled',String(!!healthKitBlock(round)));b.title=healthKitBlock(round)||'Use medkit';b.setAttribute('aria-label',`Use medkit (Q) · ${n} left`);const show=n>0&&round.health<round.maxHealth;b.hidden=!show;b.classList.toggle('pulse',show&&round.health<40);const m=$('#heal-budget-meter');if(m)m.hidden=!show;}
+function renderKitHUD(){refreshKitLabels();const b=$('#use-kit');if(!b)return;const n=(round.kit?.medkit??0)+(round.bag.medkit??0),block=healthKitBlock(round),sig=`${block||''}|${n}`;b.disabled=round.over;if(b._kitSig!==sig){b._kitSig=sig;b.querySelector('b').textContent=n;b.setAttribute('aria-disabled',String(!!block));b.title=block||'Use medkit';b.setAttribute('aria-label',`Use medkit (Q) · ${n} left`);}const show=n>0&&round.health<round.maxHealth;b.hidden=!show;b.classList.toggle('pulse',show&&round.health<40);const m=$('#heal-budget-meter');if(m)m.hidden=!show;}
 function renderWeaponHUD(clock){
   renderKitHUD();if(round.infilKit)renderInfilSwap();
   const reloading=weapon.reloadAt!==null&&!round.over;
@@ -1915,7 +1927,9 @@ function renderWeaponHUD(clock){
   $('#ammo-hud').classList.toggle('empty',weapon.ammo===0);$('#aim-stick').classList.toggle('empty',weapon.ammo===0);{const as=$('#aim-stick');if(as._turn!==fraction){as._turn=fraction;as.style.setProperty('--reload-turn',fraction+'turn');}}
   {const ah=$('#ammo-hud');if(ah._ammo!==weapon.ammo||ah._cap!==W.capacity||ah._res!==weapon.reserve){ah._ammo=weapon.ammo;ah._cap=W.capacity;ah._res=weapon.reserve;
     ah.setAttribute('aria-label',`Magazine: ${weapon.ammo} of ${W.capacity} · Reserve: ${weapon.reserve===Infinity?'Unlimited':weapon.reserve}`);}} // hot-ok: on change only
-  const ammoSlots=document.querySelectorAll('.ammo-slot');for(let i=0;i<ammoSlots.length;i++){const el=ammoSlots[i];
+  // perf 2.29.1: the slots are rebuilt only with the magazine, so they are looked up then, not every frame.
+  if(renderWeaponHUD.slotsFor!==W.capacity||!renderWeaponHUD.slots?.[0]?.isConnected){renderWeaponHUD.slots=document.querySelectorAll('.ammo-slot');renderWeaponHUD.slotsFor=W.capacity;}
+  const ammoSlots=renderWeaponHUD.slots;for(let i=0;i<ammoSlots.length;i++){const el=ammoSlots[i];
     el.classList.toggle('loaded',i<weapon.ammo);el.classList.toggle('refilling',i===weapon.ammo&&reloading);
     {const f=i<weapon.ammo?100:i===weapon.ammo?fraction*100:0;if(el._fill!==f){el._fill=f;el.style.setProperty('--fill',f+'%');}}
   }
@@ -1980,11 +1994,13 @@ function renderDepthExtractGuide(){
   if(!round||round.over||!d?.extractOpen||!exit){el.hidden=true;return;}
   const dx=exit.x-position.x,dz=exit.z-position.z,dist=Math.hypot(dx,dz);
   if(dist<=2.4){el.hidden=true;return;}
-  const cs=getComputedStyle(document.documentElement);
-  const sl=parseFloat(cs.getPropertyValue('--sl'))||0,sr=parseFloat(cs.getPropertyValue('--sr'))||0,sb=parseFloat(cs.getPropertyValue('--sb'))||0;
+  // perf 2.29.1: safe-area insets and the clock's box change with the viewport, not per frame; they are read
+  // every 250 ms and when the viewport changes instead of forcing a style + layout pass each frame.
+  {const t=performance.now();if(!(t<hudInsets.at)||hudInsets.w!==viewWidth||hudInsets.h!==viewHeight){hudInsets.at=t+250;hudInsets.w=viewWidth;hudInsets.h=viewHeight;const cs=getComputedStyle(document.documentElement);hudInsets.sl=parseFloat(cs.getPropertyValue('--sl'))||0;hudInsets.sr=parseFloat(cs.getPropertyValue('--sr'))||0;hudInsets.sb=parseFloat(cs.getPropertyValue('--sb'))||0;hudInsets.timer=$('.round-hud').getBoundingClientRect();}}
+  const {sl,sr,sb,timer}=hudInsets;
   const margin=Math.max(36,sl+18,sr+18,sb+18);
   const guide=hunterArrowScreenPoint({x:dx,z:dz},viewWidth,viewHeight,margin);
-  const x=guide.x,angleDeg=guide.angleDeg,timer=$('.round-hud').getBoundingClientRect();
+  const x=guide.x,angleDeg=guide.angleDeg;
   let y=guide.y;
   if(x+DEPTH.guideHudGap>timer.left&&x-DEPTH.guideHudGap<timer.right&&y-DEPTH.guideHudGap<timer.bottom&&y+DEPTH.guideHudGap>timer.top)y=timer.bottom+DEPTH.guideHudGap;
   el.style.left=`${x}px`;el.style.top=`${y}px`;el.style.transform=`translate(-50%,-50%) rotate(${angleDeg.toFixed(1)}deg)`;el.hidden=false;
@@ -2020,9 +2036,9 @@ window.addEventListener('resize',resize);new ResizeObserver(resize).observe(stag
 const invRoot2=1/Math.sqrt(2),labelPoint=new THREE.Vector3();
 function screenToWorld(x,y){return {x:(x+y)*invRoot2,z:(y-x)*invRoot2};}
 const HUD_SELECTORS='#infil-objective,#raid-settings-open,.round-hud,#quest-chip,#level-corner,#depth-hud,.bag-panel,#dash,#bit-distract,#tool-btn,#abandon,#reset,#use-kit,#ammo-hud,#weapon-name,#player-health,#player-shield,.area-notice,#encounter-hint,.stick,.pickup-toast,.bit-card';
-let hudRects=[];
+let hudRects=[];const hudInsets={at:0,w:0,h:0,sl:0,sr:0,sb:0,timer:null};
 function refreshHudRects(){
-  const box=$('#game').getBoundingClientRect();
+  const box=$('#game').getBoundingClientRect();renderLabels.origin=box; // state on the function, like hudAt
   hudRects=[...document.querySelectorAll(HUD_SELECTORS)].filter(e=>!e.hidden&&e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();return {left:r.left-box.left,right:r.right-box.left,top:r.top-box.top,bottom:r.bottom-box.top};}).filter(r=>r.right>r.left);}
 // Degrade an enemy label to its compact health-bar-only mode (CSS hides the caption/name/marker) instead
 // of hiding the element outright — used wherever a visible enemy would otherwise lose its bar entirely.
@@ -2034,7 +2050,7 @@ function renderLabels(){
   // placeEnemyLabel); pooling them changes that API and the layout-check hysteresis, so it stays allocating for now
   // (~7 MB per 20 s raid in the v2.22.4 bench, far below the three.js two-pass churn fixed in renderFrame). TODO.
   {const t=performance.now();if(!(t<renderLabels.hudAt)){refreshHudRects();renderLabels.hudAt=t+120;}} // state on the function: tests run it in isolation
-  const origin=$('#game').getBoundingClientRect();
+  const origin=renderLabels.origin??$('#game').getBoundingClientRect();
   const items=labels.filter(l=>l.range&&!l.defeated).map(l=>({id:l.id,kind:l.range,x:l.point.x,z:l.point.z,
     force:l.range==='enemy'?(l.el.classList.contains('locked')||l.el.classList.contains('winding')||l.el.classList.contains('stunned')||(l.enemy?.introGuard||l.enemy?.encounter)&&l.enemy.attackPhase?'full':undefined):l===bitLabel?(bit?.healing&&!(round.depth?.extractOpen&&inDepthExtract(round,position))?'full':'hidden'):(l===world.exitLabel&&!exitIsOpen(round)&&Math.hypot(l.point.x-position.x,l.point.z-position.z)>3.4?'dot':undefined)}));
   const plan=planLabels(items,position);
@@ -2057,16 +2073,26 @@ function renderLabels(){
   }
   const boxes=[];
   // real screen boxes — fixed 40x40 hazard approx missed pad-vs-enemy overlaps on 667x375 CI
-  for(const l of labels)if(l.range&&l.range!=='enemy'&&!l.el.hidden&&l.el.offsetWidth){l.size=[l.el.offsetWidth,l.el.offsetHeight];}
+  // perf 2.29.1: a label's box relative to its anchor only depends on its mode, classes, text and the viewport
+  // (plus its position near the right edge, where the auto width can shrink), so it is measured when one of those
+  // changes instead of every frame. Each per-frame measurement came right after this frame's position writes and
+  // forced a synchronous layout. Same signature idea as the enemy-label probe cache below (v2.22.3).
+  for(const l of labels)if(l.range&&l.range!=='enemy'&&!l.el.hidden){
+    const sig=`${l.el.className}|${l.el.textContent}|${l.el.dataset.mode}|${viewWidth}x${viewHeight}|${l.sx>viewWidth-180?Math.round(l.sx/6):'in'}`;
+    if(l.box?.sig!==sig){
+      l.box=null;
+      if(l.el.offsetWidth){l.size=[l.el.offsetWidth,l.el.offsetHeight];const r=l.el.getBoundingClientRect();if(r.width&&r.height)l.box={sig,w:r.width,h:r.height,dx:r.left-origin.left+r.width/2-l.sx,dy:r.bottom-origin.top-l.sy};}
+    }
+  }
   for(const {label} of hazardLabels)if(!label.el.hidden){
     const r=label.el.getBoundingClientRect(),w=Math.max(r.width,28)+8,h=Math.max(r.height,28)+8;
     boxes.push({id:label.id,x:r.width?r.left-origin.left+r.width/2:label.sx,y:r.height?r.bottom-origin.top:label.sy+18,w,h,priority:labelPriority({kind:'hazard'})});
   }
   for(const l of labels)if(l.range&&l.range!=='enemy'&&!l.el.hidden){
-    const r=l.el.getBoundingClientRect();
-    const w=r.width||(l.size?l.size[0]:60),h=r.height||(l.size?l.size[1]:14);
+    const b=l.box;
+    const w=b?b.w:(l.size?l.size[0]:60),h=b?b.h:(l.size?l.size[1]:14);
     const priority=labelPriority({kind:l.range,needed:l.el.classList.contains('needed-loot'),attacking:l.el.classList.contains('winding')||l.el.classList.contains('locked'),dist:Math.hypot(l.point.x-position.x,l.point.z-position.z)});
-    boxes.push({id:l.id,kind:l.range,x:r.width?r.left-origin.left+r.width/2:l.sx,y:r.height?r.bottom-origin.top:l.sy+(l.anchorDy??0),w,h,priority});
+    boxes.push({id:l.id,kind:l.range,x:b?l.sx+b.dx:l.sx,y:b?l.sy+b.dy:l.sy+(l.anchorDy??0),w,h,priority});
   }
   const shown=resolveLabels(boxes,{hud:hudRects,now:performance.now(),state:labelState});
   const bounds={left:2,right:viewWidth-2,top:2,bottom:viewHeight-2};
@@ -2982,7 +3008,7 @@ scene.add(m);enemyMeshes.set(b.id,m);}m.position.set(b.x,.65,b.z);m.rotation.y=M
     visibilityRay.set(camera.position,hotRayDir.copy(visibilityPoint).normalize());visibilityRay.far=visibilityPoint.length()-.08;
     const occluded=visibilityRay.intersectObject(world.group,true).some( // hot-ok: throttled to 10 Hz; raycast result array is three-owned
 hit=>hit.object.isMesh&&(Array.isArray(hit.object.material)?hit.object.material:[hit.object.material]).some(m=>m.depthWrite&&m.visible));
-    playerOutline.visible=!human&&occluded;human?.setOccluded(occluded,cssTokens.getPropertyValue('--ad-cyan').trim());
+    playerOutline.visible=!human&&occluded;human?.setOccluded(occluded,OCCLUDED_TINT);
   }
   for(const cross of healCrosses){
     cross.group.visible=bit.healing&&round.health<100&&!round.over&&!resultPending;
