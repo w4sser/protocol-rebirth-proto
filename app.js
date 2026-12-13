@@ -12,7 +12,7 @@ const MODS  = {}; D.modules.forEach(m => MODS[m.id] = m);
 const ZONES = {}; D.raidZones.forEach(z => ZONES[z.id] = z);
 const PROG  = D.progression;
 const TAL   = D.bitTalents;
-const APP_VERSION = "2.29.0"; // keep in sync with ?v= in index.html and nodspel/
+const APP_VERSION = "2.29.1"; // keep in sync with ?v= in index.html and nodspel/
 const SAVE_KEY = "pr_meta_save";
 // Read-only, in-memory test state for sharing a live Deploy preview from a PR.
 // Normal save files and the first-time user experience are never touched.
@@ -3490,6 +3490,7 @@ SCREENS.location = function(){
     '<div class="loc-card" data-area="' + esc(sel) + '"><div class="loc-art" aria-hidden="true"></div>' +
       '<div class="loc-info"><span class="loc-mode">' + esc(mode) + '</span><h2>' + esc(a.name) + '</h2><p>' + esc(a.blurb || '') + '</p>' +
       '<div class="loc-zones">' + a.zones.map((n, i) => '<span class="' + (cleared.includes(i + 1) ? 'lit' : '') + '">' + (i + 1) + ' · ' + esc(n) + '</span>').join('') + '</div></div>' +
+      (coopArea(sel) ? '<button type="button" class="loc-coop" onclick="A.coop()" aria-label="Co-op raid with friends in ' + esc(a.name) + '">' + IC("squad") + '<b>CO-OP</b></button>' : '') +
       '<button type="button" class="playbtn loc-next" onclick="A.go(\'prep\')"><span class="pr-step"><b>2</b></span><b>NEXT: GEAR</b></button></div>' +
     '</div>';
 };
@@ -3695,7 +3696,7 @@ function warmRaidPrep3D(){
   if(deployPreloadPromise || typeof window === "undefined" || !window.WebGLRenderingContext ||
      /jsdom/i.test(navigator.userAgent || "") ||
      new URLSearchParams(location.search).get("q")==="low")return;
-  deployPreloadPromise=import("./ui/raid-prep-op01.mjs?v=2.29.0-hero-stage")
+  deployPreloadPromise=import("./ui/raid-prep-op01.mjs?v=2.29.1-hero-stage")
     .then(mod=>mod.preloadOP01Menu())
     .catch(error=>{deployPreloadPromise=null;console.warn("OP01 menu preload unavailable:",error?.message||error);});
 }
@@ -3709,7 +3710,7 @@ function mountRaidPrep3D(){
   // morph into the authored operator. Keep art only for genuine fallbacks.
   hero?.classList.add("awaiting-3d");
   host.dataset.presentation="loading";
-  import("./ui/raid-prep-scene.mjs?v=2.29.0-hero-stage")
+  import("./ui/raid-prep-scene.mjs?v=2.29.1-hero-stage")
     .then(async mod=>{
       if(session.screen!=="prep" || !host.isConnected)return;
       const view=await mod.mountRaidPrepScene(host);
@@ -4668,6 +4669,8 @@ function newCoreLaunch(rand){
   return { raidId:"meta-" + Date.now().toString(36) + "-" + hex(), seed:hex() + "-meta" };
 }
 // Relative path back to this page as seen from ./nodspel/ (core accepts relative URLs only).
+// Co-op (docs/multiplayer-plan.md): which areas a squad can raid together lives in data/raid-coop.js.
+function coopArea(id){ const C = window.DATA && window.DATA.raidCoop; return !!(C && C.areas.includes(id) && areaUnlocked(id)); }
 function metaReturnPath(pathname){
   const last = String(pathname || "").split("/").pop();
   return "../" + (/^[\w.-]+\.html$/.test(last) ? last : "");
@@ -5646,6 +5649,9 @@ window.A = {
   },
   toggleBigMap(){ const on = !bigMapOn(); setBigMap(on); act("BIGMAP_TOGGLED", { on }); refresh(); },
 
+  // Location screen CO-OP: straight to the squad lobby for the picked area (create or join there).
+  coop(){ const area = raidArea(); if(!coopArea(area)) return; act("COOP_OPENED", { area }); save();
+    (window.PR_NAVIGATE || (url => location.assign(url)))("./nodspel/coop.html?area=" + encodeURIComponent(area) + "&return=" + encodeURIComponent(metaReturnPath(location.pathname))); },
   setArea(id){ if(!AREA_DEFS[id] || !areaUnlocked(id)) return; S.area = id; if(!AREA_DEFS[id].requires || areaEarned(id)){ S.areaSeen = S.areaSeen || {}; S.areaSeen[id] = true; } act("AREA_SELECTED", { area:id }); refresh(); },
   debugUnlockAreas(on){ if(on === false){ if(debugMode()) A.devExitSandbox(); } else A.devUnlock('worlds'); },
   devUnlock(mode){

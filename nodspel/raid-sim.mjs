@@ -7,20 +7,20 @@
 // reads and writes those per-player fields on the player and everything else on the shared round,
 // so the existing single-player rules (takeDamage, collectLoot, hitEnemy ...) work per player
 // unchanged. Single-player game.mjs does not use this file yet (plan step 1b).
-import {setArea,setHard,setLevelMode,setQuestLoot,setScouted,setGuaranteeLoot,RULES,hazardState} from './levels.js?v=2.29.0';
-import {createRound,tickRound,timeoutRound,takeDamage,collectLoot,stepDoors,doorSolids,initEquip,useHealthKit,extractDepthZone,abandonRound} from './round.js?v=2.29.0-ftue-opening-v1';
-import {createCombat,stepCombat} from './combat.js?v=2.29.0-ftue-opening-v1';
-import {createWeapon,fireAimedWeapon,stepWeapon,playerDisplaced} from './weapon.js?v=2.29.0-ftue-opening-v1';
-import {moveWithActors} from './physics.mjs?v=2.29.0-organic-v2';
-import {createDash,startDash,stepDash,dashInvulnerable} from './dash.js?v=2.29.0';
-import {houseSolids,stepHouse,doorAssist} from './house.js?v=2.29.0';
-import {stepTools} from './tools.js?v=2.29.0';
-import {speedMultiplier,stepStakes} from './stakes.js?v=2.29.0-ftue-opening-v1';
-import {roomAt,dashInterval} from './perks.js?v=2.29.0';
-import {safeSpawn} from './spawn.js?v=2.29.0';
-import {emptyBag} from './raid.js?v=2.29.0';
-import {stripStartWing} from './start-room.js?v=2.29.0';
-import {initDepthRound,stepDepthHack,clearDepthArea,enterArea,areaIsCleared,inDepthExtract,depthDoor,areaAt,DEPTH} from './depth-raid.js?v=2.29.0';
+import {setArea,setHard,setLevelMode,setQuestLoot,setScouted,setGuaranteeLoot,RULES,hazardState} from './levels.js?v=2.29.1';
+import {createRound,tickRound,timeoutRound,takeDamage,collectLoot,stepDoors,doorSolids,initEquip,useHealthKit,extractDepthZone,abandonRound} from './round.js?v=2.29.1-ftue-opening-v1';
+import {createCombat,stepCombat} from './combat.js?v=2.29.1-ftue-opening-v1';
+import {createWeapon,fireAimedWeapon,stepWeapon,playerDisplaced} from './weapon.js?v=2.29.1-ftue-opening-v1';
+import {moveWithActors} from './physics.mjs?v=2.29.1-organic-v2';
+import {createDash,startDash,stepDash,dashInvulnerable} from './dash.js?v=2.29.1';
+import {houseSolids,stepHouse,doorAssist} from './house.js?v=2.29.1';
+import {stepTools} from './tools.js?v=2.29.1';
+import {speedMultiplier,stepStakes} from './stakes.js?v=2.29.1-ftue-opening-v1';
+import {roomAt,dashInterval} from './perks.js?v=2.29.1';
+import {safeSpawn} from './spawn.js?v=2.29.1';
+import {emptyBag} from './raid.js?v=2.29.1';
+import {stripStartWing} from './start-room.js?v=2.29.1';
+import {initDepthRound,stepDepthHack,clearDepthArea,enterArea,areaIsCleared,inDepthExtract,depthDoor,areaAt,DEPTH} from './depth-raid.js?v=2.29.1';
 
 export const TICK_HZ=30;
 export const TICK_MS=1000/TICK_HZ;

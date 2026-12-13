@@ -552,6 +552,12 @@ body #app.s-prep{
 #app.s-location .loc-card .playbtn.loc-next{position:absolute!important;left:auto!important;right:14px!important;bottom:14px!important;top:auto!important;width:auto!important;min-width:0!important;max-width:none!important;height:auto!important;margin:0!important;
   flex-direction:row!important;display:inline-flex!important;align-items:center;justify-content:center;gap:12px;min-height:56px;padding:0 24px!important}
 #app.s-location .loc-next .pr-step{margin:0}
+/* Robert, 13 Dec 2026: co-op entry on the location screen, one tap to the squad lobby. Secondary to NEXT: GEAR. */
+#app.s-location .loc-coop{position:absolute;right:14px;bottom:82px;z-index:2;display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 18px;border-radius:12px;cursor:pointer;
+  border:2px solid var(--ad-bit);background:color-mix(in srgb,var(--ad-ink) 82%,transparent);color:var(--ad-bit)}
+#app.s-location .loc-coop>b{font:800 17px "Archivo",sans-serif;letter-spacing:.12em}
+#app.s-location .loc-coop .pr-ic{width:22px;height:22px}
+#app.s-location .loc-coop:focus-visible{outline:2px solid var(--ad-cyan);outline-offset:2px}
 /* Robert, 10 Dec 2026: location is picked on its own screen, so on the gear screen it is a compact strip;
    operator and gear get the space. */
 #app.s-prep .lobby.pr-cinematic{
