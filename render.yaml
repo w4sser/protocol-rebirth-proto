@@ -1,0 +1,13 @@
+# Render blueprint for the co-op server (docs/multiplayer-plan.md).
+# In Render: New > Blueprint > pick this repo. The service name decides the address the game
+# connects to (data/raid-coop.js serverUrl): wss://protocol-rebirth-coop.onrender.com
+services:
+  - type: web
+    name: protocol-rebirth-coop
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: cd server && npm ci
+    startCommand: node server/index.mjs
+    healthCheckPath: /
+    autoDeploy: true

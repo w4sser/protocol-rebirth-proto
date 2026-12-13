@@ -3,6 +3,10 @@ export function createHealthSegments(container,maxHealth,unit=1){
   const segments=healthSegments(maxHealth,maxHealth,unit).map(()=>document.createElement('i'));container.replaceChildren(...segments);return segments;
 }
 export function renderHealthSegments(segments,health,maxHealth,unit=1){
+  // perf 2.29.1: called every frame for the player and every enemy; nothing to write unless the numbers changed.
+  // The memo lives on the segments array, which is rebuilt whenever the bar itself is (createHealthSegments).
+  if(segments._health===health&&segments._max===maxHealth&&segments._unit===unit&&segments._count===segments.length)return;
+  segments._health=health;segments._max=maxHealth;segments._unit=unit;segments._count=segments.length;
   const values=healthSegments(health,maxHealth,unit);
   segments.forEach((el,i)=>{el.style.setProperty('--health-fill',`${values[i]*100}%`);el.classList.toggle('empty',values[i]===0);});
 }

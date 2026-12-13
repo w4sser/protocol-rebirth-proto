@@ -1,25 +1,25 @@
-import {propReservations} from './props-placement.mjs?v=2.28.125';
+import {propReservations} from './props-placement.mjs?v=2.29.0';
 // @hot updateVfx
-import {attachEnemyModel} from './enemy-animation.js?v=2.28.125';
-import {isShieldTurret,ENEMY_COLORS} from './enemies.js?v=2.28.125';
+import {attachEnemyModel} from './enemy-animation.js?v=2.29.0';
+import {isShieldTurret,ENEMY_COLORS} from './enemies.js?v=2.29.0';
 import * as THREE from './vendor/three.module.js';
-import {RULES,hazardState,hazardTiming} from './levels.js?v=2.28.125';
-import {rarityOf,lootColor,RARITY_COLORS,RARITY_ORDER} from './rarity.js?v=2.28.125';
-import {buildTown} from './town.js?v=2.28.125';
-import {DEPTH_CLEAR_WIDTH} from './depth-level.js?v=2.28.125';
-import {paintedProp} from './bunker-surfaces.js?v=2.28.125';
-import {buildBunker,kitGroup,planKitProps,BUNKER_DIMS,LAYER,bunkerSurfaces} from './bunker.js?v=2.28.125';
-import {buildArchipelago,pineTree,propInPassage} from './archipelago.js?v=2.28.125-glacial-merge1';
-import {dressPines,dressFuelDrum,dressSupplyCrates,dressLockedDoor} from './granite-kit.js?v=2.28.125';
-import {planArchipelagoPines,archipelagoCoastalPine,setArchipelagoPineOpacity} from './archipelago-visual-v2.mjs?v=2.28.125-glacial-merge1';
-import {planPaintedTrees,paintedArchipelagoTree} from './archipelago-painted-trees.mjs?v=2.28.125';
-import {PALETTE,glow,propSpots,buildProp,PROP_KINDS,rngFrom,qualitySettings,lootTier,LOOT_COLORS,EXTRACT_COLOR} from './art.js?v=2.28.125';
-import {controlCablePath} from './control-cables.js?v=2.28.125';
-import {extractAvailable} from './big-level.js?v=2.28.125';
-import {createExtractBeam} from './vfx-extract-beam.js?v=2.28.125';
-import {createLootBurstPool} from './vfx-loot-burst.js?v=2.28.125';
-import {tagBloom,BLOOM_LAYER} from './postfx.js?v=2.28.125';
-import {buildDoorCtrl} from './door-ctrl.js?v=2.28.125';
+import {RULES,hazardState,hazardTiming} from './levels.js?v=2.29.0';
+import {rarityOf,lootColor,RARITY_COLORS,RARITY_ORDER} from './rarity.js?v=2.29.0';
+import {buildTown} from './town.js?v=2.29.0';
+import {DEPTH_CLEAR_WIDTH} from './depth-level.js?v=2.29.0';
+import {paintedProp} from './bunker-surfaces.js?v=2.29.0';
+import {buildBunker,kitGroup,planKitProps,BUNKER_DIMS,LAYER,bunkerSurfaces} from './bunker.js?v=2.29.0';
+import {buildArchipelago,pineTree,propInPassage} from './archipelago.js?v=2.29.0-glacial-merge1';
+import {dressPines,dressFuelDrum,dressSupplyCrates,dressLockedDoor} from './granite-kit.js?v=2.29.0';
+import {planArchipelagoPines,archipelagoCoastalPine,setArchipelagoPineOpacity} from './archipelago-visual-v2.mjs?v=2.29.0-glacial-merge1';
+import {planPaintedTrees,paintedArchipelagoTree} from './archipelago-painted-trees.mjs?v=2.29.0';
+import {PALETTE,glow,propSpots,buildProp,PROP_KINDS,rngFrom,qualitySettings,lootTier,LOOT_COLORS,EXTRACT_COLOR} from './art.js?v=2.29.0';
+import {controlCablePath} from './control-cables.js?v=2.29.0';
+import {extractAvailable} from './big-level.js?v=2.29.0';
+import {createExtractBeam} from './vfx-extract-beam.js?v=2.29.0';
+import {createLootBurstPool} from './vfx-loot-burst.js?v=2.29.0';
+import {tagBloom,BLOOM_LAYER} from './postfx.js?v=2.29.0';
+import {buildDoorCtrl} from './door-ctrl.js?v=2.29.0';
 const KEY_AMBER='#FF9D4D'; // AD palette: amber = loot (the keycard crate), coral = danger, cyan = system
 export function setNodeHold(visual,progress){
   const fill=visual.node.active?0:Math.max(0,Math.min(1,progress));
@@ -27,7 +27,8 @@ export function setNodeHold(visual,progress){
   visual.holdRing.geometry.setDrawRange(0,Math.floor(fill*64)*6);
 }
 
-export function buildWorld(level,scene,{quality='high',town=null,pine=null,bunker=null,militaryStyle=false}={}) {
+const byReach=(a,b)=>a.reach-b.reach;
+export function buildWorld(level,scene,{quality='high',town=null,pine=null,bunker=null,militaryStyle=false,lightBudget=null}={}) {
   let disposed=false;
   const Q=qualitySettings(quality);
   const group=new THREE.Group();scene.add(group);
@@ -541,6 +542,44 @@ for(const v of nodes){nodeKit(v);if(v.doorCtrl)v.doorCtrl.setState(v.node.active
   // The rig stays a direct child of `group` (one scene child per world); big-level-culling.js leaves it unwrapped.
   const lightRig=new THREE.Group();lightRig.name='world-light-rig';
   {group.updateMatrixWorld(true);const ls=[];group.traverse(o=>{if(o.isLight&&o.parent)ls.push(o);});group.add(lightRig);for(const l of ls)lightRig.attach(l);}
-  return {bunker:bunkerInfo,arch:archInfo,house:townInfo?.house??null,group,nodes,controlCables,gateProgress,enemies,shelves,barrels,doors,spawners,lootBoxes,addLoot,addEnemy,applyReveal,routes,setExit,animate,animateHazards,dispose,props,propSpots:spots,updatePineOcclusion,burst,
+  // perf 2.29.1: light budget. Every lit fragment pays for every visible point light, also the ones in the other
+  // two depth areas and the door/terminal/extraction lamps that sit at intensity 0 most of the raid (a depth bunker
+  // has 10+ of them, on low quality too). The real lights stay in the rig as invisible "sources" that their owners
+  // keep animating; a fixed pool of Q.lightBudget lights stands in for the lit sources that can reach the screen
+  // around the player. The pool size never changes, so shaders are still compiled for one light count. A source
+  // counts while its range ends within LIGHT_REACH of the player (the screen corners are 15.6 m out on a phone, plus
+  // camera lead) and fades out over LIGHT_FADE beyond that, where it cannot touch a visible surface anyway.
+  const LIGHT_REACH=18.5,LIGHT_FADE=2;
+  const lightSources=[],lightPool=[],lightRank=[];const lightBudgetStats={sources:0,pool:0,maxLit:0,dropped:0};
+  {const pts=[];lightRig.traverse(o=>{if(o.isPointLight&&!o.castShadow)pts.push(o);});
+    const budget=lightBudget??Q.lightBudget??0; // the option overrides the quality tier (tests)
+    if(budget>0&&pts.length>budget){
+      lightRig.updateMatrixWorld(true);
+      // World position for the distance test; rig-local position for the stand-in (the rig is never hidden or wrapped).
+      for(const l of pts){const w=l.getWorldPosition(new THREE.Vector3()),local=lightRig.worldToLocal(w.clone());lightSources.push({light:l,x:w.x,z:w.z,local,reach:0});l.visible=false;}
+      for(let i=0;i<budget;i++){const l=new THREE.PointLight('#000000',0,1,2);l.name='budget-light';lightRig.add(l);lightPool.push(l);}
+      lightBudgetStats.sources=pts.length;lightBudgetStats.pool=budget;lightRig.userData.lightBudget=lightBudgetStats;
+    }
+  }
+  function updateLightBudget(focus){
+    if(!lightPool.length||!focus)return;
+    lightRank.length=0;
+    for(let i=0;i<lightSources.length;i++){
+      const s=lightSources[i],l=s.light;if(!(l.intensity>0))continue;
+      s.reach=Math.hypot(s.x-focus.x,s.z-focus.z)-l.distance;
+      if(s.reach<LIGHT_REACH+LIGHT_FADE)lightRank.push(s);
+    }
+    if(lightRank.length>1)lightRank.sort(byReach);
+    if(lightRank.length>lightBudgetStats.maxLit)lightBudgetStats.maxLit=lightRank.length;
+    if(lightRank.length>lightPool.length)lightBudgetStats.dropped++;
+    for(let i=0;i<lightPool.length;i++){
+      const p=lightPool[i],s=lightRank[i];
+      if(!s){p.intensity=0;continue;}
+      const l=s.light;p.position.copy(s.local);p.color.copy(l.color);p.distance=l.distance;p.decay=l.decay;
+      p.intensity=l.intensity*Math.min(1,(LIGHT_REACH+LIGHT_FADE-s.reach)/LIGHT_FADE);
+    }
+  }
+  const animateWithLights=(time,playerPos,round)=>{animate(time,playerPos,round);updateLightBudget(playerPos);};
+  return {bunker:bunkerInfo,arch:archInfo,house:townInfo?.house??null,group,nodes,controlCables,gateProgress,enemies,shelves,barrels,doors,spawners,lootBoxes,addLoot,addEnemy,applyReveal,routes,setExit,animate:animateWithLights,animateHazards,dispose,lightBudgetStats,props,propSpots:spots,updatePineOcclusion,burst,
     extractionEffects,extractBeamFx,lootBurstFx,spawnLootBurst:lootBurstFx.spawn,setVfxQuality,disposeVfx};
 }

@@ -527,3 +527,7 @@ body.raid-paused :is(.hud,.bag-panel,.controls,.level-corner,#dash,#bit-distract
 @keyframes bit-wake-line{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media(max-height:430px){.bit-wake-lines p{font-size:15px}.bit-wake-bit{height:40%;top:44%}}
 @media(prefers-reduced-motion:reduce){.bit-wake,.bit-wake-backdrop,.bit-wake-bit,.bit-wake-lines p,.bit-wake-go{animation:none;opacity:1;filter:none}}
+
+/* Co-op (docs/multiplayer-plan.md): squad status banner over the raid. */
+.area-notice.coop-banner{top:50%;transform:translate(-50%,-50%);background:var(--ad-ink);border-color:var(--ad-bit);color:var(--ad-bone);padding:12px 18px;font-size:14px;letter-spacing:.08em;z-index:60}
+.area-notice.coop-banner.fatal{border-color:var(--ad-danger);pointer-events:auto;cursor:pointer}

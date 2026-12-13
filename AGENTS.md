@@ -10,7 +10,8 @@ All economy/tuning values live in `data/*.js` (a test enforces it); every player
 - Raid game: `nodspel/` (Three.js extraction raid — movement, combat, loot, extract).
 - Tuning data: `data/*.js` — items, modules, zones, recipes, vendors, BIT, progression, and raid
   balance (e.g. `data/raid-stakes.js`, `data/raid-perks.js`, `data/raid_zones.js`).
-- Tests: Puppeteer/jsdom for the base layer, `node --test` for `nodspel/`.
+- Co-op: `server/` (Node + `ws`, deployed on Render) runs `nodspel/raid-sim.mjs`; lobby is `nodspel/coop.html`. Plan, rules and gaps: `docs/multiplayer-plan.md`. Single player never touches the server.
+- Tests: Puppeteer/jsdom for the base layer, `node --test` for `nodspel/` and `server/`.
 - Agent skills in `.claude/skills/` are reference only; this file and the art-direction docs win if they conflict.
 
 ## Hard rules
@@ -84,7 +85,7 @@ BIT = square CRT smiley, no national flags). Wire new art through `data/*.js` ho
 
 ## Future backend (not built yet)
 Cloudflare Workers + D1 (DB) + R2 (asset storage), with Better Auth and an anonymous-start flow
-(play before creating an account). Nothing in the current codebase assumes a backend exists yet —
+(play before creating an account). Apart from the co-op raid server above, nothing in the codebase assumes a backend exists yet —
 don't build against it speculatively.
 
 ## Model policy (Robert, Oct 25)

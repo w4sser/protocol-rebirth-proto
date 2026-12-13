@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#07151c">
+  <meta name="robots" content="noindex">
+  <title>Co-op Raid · Protocol Rebirth</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/app/icon-32.png?v=2.29.0">
+  <link rel="stylesheet" href="../ui/tokens.css?v=2.29.0">
+  <link rel="stylesheet" href="coop.css?v=2.29.0">
+</head>
+<body>
+<main class="coop" id="coop">
+  <header>
+    <p class="eyebrow">PROTOCOL REBIRTH</p>
+    <h1>CO-OP RAID</h1>
+    <p class="status" id="status" role="status"></p>
+  </header>
+
+  <section id="entry" class="panel">
+    <label class="field">CALLSIGN
+      <input id="name" maxlength="14" autocomplete="nickname" autocapitalize="characters" spellcheck="false" placeholder="OP-01">
+    </label>
+    <div class="columns">
+      <div class="column">
+        <h2>START A SQUAD</h2>
+        <div class="areas" role="radiogroup" aria-label="Raid area">
+          <button type="button" class="area on" data-area="bunker" role="radio" aria-checked="true">BUNKER</button>
+          <button type="button" class="area" data-area="archipelago" role="radio" aria-checked="false">ARCHIPELAGO</button>
+        </div>
+        <button type="button" class="primary" id="create">CREATE SQUAD</button>
+      </div>
+      <div class="column">
+        <h2>JOIN A SQUAD</h2>
+        <label class="field">SQUAD CODE
+          <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" inputmode="text">
+        </label>
+        <button type="button" class="secondary" id="join">JOIN</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="lobby" class="panel" hidden>
+    <div class="columns">
+      <div class="column">
+        <h2>SQUAD CODE</h2>
+        <p class="code" id="room-code" aria-live="polite"></p>
+        <p class="hint" id="room-area"></p>
+        <button type="button" class="secondary" id="share">COPY INVITE LINK</button>
+      </div>
+      <div class="column">
+        <h2>OPERATORS <span id="count"></span></h2>
+        <ul class="players" id="players"></ul>
+        <button type="button" class="primary" id="start" hidden>START RAID</button>
+        <p class="hint" id="wait" hidden>Waiting for the squad leader to start.</p>
+      </div>
+    </div>
+    <button type="button" class="link" id="leave">LEAVE SQUAD</button>
+  </section>
+</main>
+<script type="module" src="coop-lobby.mjs?v=2.29.0"></script>
+</body>
+</html>

@@ -1,14 +1,15 @@
-import {ENEMY_TUNING,ENEMIES} from './enemies.js?v=2.28.125';
-import {generateBigLevel} from './big-level.js?v=2.28.125';
-import '../data/items.js?v=2.28.125';
-import '../data/raid-ftue.js?v=2.28.125';
-import {clearPassageProps} from './archipelago-passages.js?v=2.28.125';
-import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.28.125-bridge1-timber-v2';
-import {townizeLevel} from './town-layout.js?v=2.28.125';
-import {applyEncounters,ensureRearClearance,walkMap} from './encounters.js?v=2.28.125';
-import '../data/raid-combat.js?v=2.28.125';
-import '../data/raid-junction.js?v=2.28.125';
-import '../data/raid-shelf.js?v=2.28.125';
+import {ENEMY_TUNING,ENEMIES} from './enemies.js?v=2.29.0';
+import {generateBigLevel} from './big-level.js?v=2.29.0';
+import '../data/items.js?v=2.29.0';
+import '../data/raid-ftue.js?v=2.29.0';
+import {clearPassageProps} from './archipelago-passages.js?v=2.29.0';
+import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.29.0-bridge1-timber-v2';
+import {townizeLevel} from './town-layout.js?v=2.29.0';
+import {applyEncounters,ensureRearClearance,walkMap} from './encounters.js?v=2.29.0';
+import '../data/raid-combat.js?v=2.29.0';
+import '../data/raid-junction.js?v=2.29.0';
+import '../data/raid-shelf.js?v=2.29.0';
+import '../data/raid-coop.js?v=2.29.0';
 // Seeded level design: dimensions, connections, cover and placement live here.
 export const RULES=Object.freeze({
   earlyLoot:globalThis.DATA.raidFtue.earlyLoot,
@@ -143,8 +144,8 @@ export const RULES=Object.freeze({
     {mix:{grunt:.55,sentry:.3,thrower:.15},hazards:1,hazardDps:8,shieldedNodes:0,theme:{floor:'#4b4a3f',trim:'#8a8566'}},
     {mix:{grunt:.35,rusher:.3,sentry:.2,thrower:.15},hazards:2,hazardDps:12,shieldedNodes:1,theme:{floor:'#3f3f52',trim:'#7c6fa8'}}],
   // Player stats. Meta computes them (skills + gear, data/progression.js) and passes ?stats=; core clamps again.
-  // Without launch params (standalone) the new-player base applies: slower than before (3.6 vs 4.5 m/s).
-  playerStats:{base:{speed:3.6,stealth:0,maxHealth:100,dashCooldownMs:2500,searchMult:1,shield:0},
+  // Without launch params (standalone) the new-player base applies: slower than the old 4.5 m/s (3.9, raised from 3.6 on 12 Dec 2026).
+  playerStats:{base:{speed:3.9,stealth:0,maxHealth:100,dashCooldownMs:2500,searchMult:1,shield:0},
     clamp:{speed:[2.5,6],stealth:[0,.6],maxHealth:[50,200],dashCooldownMs:[1500,6000],searchMult:[.6,1],shield:[0,100]},
     gear:['scavenger_vest','scout_rig','dampener_cloak','smg_vector','rifle_marksman','shotgun_breach']},
   // Weapon launch params (?w=) are clamped to these ranges; missing keys fall back to RULES.weapon (Basic).
@@ -162,6 +163,7 @@ export const RULES=Object.freeze({
       tool_emp:{kind:'emp',label:'EMP',charges:1,radius:3,stunMs:4000,stunTypes:['sentry','turret']},
       tool_decoy:{kind:'decoy',label:'Decoy',charges:2,radius:6,lureMs:5000}}},
   junction:globalThis.DATA.raidJunction,
+  coop:globalThis.DATA.raidCoop,
   shelf:globalThis.DATA.raidShelf,
   hazard:{size:1.8,onMs:1500,offMs:2500,warnMs:1200,damagePerSecond:12,clearance:2.2},
   // v2.28.48 fuel drums (docs/bit-narrator.md, docs/bug-lint.md `fuel-drums-chain-and-cap`): shared cap for

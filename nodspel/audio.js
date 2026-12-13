@@ -1,7 +1,7 @@
-import {bitAccompaniesRaid} from './bit-presence.js?v=2.28.125';
-import {prepareCombatAudio,waitForCombatAudio} from './audio-ready.js?v=2.28.125';
-import '../data/audio.js?v=2.28.125';
-import '../ui/audio.js?v=2.28.125';
+import {bitAccompaniesRaid} from './bit-presence.js?v=2.29.0';
+import {prepareCombatAudio,waitForCombatAudio} from './audio-ready.js?v=2.29.0';
+import '../data/audio.js?v=2.29.0';
+import '../ui/audio.js?v=2.29.0';
 export const audio=globalThis.PR_AUDIO;
 // ESM side-effect imports have no currentScript. Resolve assets relative to this module.
 audio.baseUrl=new URL('../assets/audio/',import.meta.url).href;
@@ -18,6 +18,8 @@ function bitVoice(name){if(bitVoiceAllowed)void audio.voice(name);}
 audio.sfxWaitMs=config.raidSfxWaitMs;
 let rarePicked=false,kills=0,lastCountdown=null;
 export function audioEvent(name,detail={}){
+  // Co-op server (server/room.mjs): sim sounds are forwarded to the clients instead of played here.
+  if(globalThis.__raidAudioTap){globalThis.__raidAudioTap(name,detail);return;}
   const weapon=config.weaponClasses[detail.weapon]||'carbine',type=config.enemyTypes[detail.type]||'grunt';
   switch(name){
     case 'start':void audio.unlock();rarePicked=false;kills=0;lastCountdown=null;audio.stop();audio.music();break;
