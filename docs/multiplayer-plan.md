@@ -19,7 +19,7 @@ PvP needs that, and building co-op any other way would mean rebuilding it later.
 | Enemy targeting | `nodspel/combat.js` (`stepCombatCoop`) | Each enemy fights the nearest living player; shots and blasts can hit anyone. Single player takes the old path. |
 | Wire format | `nodspel/net-sync.mjs` | Both sides build the same level from the seed, so snapshots carry only what changed. |
 | Server | `server/room.mjs`, `server/index.mjs` | Rooms with 4-letter codes, loading gate, 15 snapshots a second, rejoin by token. Plain WebSocket (`ws`). |
-| Lobby | `nodspel/coop.html` | Callsign, create or join a squad, invite link, leader starts. |
+| Lobby | `nodspel/coop.html` | Callsign, create or join a squad, invite link, leader starts. Opened from the CO-OP button on the base's location screen (co-op areas only, `data/raid-coop.js` `areas`). |
 | Raid client | `nodspel/game.mjs` (co-op section), `nodspel/coop-avatars.mjs` | Predicts own movement, applies snapshots into the same objects the renderer already reads, draws the other operators. |
 | Tuning | `data/raid-coop.js` | Everything numeric: squad size, enemy health per extra player, rates, server address. |
 
@@ -39,8 +39,6 @@ same shape as a Colyseus room (join, leave, message, tick), so swapping later is
 - No BIT in co-op, no thrown tools, no picking up gear or weapons from the floor, no pause.
 
 ## Known gaps
-- No link to the lobby from the base UI yet: open `nodspel/coop.html` directly. Where the button
-  goes is a design question for Robert.
 - A fuel-drum explosion only hurts the player nearest the front of the list, not everyone near it.
 - Hunter waves and the heal budget are shared by the squad, not per player.
 - Sounds from other players are not positional (a far shot is as loud as a near one).
@@ -68,7 +66,6 @@ Local test: `cd server && npm ci && node index.mjs`, then open
 
 ## Next steps
 1. Robert's answers on the co-op rules above (revive, loot sharing, team vs own extraction, BIT).
-2. Lobby button in the base UI.
 3. Step 1b: single player also runs on `raid-sim` so there is one simulation, not two.
 4. Step 3: accounts and a server-owned stash (anonymous start, own gear in co-op, no forged loot).
 5. Step 4: PvP extraction on the same server (lag compensation for shots, anti-cheat checks).

@@ -5,6 +5,8 @@ RAID_COOP_ROOT.DATA.raidCoop = Object.freeze({
   // Co-op server (server/, deployed on Render). ?server=wss://... overrides it for local testing.
   serverUrl: 'wss://protocol-rebirth-coop.onrender.com',
   maxPlayers: 4,
+  // Areas a squad can raid together; the base shows a CO-OP button on the location screen for these.
+  areas: ['bunker', 'archipelago'],
   // Enemy health grows per extra player so a full squad does not melt a solo-tuned room.
   enemyHealthPerExtraPlayer: 0.6,
   // An enemy keeps its current target until another player is this much closer (ratio of distances).

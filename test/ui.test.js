@@ -12,7 +12,7 @@ window.localStorage = (() => { let s={}; return { getItem:k=>s[k]??null, setItem
 window.URL.createObjectURL = () => "blob:fake";
 // This base walkthrough skips cinematic timing; component/bit-card tests exercise real holds.
 window.PRBitCutscene = { preload(beat){return Promise.resolve([beat.from,beat.to]);}, play(beat){ if(beat.onDone) beat.onDone(); } };
-for(const s of ["data/items.js","data/modules.js","data/bit.js","data/bit-lines.js","data/bit-talents.js","data/raid_zones.js","data/recipes.js","data/vendors.js","data/retention.js","data/quests.js","data/progression.js","data/combat.js","app.js"])
+for(const s of ["data/items.js","data/raid-coop.js","data/modules.js","data/bit.js","data/bit-lines.js","data/bit-talents.js","data/raid_zones.js","data/recipes.js","data/vendors.js","data/retention.js","data/quests.js","data/progression.js","data/combat.js","app.js"])
   window.eval(fs.readFileSync(path + "/" + s, "utf8")+(s==='app.js'?';window.__TEST_STATE=()=>S;':''));
 const doc = window.document, A = window.A;
 // v2.22.2: a fresh profile's splash auto-launches the FTUE raid once it finishes fading (see
@@ -291,6 +291,16 @@ assert.equal(((afterCraft.stash.medkit || 0) + ((afterCraft.armory || {}).medkit
   const gearBefore = JSON.stringify(st.armory);
   press(doc.querySelector('#tabs .nav-prep'));
   assert.equal(doc.getElementById('app').className, 's-location', 'bottom RAID opens the location step first (Graff, Tarkov-style)');
+  {
+    const coop = doc.querySelector('#app .loc-coop'), areaNow = doc.querySelector('#app .loc-card').dataset.area;
+    if(window.DATA.raidCoop.areas.includes(areaNow)){
+      assert(coop, 'a co-op area offers CO-OP on the location screen');
+      let opened = null; const nav = window.PR_NAVIGATE; window.PR_NAVIGATE = url => { opened = url; };
+      press(coop);
+      window.PR_NAVIGATE = nav;
+      assert(opened && opened.startsWith('./nodspel/coop.html?area=' + areaNow + '&return='), 'CO-OP opens the squad lobby for the picked area: ' + opened);
+    }else assert(!coop, 'no CO-OP button for an area squads cannot raid');
+  }
   press(doc.querySelector('#app .loc-next'));
   assert.equal(doc.getElementById('app').className, 's-prep', 'NEXT: GEAR opens loadout');
   A.go('base'); A.questLog('bunker', 0);

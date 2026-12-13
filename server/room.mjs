@@ -4,7 +4,7 @@ import {createRaidSim,stepRaidSim,levelFingerprint,removePlayer,emptyInput,TICK_
 import {createTracker,weaponTracker,createFieldTracker,encode} from '../nodspel/net-sync.mjs';
 
 export const COOP=globalThis.DATA.raidCoop;
-export const AREAS=Object.freeze(['bunker','archipelago']);
+export const AREAS=COOP.areas;
 const LOAD_TIMEOUT_MS=45000;
 // Own-player fields sent to that player only. Server-side helpers stay on the server.
 const OWN_SKIP=new Set(['shooter','weaponState','backpackWeaponStates','backpackArmorStates','armorState','playerMoving','currentRoom']);

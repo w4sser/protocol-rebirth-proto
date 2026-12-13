@@ -1,12 +1,13 @@
 // Co-op lobby page (nodspel/coop.html): create or join a squad by code, wait for the leader to
 // start, then hand the room over to the raid page. docs/multiplayer-plan.md.
-import {COOP,connect,serverUrl,cleanCode,loadName,saveName,saveSession,clearSession} from './net-client.mjs?v=2.29.0';
+import {COOP,connect,serverUrl,cleanCode,loadName,saveName,saveSession,clearSession} from './net-client.mjs?v=2.29.1';
 
 const $=selector=>document.querySelector(selector);
 const params=new URLSearchParams(location.search),url=serverUrl(location.search);
 const VERSION=new URL(import.meta.url).searchParams.get('v')||''; // same tag the page was served with
 const AREA_NAMES={bunker:'Bunker',archipelago:'Archipelago'};
-let conn=null,room=null,area='bunker',intent=null,wakeTimer=null;
+// The base's CO-OP button opens this page with the area the player had picked (?area=).
+let conn=null,room=null,area=COOP.areas.includes(params.get('area'))?params.get('area'):COOP.areas[0],intent=null,wakeTimer=null;
 
 function status(text,error=false){const el=$('#status');el.textContent=text;el.classList.toggle('error',error);}
 function busy(on){for(const id of ['#create','#join'])$(id).disabled=on;}
@@ -50,6 +51,7 @@ function renderLobby(lobby){
 }
 
 $('#name').value=loadName();
+for(const other of document.querySelectorAll('.area')){const on=other.dataset.area===area;other.classList.toggle('on',on);other.setAttribute('aria-checked',String(on));}
 for(const button of document.querySelectorAll('.area'))button.addEventListener('click',()=>{
   area=button.dataset.area;
   for(const other of document.querySelectorAll('.area')){const on=other===button;other.classList.toggle('on',on);other.setAttribute('aria-checked',String(on));}

@@ -15,6 +15,8 @@ I={
 'nav-back':'<path d="M15 5 8 12l7 7"/>',
 'close':'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
 'settings':'<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
+# co-op squad (Robert, 13 Dec 2026): two operators side by side, the front one accented
+'squad':'<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5v-1.2A4.8 4.8 0 0 1 8.3 13.5h1.4a4.8 4.8 0 0 1 4.8 4.8v1.2"/><circle cx="16.2" cy="8.6" r="2.6" fill="'+A+'" fill-opacity=".35"/><path d="M15.8 13.5h.9a4 4 0 0 1 4 4v2"/>',
 'map':'<path d="M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/>',
 'mission':'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>',
 # currencies
