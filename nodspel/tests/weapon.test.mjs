@@ -4,17 +4,20 @@ import {createRound} from '../round.js';
 import {RULES,generateLevel} from '../levels.js';
 const weapon=await import('../weapon.js').catch(()=>({}));
 
-test('three shots empty the magazine and the fourth cannot fire',()=>{
+test('a full magazine of shots empties it and the next cannot fire',()=>{
   assert.equal(typeof weapon.createWeapon,'function');
   const w=weapon.createWeapon();
-  for(let i=0;i<3;i++)assert.ok(weapon.fireWeapon(w,{x:0,z:0},{x:1,z:0},i*200));
+  // No reserve, so no round comes back mid-burst.
+  const cap=RULES.weapon.capacity,gap=RULES.weapon.shotIntervalMs;w.reserve=0;
+  for(let i=0;i<cap;i++)assert.ok(weapon.fireWeapon(w,{x:0,z:0},{x:1,z:0},i*gap));
   assert.equal(w.ammo,0);
-  assert.equal(weapon.fireWeapon(w,{x:0,z:0},{x:1,z:0},600),null);
+  assert.equal(weapon.fireWeapon(w,{x:0,z:0},{x:1,z:0},cap*gap),null);
 });
 
 test('reload restores one shot per interval and firing does not restart an existing refill',()=>{
   assert.equal(typeof weapon.createWeapon,'function');
   const w=weapon.createWeapon(),ms=RULES.weapon.reloadMs;
+  const cap=RULES.weapon.capacity;w.ammo=3; // start a three-round magazine, independent of capacity
   weapon.fireWeapon(w,{x:0,z:0},{x:1,z:0},0);
   weapon.fireWeapon(w,{x:0,z:0},{x:1,z:0},200);
   weapon.fireWeapon(w,{x:0,z:0},{x:1,z:0},400);
@@ -23,7 +26,7 @@ test('reload restores one shot per interval and firing does not restart an exist
   weapon.fireWeapon(w,{x:0,z:0},{x:1,z:0},ms+1);assert.equal(w.ammo,0);
   weapon.tickWeapon(w,ms*2);assert.equal(w.ammo,1);
   weapon.tickWeapon(w,ms*3);assert.equal(w.ammo,2);
-  weapon.tickWeapon(w,ms*4);assert.equal(w.ammo,3);assert.equal(w.reloadAt,null);
+  weapon.tickWeapon(w,ms*(cap+1));assert.equal(w.ammo,cap);assert.equal(w.reloadAt,null);
 });
 
 test('a large frame cannot hit a target beyond the range circle',()=>{
@@ -95,5 +98,5 @@ test('aware level one enemy takes two front shots and refills take 0.7 seconds',
     weapon.stepWeapon(w,r,i*200+100,.2,[]);
     assert.equal(foe.health,RULES.weapon.damage*(1-i));
   }
-  assert.equal(r.enemiesDefeated,1);assert.equal(w.ammo,2);
+  assert.equal(r.enemiesDefeated,1);assert.equal(w.ammo,Math.min(RULES.weapon.capacity,RULES.weapon.capacity-2+RULES.killReward.ammo));
 });

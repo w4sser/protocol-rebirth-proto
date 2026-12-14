@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRound,collectLoot,tickRound} from '../round.js';
 import {createWeapon,fireWeapon,tickWeapon} from '../weapon.js';
-import {generateLevel} from '../levels.js';
+import {generateLevel,RULES} from '../levels.js';
 const api=await import('../round.js');
 test('empty ammo leaves the raid active and an ammo crate permits shooting again',()=>{
   const r=createRound('empty',0),w=createWeapon(0),box=r.level.lootBoxes[0];box.item='ammo_pack';
@@ -29,7 +29,7 @@ test('full ammo still allows two-second node activation without harming enemies 
   assert.equal(n.active,false);assert.ok(r.nodeInteraction.progress>0);
   api.stepNodeInteraction(r,w,pos,2100,[]);assert.equal(n.active,true);
   assert.deepEqual(r.level.enemies.map(e=>e.health),health);
-  assert.equal(w.ammo,3);assert.equal(w.reserve,9);
+  assert.equal(w.ammo,RULES.weapon.capacity);assert.equal(w.reserve,12-RULES.weapon.capacity);
 });
 test('leaving range or cover resets node charging, but moving within range does not',()=>{
   assert.equal(typeof api.stepNodeInteraction,'function');
