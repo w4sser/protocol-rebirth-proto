@@ -1,27 +1,28 @@
-import {propReservations} from './props-placement.mjs?v=2.29.2';
+import {propReservations} from './props-placement.mjs?v=2.29.3';
 // @hot updateVfx
-import {attachEnemyModel} from './enemy-animation.js?v=2.29.2';
-import {isShieldTurret,ENEMY_COLORS} from './enemies.js?v=2.29.2';
+import {attachEnemyModel} from './enemy-animation.js?v=2.29.3';
+import {isShieldTurret,ENEMY_COLORS} from './enemies.js?v=2.29.3';
 import * as THREE from './vendor/three.module.js';
-import {RULES,hazardState,hazardTiming} from './levels.js?v=2.29.2';
-import {rarityOf,lootColor,RARITY_COLORS,RARITY_ORDER} from './rarity.js?v=2.29.2';
-import {buildTown} from './town.js?v=2.29.2';
-import {DEPTH_CLEAR_WIDTH} from './depth-level.js?v=2.29.2';
-import {paintedProp} from './bunker-surfaces.js?v=2.29.2';
-import {buildBunker,kitGroup,planKitProps,BUNKER_DIMS,LAYER,bunkerSurfaces} from './bunker.js?v=2.29.2';
-import {buildArchipelago,pineTree,propInPassage} from './archipelago.js?v=2.29.2-glacial-merge1';
-import {dressPines,dressFuelDrum,dressSupplyCrates,dressLockedDoor} from './granite-kit.js?v=2.29.2';
-import {planArchipelagoPines,archipelagoCoastalPine,setArchipelagoPineOpacity} from './archipelago-visual-v2.mjs?v=2.29.2-glacial-merge1';
-import {planPaintedTrees,paintedArchipelagoTree} from './archipelago-painted-trees.mjs?v=2.29.2';
+import {RULES,hazardState,hazardTiming} from './levels.js?v=2.29.3';
+import {rarityOf,lootColor,RARITY_COLORS,RARITY_ORDER} from './rarity.js?v=2.29.3';
+import {buildTown} from './town.js?v=2.29.3';
+import {DEPTH_CLEAR_WIDTH} from './depth-level.js?v=2.29.3';
+import {paintedProp} from './bunker-surfaces.js?v=2.29.3';
+import {buildBunker,kitGroup,planKitProps,BUNKER_DIMS,LAYER,bunkerSurfaces} from './bunker.js?v=2.29.3';
+import {buildArchipelago,pineTree,propInPassage} from './archipelago.js?v=2.29.3-glacial-merge1';
+import {dressPines,dressFuelDrum,dressSupplyCrates,dressLockedDoor} from './granite-kit.js?v=2.29.3';
+import {planArchipelagoPines,archipelagoCoastalPine,setArchipelagoPineOpacity} from './archipelago-visual-v2.mjs?v=2.29.3-glacial-merge1';
+import {planPaintedTrees,paintedArchipelagoTree} from './archipelago-painted-trees.mjs?v=2.29.3';
 // PRB-17 tree test: only fetched with ?trees=test or ?trees=lineup, so default gameplay downloads and runs nothing extra.
-const GEN_TREES=typeof location!=='undefined'&&['test','lineup'].includes(new URLSearchParams(location.search).get('trees'))?await import('./archipelago-generated-trees.mjs?v=2.29.2'):null;
-import {PALETTE,glow,propSpots,buildProp,PROP_KINDS,rngFrom,qualitySettings,lootTier,LOOT_COLORS,EXTRACT_COLOR} from './art.js?v=2.29.2';
-import {controlCablePath} from './control-cables.js?v=2.29.2';
-import {extractAvailable} from './big-level.js?v=2.29.2';
-import {createExtractBeam} from './vfx-extract-beam.js?v=2.29.2';
-import {createLootBurstPool} from './vfx-loot-burst.js?v=2.29.2';
-import {tagBloom,BLOOM_LAYER} from './postfx.js?v=2.29.2';
-import {buildDoorCtrl} from './door-ctrl.js?v=2.29.2';
+const CARD_TREES=typeof location!=='undefined'&&['cards','cards-only'].includes(new URLSearchParams(location.search).get('trees'))?await import('./archipelago-card-trees.mjs?v=2.29.3'):null;
+const GEN_TREES=typeof location!=='undefined'&&['test','lineup'].includes(new URLSearchParams(location.search).get('trees'))?await import('./archipelago-generated-trees.mjs?v=2.29.3'):null;
+import {PALETTE,glow,propSpots,buildProp,PROP_KINDS,rngFrom,qualitySettings,lootTier,LOOT_COLORS,EXTRACT_COLOR} from './art.js?v=2.29.3';
+import {controlCablePath} from './control-cables.js?v=2.29.3';
+import {extractAvailable} from './big-level.js?v=2.29.3';
+import {createExtractBeam} from './vfx-extract-beam.js?v=2.29.3';
+import {createLootBurstPool} from './vfx-loot-burst.js?v=2.29.3';
+import {tagBloom,BLOOM_LAYER} from './postfx.js?v=2.29.3';
+import {buildDoorCtrl} from './door-ctrl.js?v=2.29.3';
 const KEY_AMBER='#FF9D4D'; // AD palette: amber = loot (the keycard crate), coral = danger, cyan = system
 export function setNodeHold(visual,progress){
   const fill=visual.node.active?0:Math.max(0,Math.min(1,progress));
@@ -472,6 +473,15 @@ for(const v of nodes){nodeKit(v);if(v.doorCtrl)v.doorCtrl.setState(v.node.active
   const PS=K&&bunkerSurfaces();
   const props=K?planKitProps(level,spots,prng).map(t=>{const p=PS?paintedProp(t.kind,BUNKER_DIMS[t.kind],PS):kitGroup(K[t.kind]);p.position.set(t.x,0,t.z);p.rotation.y=t.ry;group.add(p);return p;}):spots.map(spot=>{if(isArch){const p=genApi?genApi.handle(spot):archInfo.visualV2?archipelagoCoastalPine(spot,{low:Q.props<1}):archInfo.painted?paintedArchipelagoTree(spot,{low:Q.props<1}):pineTree(spot,box,prng,pine);if(propInPassage(p,archInfo.passages)||propInPassage(p,archInfo.bridgeClearances))return null;group.add(p);return p;}const p=buildProp(PROP_KINDS[Math.floor(prng()*PROP_KINDS.length)],spot,box,prng);group.add(p);return p;}).filter(Boolean);
   if(genApi)genApi.commit(props.filter(p=>p?.userData?.genTree),group);
+  // PRB-17 leaf-card trees (?trees=cards: one beside every painted tree; ?trees=cards-only: instead of it). Visual only.
+  const cardMode=CARD_TREES&&isArch&&archInfo?.painted&&!archInfo?.visualV2?CARD_TREES.cardTreesMode():null;
+  const cardApi=cardMode?CARD_TREES.createCardTrees({low:Q.props<1}):null;
+  if(cardApi){
+    const planned=CARD_TREES.planCardTrees(props.filter(p=>p?.name==='arch-v2-coastal-pine'),{mode:cardMode}).map(s=>({s,h:cardApi.handle(s)}))
+      .filter(({h})=>!(propInPassage(h,archInfo.passages)||propInPassage(h,archInfo.bridgeClearances)));
+    if(cardMode==='cards-only')for(const {s} of planned)s.painted.visible=false;
+    cardApi.commit(planned.map(x=>x.h),group);
+  }
   // Opt-in v2 pines are cosmetic, but their crowns can block the isometric
   // camera. Check just their meshes at 10 Hz with orthographic-parallel rays,
   // then smoothly fade only the trees hiding nearby gameplay-critical targets.
@@ -485,7 +495,7 @@ for(const v of nodes){nodeKit(v);if(v.doorCtrl)v.doorCtrl.setState(v.node.active
   let pineCheckIn=0;
   if(pineMeshes.length)group.updateMatrixWorld(true);
   function updatePineOcclusion(camera,player,dt=0){
-    if((!pineMeshes.length&&!genApi)||!player||!camera)return;
+    if((!pineMeshes.length&&!genApi&&!cardApi)||!player||!camera)return;
     pineCheckIn-=Math.max(0,dt);
     if(pineCheckIn<=0){
       pineCheckIn=.10;
@@ -502,7 +512,7 @@ for(const v of nodes){nodeKit(v);if(v.doorCtrl)v.doorCtrl.setState(v.node.active
           const tree=hit.object.parent?.pineMeshes?hit.object.parent:null;
           if(tree)pineOccluded.add(tree);
         }
-        genApi?.collect(pineRay.ray,pineRay.far,pineOccluded);
+        genApi?.collect(pineRay.ray,pineRay.far,pineOccluded);cardApi?.collect(pineRay.ray,pineRay.far,pineOccluded);
       };
       trace(player.x,.86,player.z);
       const nearby=(items,y,radius,max,skipActive=false)=>{
@@ -520,7 +530,7 @@ for(const v of nodes){nodeKit(v);if(v.doorCtrl)v.doorCtrl.setState(v.node.active
       if(level.exit&&Math.hypot(level.exit.x-player.x,level.exit.z-player.z)<9)
         trace(level.exit.x,.60,level.exit.z);
     }
-    genApi?.fadeStep(pineOccluded,dt);
+    genApi?.fadeStep(pineOccluded,dt);cardApi?.fadeStep(pineOccluded,dt);
     for(const tree of pineProps){
       const opacity=tree.userData.pineOpacity;
       const wanted=pineOccluded.has(tree)?.22:1;
@@ -592,6 +602,6 @@ for(const v of nodes){nodeKit(v);if(v.doorCtrl)v.doorCtrl.setState(v.node.active
     }
   }
   const animateWithLights=(time,playerPos,round)=>{animate(time,playerPos,round);updateLightBudget(playerPos);};
-  return {bunker:bunkerInfo,arch:archInfo,house:townInfo?.house??null,group,nodes,controlCables,gateProgress,enemies,shelves,barrels,doors,spawners,lootBoxes,addLoot,addEnemy,applyReveal,routes,setExit,animate:animateWithLights,animateHazards,dispose,lightBudgetStats,props,propSpots:spots,genTrees:genApi,updatePineOcclusion,burst,
+  return {bunker:bunkerInfo,arch:archInfo,house:townInfo?.house??null,group,nodes,controlCables,gateProgress,enemies,shelves,barrels,doors,spawners,lootBoxes,addLoot,addEnemy,applyReveal,routes,setExit,animate:animateWithLights,animateHazards,dispose,lightBudgetStats,props,propSpots:spots,genTrees:genApi,cardTrees:cardApi,updatePineOcclusion,burst,
     extractionEffects,extractBeamFx,lootBurstFx,spawnLootBurst:lootBurstFx.spawn,setVfxQuality,disposeVfx};
 }

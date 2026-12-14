@@ -7,14 +7,13 @@
 import { writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { hex, mix, rng, Mesh, sub, cross, norm, tube, kmeans } from './lib.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = resolve(process.env.PROC_THREE_TREE ?? '/workspace/ProcThreeTree');
 const { createTree } = await import(pathToFileURL(resolve(SRC, 'src/index.js')).href);
 
 // ---------- palette (same hexes as nodspel/archipelago-painted-trees.mjs) ----------
-const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 const PAL = {
   barkLow: hex('#6e4a33'), barkHigh: hex('#a8653a'), spruceBark: hex('#3e342c'),
   pine: ['#40592c', '#4b6631', '#577238'].map(hex), spruce: ['#1d3a2d', '#234333', '#2a4b37'].map(hex),
@@ -24,8 +23,6 @@ const PAL = {
   windPine: ['#3a5229', '#46602e', '#52693a'].map(hex),
 };
 
-// ---------- deterministic random ----------
-function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
 // ---------- variants ----------
 // height = metres in game; wScale squeezes the generator's crown width (its spruce is very broad).
@@ -42,42 +39,6 @@ const VARIANTS = [
   { id: 'hazel', name: 'Hazel bush', species: 'Common Hazel', seed: 6, height: 1.25, crown: 'blobs', k: 6, kf: 2.1, flat: .65, trunk: null, pal: 'hazel', branches: 0, wScale: .95 },
 ];
 
-// ---------- geometry builder (non-shared verts per face is not needed: material is flat shaded) ----------
-class Mesh {
-  constructor() { this.p = []; this.c = []; this.i = []; }
-  v(x, y, z, col) { this.p.push(x, y, z); this.c.push(...col); return this.p.length / 3 - 1; }
-  tri(a, b, c) { this.i.push(a, b, c); }
-  get tris() { return this.i.length / 3; }
-}
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const norm = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-
-// tapered tube along points[] with radii[] (sides-gon), open at the bottom, closed at the tip
-function tube(m, pts, radii, sides, colAt, tipCap = true) {
-  const rings = [];
-  for (let k = 0; k < pts.length; k++) {
-    const t = norm(sub(pts[Math.min(k + 1, pts.length - 1)], pts[Math.max(k - 1, 0)]));
-    let u = norm(cross(t, Math.abs(t[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), w = cross(t, u);
-    const ring = [];
-    for (let s = 0; s < sides; s++) {
-      const a = (s / sides) * Math.PI * 2 + k * .3, cs = Math.cos(a) * radii[k], sn = Math.sin(a) * radii[k];
-      ring.push(m.v(pts[k][0] + u[0] * cs + w[0] * sn, pts[k][1] + u[1] * cs + w[1] * sn, pts[k][2] + u[2] * cs + w[2] * sn, colAt(k / (pts.length - 1))));
-    }
-    rings.push(ring);
-  }
-  for (let k = 0; k < rings.length - 1; k++)
-    for (let s = 0; s < sides; s++) {
-      const a = rings[k][s], b = rings[k][(s + 1) % sides], c = rings[k + 1][s], d = rings[k + 1][(s + 1) % sides];
-      m.tri(a, b, c); m.tri(b, d, c);
-    }
-  if (tipCap) {
-    const last = rings[rings.length - 1], tip = m.v(...pts[pts.length - 1], colAt(1));
-    for (let s = 0; s < sides; s++) m.tri(last[s], last[(s + 1) % sides], tip);
-  }
-}
-
-// icosahedron blob (detail 0, 20 tris), vertex jitter + random orientation
 const PHI = (1 + Math.sqrt(5)) / 2;
 const ICO_V = [[-1, PHI, 0], [1, PHI, 0], [-1, -PHI, 0], [1, -PHI, 0], [0, -1, PHI], [0, 1, PHI], [0, -1, -PHI], [0, 1, -PHI], [PHI, 0, -1], [PHI, 0, 1], [-PHI, 0, -1], [-PHI, 0, 1]].map(norm);
 const ICO_F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
@@ -101,28 +62,6 @@ function tier(m, cx, cz, yBase, h, rad, rand, palette, k) {
     ring.push(m.v(cx + Math.cos(a) * rr, yBase + droop, cz + Math.sin(a) * rr, col.map(ch => Math.min(255, Math.round(ch * (1.12 + .1 * k))))));
   }
   for (let s = 0; s < sides; s++) m.tri(ring[s], ring[(s + 1) % sides], apex);
-}
-
-// ---------- k-means ----------
-function kmeans(pts, k, rand) {
-  const cs = [pts[Math.floor(rand() * pts.length)].slice()];
-  while (cs.length < k) { // farthest-point init
-    let best = -1, bd = -1;
-    for (let i = 0; i < pts.length; i += 3) { const d = Math.min(...cs.map(c => Math.hypot(pts[i][0] - c[0], pts[i][1] - c[1], pts[i][2] - c[2]))); if (d > bd) { bd = d; best = i; } }
-    cs.push(pts[best].slice());
-  }
-  let lab = new Array(pts.length).fill(0);
-  for (let it = 0; it < 12; it++) {
-    for (let i = 0; i < pts.length; i++) { let bi = 0, bd = 1e9; for (let c = 0; c < k; c++) { const d = (pts[i][0] - cs[c][0]) ** 2 + (pts[i][1] - cs[c][1]) ** 2 + (pts[i][2] - cs[c][2]) ** 2; if (d < bd) { bd = d; bi = c; } } lab[i] = bi; }
-    const sum = cs.map(() => [0, 0, 0, 0]);
-    pts.forEach((p, i) => { const s = sum[lab[i]]; s[0] += p[0]; s[1] += p[1]; s[2] += p[2]; s[3]++; });
-    sum.forEach((s, c) => { if (s[3]) cs[c] = [s[0] / s[3], s[1] / s[3], s[2] / s[3]]; });
-  }
-  return cs.map((c, ci) => {
-    const mem = pts.filter((_, i) => lab[i] === ci);
-    const sd = [0, 1, 2].map(a => Math.sqrt(mem.reduce((s, p) => s + (p[a] - c[a]) ** 2, 0) / Math.max(1, mem.length)));
-    return { c, sd, n: mem.length };
-  }).filter(b => b.n > 8);
 }
 
 // ---------- build one variant ----------
