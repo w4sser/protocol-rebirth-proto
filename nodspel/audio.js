@@ -1,7 +1,7 @@
-import {bitAccompaniesRaid} from './bit-presence.js?v=2.29.3';
-import {prepareCombatAudio,waitForCombatAudio} from './audio-ready.js?v=2.29.3';
-import '../data/audio.js?v=2.29.3';
-import '../ui/audio.js?v=2.29.3';
+import {bitAccompaniesRaid} from './bit-presence.js?v=2.29.4';
+import {prepareCombatAudio,waitForCombatAudio} from './audio-ready.js?v=2.29.4';
+import '../data/audio.js?v=2.29.4';
+import '../ui/audio.js?v=2.29.4';
 export const audio=globalThis.PR_AUDIO;
 // ESM side-effect imports have no currentScript. Resolve assets relative to this module.
 audio.baseUrl=new URL('../assets/audio/',import.meta.url).href;

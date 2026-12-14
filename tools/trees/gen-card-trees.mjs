@@ -68,7 +68,10 @@ function build(t) {
     const k = Math.round(f * t.rows), h = hash(k * 3.7 + t.seed), up = f > .8;
     return h > .6 || up && h > .35 ? PAL.birchDark : mix(PAL.birchWhite, PAL.birchGrey, hash(k + 9));
   };
-  tube(w, tp.map(q => T(q.c)), tp.map((q, k) => Math.max(.035, q.r * ws * t.trunkThick) * (k === 0 ? 1.15 : 1)), 6, trunkCol, true);
+  const trunkR = tp.map((q, k) => Math.max(.035, q.r * ws * t.trunkThick) * (k === 0 ? 1.15 : 1));
+  // Scots pine: the generator's root flare (x1.15 base) read as a thick foot, so the base ring is only slightly wider than the ring above it.
+  if (!birch) trunkR[0] = Math.min(trunkR[0], trunkR[1] * 1.2);
+  tube(w, tp.map(q => T(q.c)), trunkR, 6, trunkCol, true);
   const br = paths.filter(p => p.level === 1).map(p => ({ p, len: Math.hypot(...sub(p.cen[p.cen.length - 1], p.cen[0])) * s })).filter(b => b.len >= .5).sort((a, b) => b.len - a.len).slice(0, t.branches);
   for (const { p } of br) { const q = pick(p, 2); tube(w, q.map(z => T(z.c)), q.map((z, k) => Math.max(.018, z.r * ws * (1 - k * .25))), 4, f => birch ? mix(PAL.birchGrey, PAL.birchDark, f) : mix(PAL.barkLow, PAL.barkHigh, .5 + f * .4), true); }
 
@@ -99,6 +102,10 @@ function build(t) {
         u = rot([0, 1, 0], r, (rand() - .5) * .6);
         const tilt = (rand() - .5) * .5; r = rot(r, [0, 1, 0], tilt);
       }
+      // Scots pine: lower crown a bit narrower and smaller, so the silhouette tapers instead of bulging at the bottom
+      const hy = birch ? 1 : clamp((cl.c[1] - yLo) / Math.max(.01, yHi - yLo), 0, 1);
+      const taper = birch ? 1 : .78 + .22 * Math.min(1, hy / .45);
+      if (!birch) { center[0] *= taper; center[2] *= taper; hw *= .88 + .12 * Math.min(1, hy / .45); hh *= .88 + .12 * Math.min(1, hy / .45); }
       const cell = Math.floor(rand() * 4), cu = (cell % 2) * 127, cv = Math.floor(cell / 2) * 127;
       const corners = [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]];
       const base = L.p.length / 3, jitter = (rand() - .5) * .12, tone = (rand() - .5) * .14;
