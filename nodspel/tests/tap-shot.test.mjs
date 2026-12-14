@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createRound} from '../round.js?v=2.29.1';
-import {RULES} from '../levels.js?v=2.29.1';
-import {createWeapon,fireAimedWeapon,stepWeapon,steerShot} from '../weapon.js?v=2.29.1';
+import {createRound} from '../round.js?v=2.30.0';
+import {RULES} from '../levels.js?v=2.30.0';
+import {createWeapon,fireAimedWeapon,stepWeapon,steerShot} from '../weapon.js?v=2.30.0';
 const origin={x:0,z:0},facing={x:1,z:0};
 const foe=(id,x,z)=>({id,kind:'enemy',type:'grunt',aggro:true,active:true,x,z,r:.48,health:10,facing:0});
 function arena(enemies=[],spreadDegrees=0,rand=()=>.5){
@@ -76,8 +76,9 @@ test('real fire path buffers tap mode and selects its target when hitstop ends',
     playerSolids:[],playerMoving:false,tutorialOpen:false,resultPending:false,inputPaused:()=>false,tickRound:()=>{},gameClock:()=>100,
     $:()=>({hidden:true,classList:{add(){}}}),
     fireAimedWeapon:(...args)=>{shots.push(fireAimedWeapon(...args));return null;},
+    shotReadyIn:()=>Infinity,RULES, // the mocked shot never lands, and a dry weapon is never buffered
   });
-  vm.runInContext('let pendingShot=null;'+block(source.indexOf('function fire(')),ctx);
+  vm.runInContext('let pendingShot=null,bufferedShot=null;'+block(source.indexOf('function fire(')),ctx);
   a.round.hitstopUntil=40;ctx.fire(true);assert.equal(shots.length,0);
   // Target moves after gesture release, before the actual shot.
   a.round.level.enemies[0].x=0;a.round.level.enemies[0].z=4;

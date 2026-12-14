@@ -1,9 +1,9 @@
 // @hot stepWeapon assistAim playerShotObstacles steerShot
-import {audioEvent} from './audio.js?v=2.29.1';
-import {PERKS,perkState,hasPerk,logCombat,reloadInterval} from './perks.js?v=2.29.1';
-import {RULES} from './levels.js?v=2.29.1';
-import {traceTargets,movePlayer,aimConePoints,shotContact} from './physics.mjs?v=2.29.1';
-import {activateNode,hitEnemy,tickRound,alertEnemy,detonateDrum,shootJunction,shootShelf} from './round.js?v=2.29.1-ftue-opening-v1';
+import {audioEvent} from './audio.js?v=2.30.0';
+import {PERKS,perkState,hasPerk,logCombat,reloadInterval} from './perks.js?v=2.30.0';
+import {RULES} from './levels.js?v=2.30.0';
+import {traceTargets,movePlayer,aimConePoints,shotContact} from './physics.mjs?v=2.30.0';
+import {activateNode,hitEnemy,tickRound,alertEnemy,detonateDrum,shootJunction,shootShelf} from './round.js?v=2.30.0-ftue-opening-v1';
 
 // Lean over only the low cover beside the original shooter, never cover near a flying bullet.
 export function playerShotObstacles(origin,obstacles){
@@ -157,6 +157,14 @@ export function weaponRule(weapon){return weapon?.rule??RULES.weapon;}
 export function createWeapon(totalAmmo=Infinity,stats=null){
   const rule={...RULES.weapon,...(stats||{})},ammo=Math.min(rule.capacity,totalAmmo);
   return {rule,id:stats?.id??'basic_carbine',ammo,reserve:totalAmmo-ammo,reloadAt:null,nextShotAt:0,nextId:0,projectiles:[]};
+}
+// Milliseconds until fireWeapon would accept a shot: 0 = ready now, Infinity = empty with nothing to reload.
+export function shotReadyIn(weapon,now,round){
+  tickWeapon(weapon,now,round);
+  const interval=Math.max(0,weapon.nextShotAt-now);
+  if(weapon.ammo>0)return interval;
+  if(weapon.reloadAt===null)return Infinity;
+  return Math.max(interval,weapon.reloadAt-now);
 }
 export function tickWeapon(weapon,now,round){
   if(round?.pauseAt!=null)return;
