@@ -59,6 +59,6 @@ test('matching low-resource runs reach level two with more health and ammo after
 test('kill health and ammo never exceed their caps',()=>{
   const r=createRound('caps',0),w=createWeapon();r.health=95;r.level.nodes=[];
   const foe=r.level.enemies[0];foe.x=3;foe.z=0;foe.health=1;
-  fireWeapon(w,{x:0,z:0},{x:1,z:0},0);w.ammo=3;
-  stepWeapon(w,r,100,.3,[]);assert.equal(r.health,100);assert.equal(w.ammo,3);assert.equal(w.reloadAt,null);
+  fireWeapon(w,{x:0,z:0},{x:1,z:0},0);w.ammo=RULES.weapon.capacity;
+  stepWeapon(w,r,100,.3,[]);assert.equal(r.health,100);assert.equal(w.ammo,RULES.weapon.capacity);assert.equal(w.reloadAt,null);
 });

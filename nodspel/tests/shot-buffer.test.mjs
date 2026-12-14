@@ -25,9 +25,9 @@ test('shotReadyIn: ready now, between shots, reloading, and dry',()=>{
 });
 
 test('magazine A/B override keeps total ammo and respects the clamp',()=>{
-  const w=createWeapon(30,null);applyMagOverride(w,6);
-  assert.equal(w.rule.capacity,6);assert.equal(w.ammo,6);assert.equal(w.ammo+w.reserve,30);
-  assert.equal(RULES.weapon.capacity,3,'the shared default is untouched');
+  const base=RULES.weapon.capacity,w=createWeapon(30,null);applyMagOverride(w,4);
+  assert.equal(w.rule.capacity,4);assert.equal(w.ammo,4);assert.equal(w.ammo+w.reserve,30);
+  assert.equal(RULES.weapon.capacity,base,'the shared default is untouched');
   // Six back-to-back shots inside one reload interval all fire; the seventh has nothing left.
   const quick=createWeapon(30,{...RULES.weapon,id:'basic_carbine',reloadMs:5000,shotIntervalMs:80});applyMagOverride(quick,6);
   let t=0,fired=0;while(fireWeapon(quick,pos,dir,t)){fired++;t+=80;}
