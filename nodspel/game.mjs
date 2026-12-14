@@ -53,7 +53,7 @@ import {createInfilKit,activeWeapon,swapWeapon,autoSwapIfDry,kitDry,ammoLeft,sho
 import {buildWorld,setNodeHold} from './world.js?v=2.30.0-ftue-opening-v1-glacial-merge1';
 import {buildPaintedShrubs} from './archipelago-painted-trees.mjs?v=2.30.0';
 import {RULES,totalNodes,hazardState,hazardTiming,extractScrapBonus} from './levels.js?v=2.30.0';
-import {createWeapon,fireAimedWeapon,shotReadyIn,stepWeapon,assistAim,assistPreview,playerDisplaced,playerShotObstacles} from './weapon.js?v=2.30.0-ftue-opening-v1';
+import {createWeapon,fireAimedWeapon,shotReadyIn,applyMagOverride,stepWeapon,assistAim,assistPreview,playerDisplaced,playerShotObstacles} from './weapon.js?v=2.30.0-ftue-opening-v1';
 import {beginAim,dragAim,stepAim,releaseAim,facingDirection,stickOffset,finishGesture} from './controls.js?v=2.30.0';
 // import {readOrder,raidResult,resultJSON} from './raid.js?v=2.30.0';
 import {bagText,bagItems,ITEM_NAMES} from './raid.js?v=2.30.0';
@@ -302,6 +302,8 @@ let AREA_SEL=COOP_SESSION?(COOP_SESSION.area==='archipelago'?'archipelago':'bunk
 if(_infilArea.persistArea){try{localStorage.setItem('nr_area',AREA_PARAM);}catch{}}
 let TOWN=null,PINE=null;
 const DEBUG=new URLSearchParams(location.search).has('debug');
+// Magazine A/B for playtests: ?mag=6 sticks on this device until ?mag=0. Solo raids only.
+const MAG_OVERRIDE=(()=>{try{const q=new URLSearchParams(location.search).get('mag');if(q!=null){if(+q>0)localStorage.setItem('pr.playtest.mag',q);else localStorage.removeItem('pr.playtest.mag');}return +(localStorage.getItem('pr.playtest.mag')||0);}catch{return 0;}})();
 const raidProfiler=createRaidProfiler();
 // Seed label is a dev-only overlay: needs ?debug=1&seed-label=1, never plain ?debug=1.
 const SEED_LABEL=DEBUG&&new URLSearchParams(location.search).get('seed-label')==='1';
@@ -1740,7 +1742,7 @@ function reset(requestedSeed){
     device:buildDeviceInfo({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,coarsePointer:(navigator.maxTouchPoints??0)>0,userAgent:navigator.userAgent})});
   // stepDepthRaid only emits 'area-entered' for zone 2+; zone 1 starts here.
   if(round.depth)recordAreaEntered(runLog,1,0);
-  if(ddaEligible()){ddaState=checkDdaLapse(ddaState,Date.now(),localStorage);applyDifficulty(round.level,ddaState.knobs);if(round.depth)scaleDepthRules(round.level,ddaState.knobs);round.lootMul=ddaLootMultiplier(ddaState);}if(!round.level.big&&launch.intro&&AREA_SEL==='bunker')applyIntroEncounter(round.level,launch.goal);if(!round.level.big&&!launch.intro&&AREA_SEL==='bunker')applyFirstPayoff(round.level,launch.payoff,launch.bag);initFtueRound(round,launch,localStorage);initEquip(round,{weapon:launch.weapon?.id,gear:launch.gear,armorShield:launch.armorShield});weapon=createWeapon(RULES.loadout.ammo,launch.weapon);if(INFILTRATE){round.infilKit=createInfilKit(INFIL_STYLE==='combat');weapon=activeWeapon(round.infilKit);}round.weaponState=weapon;round.kit={...launch.kit};initTool(round,INFILTRATE?infilSmokeLaunch():launch.tool);cancelToolDrag();clearToolFx();setupWeaponHUD();viewport.classList.remove('round-ended','damaged','low-hp');hitUntil=0;shakes.length=0;pendingShot=null;bufferedShot=null;previousGameClock=null;$('#round-over').hidden=true;$('#time-left').textContent=`${Math.floor(round.durationMs/60000)}:${String(Math.round(round.durationMs/1000)%60).padStart(2,'0')}`;$('.timer').classList.remove('urgent','warn');loadLevel();
+  if(ddaEligible()){ddaState=checkDdaLapse(ddaState,Date.now(),localStorage);applyDifficulty(round.level,ddaState.knobs);if(round.depth)scaleDepthRules(round.level,ddaState.knobs);round.lootMul=ddaLootMultiplier(ddaState);}if(!round.level.big&&launch.intro&&AREA_SEL==='bunker')applyIntroEncounter(round.level,launch.goal);if(!round.level.big&&!launch.intro&&AREA_SEL==='bunker')applyFirstPayoff(round.level,launch.payoff,launch.bag);initFtueRound(round,launch,localStorage);initEquip(round,{weapon:launch.weapon?.id,gear:launch.gear,armorShield:launch.armorShield});weapon=createWeapon(RULES.loadout.ammo,launch.weapon);if(MAG_OVERRIDE&&!COOP_SESSION)applyMagOverride(weapon,MAG_OVERRIDE);if(INFILTRATE){round.infilKit=createInfilKit(INFIL_STYLE==='combat');weapon=activeWeapon(round.infilKit);}round.weaponState=weapon;round.kit={...launch.kit};initTool(round,INFILTRATE?infilSmokeLaunch():launch.tool);cancelToolDrag();clearToolFx();setupWeaponHUD();viewport.classList.remove('round-ended','damaged','low-hp');hitUntil=0;shakes.length=0;pendingShot=null;bufferedShot=null;previousGameClock=null;$('#round-over').hidden=true;$('#time-left').textContent=`${Math.floor(round.durationMs/60000)}:${String(Math.round(round.durationMs/1000)%60).padStart(2,'0')}`;$('.timer').classList.remove('urgent','warn');loadLevel();
   if(launch.intro&&!launch.ftue)notice(RULES.intro.tip,6000);
   if(launch.ftue){ftueMark('raidStart');if(round.ftue.line){notice(round.ftue.line);if(bitAlong)void audio.voice('hunters-inbound');}}
   if(launch.payoff&&!launch.intro&&(launch.payoff!=='free_tool'||round.tool))notice(RULES.payoff[launch.payoff].notice,5000);

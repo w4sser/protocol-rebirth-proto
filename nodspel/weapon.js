@@ -158,6 +158,14 @@ export function createWeapon(totalAmmo=Infinity,stats=null){
   const rule={...RULES.weapon,...(stats||{})},ammo=Math.min(rule.capacity,totalAmmo);
   return {rule,id:stats?.id??'basic_carbine',ammo,reserve:totalAmmo-ammo,reloadAt:null,nextShotAt:0,nextId:0,projectiles:[]};
 }
+// Playtest A/B (Robert, 14 Dec 2026): swap the magazine size of the live weapon. Clamped like any weapon
+// stat; rounds move between magazine and reserve so the raid's total ammo is unchanged. null = no change.
+export function applyMagOverride(weapon,mag){
+  const n=Math.round(Number(mag));if(!weapon||!Number.isFinite(n)||n<=0)return false;
+  const [lo,hi]=RULES.weaponClamp.capacity,capacity=Math.max(lo,Math.min(hi,n)),total=weapon.ammo+weapon.reserve;
+  weapon.rule={...weaponRule(weapon),capacity};weapon.ammo=Math.min(capacity,total);weapon.reserve=total-weapon.ammo;
+  return true;
+}
 // Milliseconds until fireWeapon would accept a shot: 0 = ready now, Infinity = empty with nothing to reload.
 export function shotReadyIn(weapon,now,round){
   tickWeapon(weapon,now,round);
