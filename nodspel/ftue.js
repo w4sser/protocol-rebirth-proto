@@ -1,6 +1,6 @@
-import {RULES,generateLevel} from './levels.js?v=2.31.0';
+import {RULES,generateLevel} from './levels.js?v=2.32.0';
 // Load the authored config after levels imports its original config snapshot.
-import '../data/raid-ftue.js?v=2.31.0-ftue-opening-v1';
+import '../data/raid-ftue.js?v=2.32.0-ftue-opening-v1';
 
 export const FTUE=globalThis.DATA.raidFtue;
 export function ftueAssist(attempts){
