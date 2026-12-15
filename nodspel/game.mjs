@@ -318,6 +318,9 @@ function warmRender(){
   finally{
     for(const m of extra)scene.remove(m);for(const o of shown)o.visible=false;for(const o of unculled)o.frustumCulled=true;
     fpsGraceUntil=performance.now()+3000;
+    // The game clock skips the warm-up: a multi-second frame must not run out timed things (FTUE hints,
+    // cards, cooldowns) or hand the simulation a time jump. Co-op runs on the server's clock.
+    {const spent=performance.now()-started;if(round&&round.pauseAt==null&&!NET&&spent>0)round.pausedMs=(round.pausedMs??0)+spent;}
     // A warm-up while the level card is up (enemy GLBs landing) must not eat the card's time.
     if(levelIntroTimer!=null){const spent=performance.now()-started;clearTimeout(levelIntroTimer);levelIntroEndsAt+=spent;
       levelIntroTimer=setTimeout(levelIntroFinish,Math.max(0,levelIntroEndsAt-performance.now()));}
