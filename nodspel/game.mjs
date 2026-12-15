@@ -97,7 +97,7 @@ import {applyCoopLevelDefaults,scaleEnemiesForSquad,levelFingerprint,COOP_CONTEX
 import {createCoopAvatars} from './coop-avatars.mjs?v=2.32.0';
 // Playtest performance log (Paused / Settings > Performance log). Off unless switched on on this device.
 const perfLog=createPerfLog();watchLoads(THREE.DefaultLoadingManager,perfLog);
-let shaderWarmPending=false; // see warmRender()
+let shaderWarmPending=false,shaderWarmAt=0; // see warmRender()
 const keys=new Set(),sticks=[],fireInputGate=createFireInputGate();let mouseDown=false;
 
 // File integration is paused; no order fetch or result export runs.
@@ -302,7 +302,8 @@ function prewarmShaders(){
 // The warm-up renders one real frame with every object visible and unculled, right before the normal
 // render of the same frame, which then draws over it, so nothing odd is ever shown. It runs after level
 // builds and whenever new materials arrive (enemy GLBs, the deferred PBR environment bake).
-addEventListener('pr:materials-changed',()=>{shaderWarmPending=true;});
+// Debounced: several enemy GLBs land within moments of each other; warm them in one render, not one each.
+addEventListener('pr:materials-changed',()=>{shaderWarmAt=performance.now()+250;});
 function warmRender(){
   const shown=[],unculled=[],extra=[new THREE.Mesh(bulletGeometry,bulletMaterial),new THREE.Mesh(bulletGeometry,enemyBulletMaterial)];
   const started=performance.now(),programsBefore=renderer.info.programs?.length??0;
@@ -2772,7 +2773,7 @@ function renderFrame(dtForDust){
   if(dust){dust.points.position.set(position.x,0,position.z);dust.update(dtForDust,elapsed);}
   const measuring=DEBUG&&raidProfiler.active,autoReset=renderer.info.autoReset;
   if(measuring){renderer.info.autoReset=false;renderer.info.reset();}
-  if(shaderWarmPending){shaderWarmPending=false;warmRender();}
+  if(shaderWarmPending||(shaderWarmAt>0&&performance.now()>=shaderWarmAt)){shaderWarmPending=false;shaderWarmAt=0;warmRender();}
   try{if(postFX)postFX.render();else renderer.render(scene,camera);}
   finally{if(measuring){raidProfiler.frame(performance.now(),renderer.info.render.calls);renderer.info.autoReset=autoReset;}}
 }
