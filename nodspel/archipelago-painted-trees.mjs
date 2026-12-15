@@ -85,7 +85,7 @@ export function paintedArchipelagoTree(spot,{low=false}={}){
 let graniteTex=null;
 function paintedGraniteTexture(){
   if(!graniteTex&&typeof document!=='undefined'){
-    graniteTex=new THREE.TextureLoader().load(new URL('../assets/env/surfaces/archipelago/granite.jpg?v=2.33.0',import.meta.url).href);
+    graniteTex=new THREE.TextureLoader().load(new URL('../assets/env/surfaces/archipelago/granite.jpg?v=2.33.1',import.meta.url).href);
     graniteTex.wrapS=graniteTex.wrapT=THREE.RepeatWrapping;graniteTex.colorSpace=THREE.SRGBColorSpace;
   }
   return graniteTex;
