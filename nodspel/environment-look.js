@@ -53,6 +53,8 @@ function bakeNow(){
   try{pbrEnvMap=createEnvironmentMap(pbrRenderer);}catch(e){console.warn('Environment map skipped',e);pbrFailed=true;}
   for(const [material,intensity] of pendingPbr)assignEnv(material,intensity);
   pendingPbr.clear();
+  // Every PBR material now needs its env-mapped shader: let the game warm them up in one go.
+  globalThis.dispatchEvent?.(new Event('pr:materials-changed'));
 }
 // Start no earlier than this after the first request: the bunker's level card (LEVEL_INTRO_MS 1200) is up
 // during the first idle moment, and a software-WebGL bake there blocks the main thread past its hide timer.
