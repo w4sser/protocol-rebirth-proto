@@ -6,7 +6,7 @@
 // (translucency) term and a gentle vertex-shader sway. Alpha TEST only (no blending, no sorting). One InstancedMesh for the wood
 // and one for the foliage of each tree, so the whole pair of species costs 4 draw calls however many trees stand on the island.
 import * as THREE from './vendor/three.module.js';
-import {CARD_TREE_DATA} from './archipelago-card-trees-data.mjs?v=2.29.5';
+import {CARD_TREE_DATA} from './archipelago-card-trees-data.mjs?v=2.29.6';
 
 const TAU=Math.PI*2;
 function hash(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
@@ -61,6 +61,26 @@ function pineCell(g,ox,oy,r){
   for(let i=0;i<40;i++){const a=r()*TAU,L=50+r()*62;g.strokeStyle=grey(.6+r()*.4);g.lineWidth=2.4;g.beginPath();g.moveTo(cx,cy);g.quadraticCurveTo(cx+Math.cos(a+.12)*L*.5,cy+Math.sin(a+.12)*L*.5,cx+Math.cos(a)*L,cy+Math.sin(a)*L);g.stroke();}
   g.fillStyle=grey(.62);g.beginPath();g.arc(cx,cy,38,0,TAU);g.fill();
 }
+function pineCushionCell(g,ox,oy,r){
+  // v4: soft needle cushion. A filled, slightly lobed pad with short needle tufts around its rim (no long spikes), so a clump reads as a soft mass.
+  const cx=ox+128,cy=oy+128,lobes=11+Math.floor(r()*3),ph=r()*TAU;
+  const rim=a=>92+9*Math.sin(a*lobes+ph)+5*Math.sin(a*5+ph*2);
+  // short needles poking out of the rim, kept stubby and wide
+  for(let i=0;i<46;i++){
+    const a=(i/46)*TAU+r()*.12,R=rim(a),L=R+10+r()*16,w=.055+r()*.03;
+    g.fillStyle=grey(.7+r()*.25);g.beginPath();
+    g.moveTo(cx+Math.cos(a-w)*R*.8,cy+Math.sin(a-w)*R*.8);g.lineTo(cx+Math.cos(a)*L,cy+Math.sin(a)*L);g.lineTo(cx+Math.cos(a+w)*R*.8,cy+Math.sin(a+w)*R*.8);g.fill();
+  }
+  // body: darker underside, lighter top
+  for(const [val,sc,dy] of [[.66,1,4],[.86,.9,-3],[1,.72,-8]]){
+    g.fillStyle=grey(val);g.beginPath();
+    for(let i=0;i<=72;i++){const a=i/72*TAU,R=rim(a)*sc;const x=cx+Math.cos(a)*R,y=cy+dy+Math.sin(a)*R*.86;i?g.lineTo(x,y):g.moveTo(x,y);}
+    g.fill();
+  }
+  // inner needle texture: short strokes radiating outward
+  g.lineCap='round';
+  for(let i=0;i<70;i++){const a=r()*TAU,R0=18+r()*50,R1=R0+14+r()*18;g.strokeStyle=grey(.55+r()*.4,.8);g.lineWidth=2.6;g.beginPath();g.moveTo(cx+Math.cos(a)*R0,cy+Math.sin(a)*R0*.86);g.lineTo(cx+Math.cos(a)*R1,cy+Math.sin(a)*R1*.86);g.stroke();}
+}
 function birchCell(g,ox,oy,r){
   // hanging sprigs: thin dark twigs from the top edge with many small pointed leaves; the gaps make the crown airy
   const leaf=(x,y,a,s,val)=>{
@@ -84,7 +104,7 @@ function atlas(kind){
   let tex=null;
   if(typeof document!=='undefined'){
     const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d'),r=rnd(kind==='pine'?91:57);
-    for(let i=0;i<4;i++)(kind==='pine'?pineCell:birchCell)(g,(i%2)*256,Math.floor(i/2)*256,r);
+    for(let i=0;i<4;i++)(kind==='pine'?pineCushionCell:birchCell)(g,(i%2)*256,Math.floor(i/2)*256,r);
     tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=2;tex.userData.shared=true;
   }
   atlases.set(kind,tex);return tex;
