@@ -108,7 +108,7 @@ const raidOrder=readOrder(await orderResponse.json());
 let latestResult=null,resultURL=null;
 */
 let resultPending=false;
-let levelIntroTimer=null,levelIntroArmed=null,raidGateOpen=false;
+let levelIntroTimer=null,levelIntroArmed=null,raidGateOpen=false,levelIntroEndsAt=0,levelIntroFinish=null;
 // Depth Raid prototype (PR1): the zone timer/pips/beam stay hidden until the one-time BIT intro card
 // (or, for a profile that already saw it, immediately) reveals them -- bit-introduces-systems-first.
 let depthHudRevealed=false,depthIntroShownThisSession=false;
@@ -318,6 +318,9 @@ function warmRender(){
   finally{
     for(const m of extra)scene.remove(m);for(const o of shown)o.visible=false;for(const o of unculled)o.frustumCulled=true;
     fpsGraceUntil=performance.now()+3000;
+    // A warm-up while the level card is up (enemy GLBs landing) must not eat the card's time.
+    if(levelIntroTimer!=null){const spent=performance.now()-started;clearTimeout(levelIntroTimer);levelIntroEndsAt+=spent;
+      levelIntroTimer=setTimeout(levelIntroFinish,Math.max(0,levelIntroEndsAt-performance.now()));}
     perfLog.note('shader warm-up',`+${(renderer.info.programs?.length??0)-programsBefore} shaders in ${Math.round(performance.now()-started)} ms`,performance.now());
   }
 }
@@ -1754,11 +1757,9 @@ function showLevelIntro(){
   $('#level-intro').hidden=false;
   // The card's time starts once a frame has been drawn under it and no start gate is up: the first frame
   // of a level carries the shader warm-up (1.8 s on an iPhone), which used to eat the whole card.
-  levelIntroArmed=()=>{levelIntroTimer=setTimeout(()=>{
-    levelIntroTimer=null;
-    $('#level-intro').hidden=true;
-    resumePick(forRound,Date.now());
-  },LEVEL_INTRO_MS);};
+  levelIntroArmed=()=>{
+    levelIntroFinish=()=>{levelIntroTimer=null;$('#level-intro').hidden=true;resumePick(forRound,Date.now());};
+    levelIntroEndsAt=performance.now()+LEVEL_INTRO_MS;levelIntroTimer=setTimeout(levelIntroFinish,LEVEL_INTRO_MS);};
 }
 // Per-player adaptive difficulty (docs/difficulty-bots.md §3). Loaded once; applied at raid
 // generation only (never mid-fight) and never during FTUE/intro -- see ddaEligible() below.
