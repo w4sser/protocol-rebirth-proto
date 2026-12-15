@@ -1,4 +1,4 @@
-// Leaf-card Archipelago trees (PRB-17). Default Archipelago trees since 2.29.8; ?trees=painted brings back the painted ones, ?trees=cards shows both.
+// Leaf-card Archipelago trees (PRB-17). Default Archipelago trees since 2.30.1; ?trees=painted brings back the painted ones, ?trees=cards shows both.
 // Two trees, a Scots pine and a silver birch. Structure (trunk, branches, where the foliage clusters sit) comes from ProcThreeTree
 // (MIT, third_party/). The crown is the standard stylised-foliage recipe: many small intersecting alpha-cutout quads ("cards")
 // painted with a procedural leaf-cluster texture (canvas, no external assets), with SPHERIZED normals baked per vertex so the
@@ -6,13 +6,13 @@
 // (translucency) term and a gentle vertex-shader sway. Alpha TEST only (no blending, no sorting). One InstancedMesh for the wood
 // and one for the foliage of each tree, so the whole pair of species costs 4 draw calls however many trees stand on the island.
 import * as THREE from './vendor/three.module.js';
-import {CARD_TREE_DATA} from './archipelago-card-trees-data.mjs?v=2.29.8';
+import {CARD_TREE_DATA} from './archipelago-card-trees-data.mjs?v=2.30.1';
 
 const TAU=Math.PI*2;
 function hash(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
 const lin=c=>{const v=c/255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);};
 
-// Default (2.29.8): card pines instead of the painted trees. ?trees=painted keeps the painted trees (and ?trees=test|lineup the blob test);
+// Default (2.30.1): card pines instead of the painted trees. ?trees=painted keeps the painted trees (and ?trees=test|lineup the blob test);
 // ?trees=cards puts a card pine beside each painted tree for comparison.
 export function cardTreesMode(search=typeof location!=='undefined'?location.search:''){
   const v=new URLSearchParams(search).get('trees');

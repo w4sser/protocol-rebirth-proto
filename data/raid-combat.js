@@ -16,6 +16,10 @@ RAID_COMBAT_ROOT.DATA.raidCombat = Object.freeze({
   movingAssistAngleDegrees: 7,
   movingAssistWidth: 0.7,
   movingHomingDegreesPerSecond: 30,
+  // Controls feel (Robert, 14 Dec 2026: "not every shot goes off"). A release that lands while the
+  // weapon is between shots or reloading is held this long and fires the moment the weapon is ready,
+  // instead of being dropped.
+  shotBufferMs: 200,
   movementEpsilon: 0.000001,
   turretFanDegrees: [-15, 0, 15]
 });

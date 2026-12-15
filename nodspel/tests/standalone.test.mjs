@@ -14,7 +14,7 @@ test('marked level two crate supplies loot without changing unlimited reserve',(
     const r=createRound(`supplies-${i}`,0);r.level=generateLevel(2,r.seed);
     const box=r.level.lootBoxes.find(b=>b.marked),w=createWeapon(Infinity);
     assert.ok(Object.keys(RULES.loot.weights[1]).includes(box.item));collectLoot(r,box,1,w);
-    assert.equal(w.reserve,Infinity);assert.equal(w.ammo,3);
+    assert.equal(w.reserve,Infinity);assert.equal(w.ammo,RULES.weapon.capacity);
     if(gearSlotOf(box.item)==='weapon'){
       assert.equal(r.equip.weapon,null,'weapon pickup waits for a choice, even with the starter');
       assert.equal(r.weaponOffer.item,box.item);assert.equal(box.collected,false);
