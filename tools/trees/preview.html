@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>Generated Archipelago trees</title><body style="margin:0;background:#222"><canvas id="c" width="1266" height="585"></canvas>
+<script type="module">
+import * as THREE from '/nodspel/vendor/three.module.js';
+import {TREE_DATA} from '/nodspel/archipelago-generated-trees-data.mjs';
+// Review lineup: the generated trees on flat meadow, seen through the raid camera angle (offset 17,23,17, halfHeight 6).
+// Lighting is an approximation of the game's, not the real rig. Open at /tools/trees/preview.html (serve the repo root).
+const u8=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+const lin=c=>{const v=c/255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);};
+const cv=document.getElementById('c'),r=new THREE.WebGLRenderer({canvas:cv,antialias:true});r.shadowMap.enabled=true;
+const s=new THREE.Scene();s.background=new THREE.Color('#5e7f66');
+const asp=cv.width/cv.height,hh=6,cam=new THREE.OrthographicCamera(-hh*asp,hh*asp,hh,-hh,.1,100);
+cam.position.set(17,23,17).add(new THREE.Vector3(0,1.4,0));cam.lookAt(0,1.4,0);
+s.add(new THREE.HemisphereLight('#dfe9ff','#4a5a3a',1.0));
+const d=new THREE.DirectionalLight('#fff0d8',2.4);d.position.set(-8,14,6);d.castShadow=true;Object.assign(d.shadow.camera,{left:-20,right:20,top:20,bottom:-20});d.shadow.mapSize.set(2048,2048);s.add(d);
+const g=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:'#7a8c45',roughness:1}));g.rotation.x=-Math.PI/2;g.receiveShadow=true;s.add(g);
+const mat=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1});
+const gap=2.3,k=Math.SQRT1_2;
+TREE_DATA.forEach((t,i)=>{const geo=new THREE.BufferGeometry();
+ const p=new Int16Array(u8(t.pos).buffer),c=u8(t.col),ix=new Uint16Array(u8(t.idx).buffer);
+ geo.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(p,v=>v/1000),3));geo.setAttribute('color',new THREE.BufferAttribute(Float32Array.from(c,lin),3));geo.setIndex(new THREE.BufferAttribute(ix,1));
+ const m=new THREE.Mesh(geo,mat);m.castShadow=true;const o=(i-(TREE_DATA.length-1)/2)*gap;m.position.set(o*k,0,-o*k);s.add(m);});
+r.render(s,cam);window.done=true;
+</script>
