@@ -2,7 +2,7 @@
   "name": "protocol-rebirth-coop-server",
   "private": true,
   "type": "module",
-  "version": "2.32.0",
+  "version": "2.33.0",
   "engines": {"node": ">=20"},
   "scripts": {"start": "node index.mjs", "test": "node --test tests/*.test.mjs"},
   "dependencies": {"ws": "^8.18.0"}

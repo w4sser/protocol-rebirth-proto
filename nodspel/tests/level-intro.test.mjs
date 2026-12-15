@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {createRound,tickRound} from '../round.js?v=2.32.0';
-import {pausePick,resumePick,gameTime,inputPaused} from '../perks.js?v=2.32.0';
-import {levelIntroTitle,LEVEL_INTRO_MS} from '../level-intro.mjs?v=2.32.0';
+import {createRound,tickRound} from '../round.js?v=2.33.0';
+import {pausePick,resumePick,gameTime,inputPaused} from '../perks.js?v=2.33.0';
+import {levelIntroTitle,LEVEL_INTRO_MS} from '../level-intro.mjs?v=2.33.0';
 
 test('levelIntroTitle names only discrete bunker levels, not big/continuous areas',()=>{
   assert.equal(levelIntroTitle({number:1,big:false}),'BUNKER LEVEL 1');
@@ -42,7 +42,7 @@ function harness(level,search=''){
   const round={level,pauseAt:null,pausedMs:0};
   const dom={introHidden:true,introText:''};
   const els={'#level-intro-text':{set textContent(v){dom.introText=v;}},'#level-intro':{get hidden(){return dom.introHidden;},set hidden(v){dom.introHidden=v;}}};
-  const ctx=vm.createContext({round,levelIntroTitle,LEVEL_INTRO_MS:15,pausePick,resumePick,levelIntroTimer:null,
+  const ctx=vm.createContext({round,levelIntroTitle,LEVEL_INTRO_MS:15,pausePick,resumePick,levelIntroTimer:null,levelIntroArmed:null,
     $:sel=>els[sel],setTimeout,clearTimeout,Date,URLSearchParams,location:{search}});
   vm.runInContext(fn('showLevelIntro'),ctx);
   return {round,dom,ctx};
@@ -53,6 +53,11 @@ test('showLevelIntro pauses the round and blocks the view, then auto-resumes aft
   assert.equal(h.dom.introText,'BUNKER LEVEL 2');
   assert.equal(h.dom.introHidden,false);
   assert.equal(h.round.pauseAt!=null,true,'round is paused for the duration of the card');
+  // 2.33.0: the card's time only starts once renderFrame has drawn it (the first frame carries the shader warm-up).
+  await new Promise(resolve=>setTimeout(resolve,40));
+  assert.equal(h.dom.introHidden,false,'no frame drawn yet: the card stays up');
+  assert.equal(typeof h.ctx.levelIntroArmed,'function');
+  const arm=h.ctx.levelIntroArmed;h.ctx.levelIntroArmed=null;arm(); // what renderFrame does after drawing
   await new Promise(resolve=>setTimeout(resolve,40));
   assert.equal(h.dom.introHidden,true);
   assert.equal(h.round.pauseAt,null,'round resumes once the card clears');

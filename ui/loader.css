@@ -7,6 +7,8 @@
 @keyframes pr-load{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 @media(prefers-reduced-motion:reduce){.pr-loader{transition:none}.pr-loader-bar i{animation:none;width:100%;opacity:.6}}
 /* Raid audio unlock (iOS needs a real tap before Web Audio can sound): one tap target on the loader. */
-.pr-loader .boot-tap{margin-top:6px;min-width:200px;min-height:52px;padding:0 24px;border-radius:10px;border:1.5px solid var(--ad-cyan);background:color-mix(in srgb,var(--ad-cyan) 14%,var(--ad-night));color:var(--ad-bone);font:700 15px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:2px;cursor:pointer;animation:pr-tap-pulse 1.6s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
+.pr-loader .boot-tap,.raid-tap-gate .boot-tap{margin-top:6px;min-width:200px;min-height:52px;padding:0 24px;border-radius:10px;border:1.5px solid var(--ad-cyan);background:color-mix(in srgb,var(--ad-cyan) 14%,var(--ad-night));color:var(--ad-bone);font:700 15px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:2px;cursor:pointer;animation:pr-tap-pulse 1.6s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
 @keyframes pr-tap-pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ad-cyan) 40%,transparent)}50%{box-shadow:0 0 0 10px transparent}}
-@media(prefers-reduced-motion:reduce){.pr-loader .boot-tap{animation:none}}
+@media(prefers-reduced-motion:reduce){.pr-loader .boot-tap,.raid-tap-gate .boot-tap{animation:none}}
+/* Raid start gate (2.33.0): the built raid shows through; one tap anywhere unlocks audio and starts it. */
+.raid-tap-gate{position:fixed;inset:0;z-index:290;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--ad-night) 45%,transparent);cursor:pointer;-webkit-tap-highlight-color:transparent}
