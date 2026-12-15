@@ -1,6 +1,6 @@
 // Same context priority and persistent no-repeat protocol as the base summary.
-import '../data/bit-lines.js?v=2.32.0';
-import {ROUND_DURATION_MS} from './round.js?v=2.32.0';
+import '../data/bit-lines.js?v=2.33.0';
+import {ROUND_DURATION_MS} from './round.js?v=2.33.0';
 
 const reactions=new WeakMap();
 export function resultReaction(round,{rows,gear,home}){
