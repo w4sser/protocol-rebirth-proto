@@ -1207,7 +1207,8 @@ async function ftueHintsRun([w,h]){
     const r=window.__NR.round();r.health=100000;
     for(const e of r.level.enemies??[]){e.sleeping=true;e.aggro=false;}
   });
-  await page.waitForFunction("document.getElementById('ftue-hint-move')?.classList.contains('show')",{timeout:8000,polling:'raf'}).catch(()=>{});
+  // 20 s: the first frames carry the shader warm-up, which takes seconds on software GL runners.
+  await page.waitForFunction("document.getElementById('ftue-hint-move')?.classList.contains('show')",{timeout:20000,polling:'raf'}).catch(()=>{});
   const rectOf=sel=>page.$eval(sel,el=>{if(el.hidden||!el.getClientRects().length)return null;const r=el.getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom};}).catch(()=>null);
   const ov=(a,b)=>!!a&&!!b&&Math.min(a.r,b.r)-Math.max(a.l,b.l)>0&&Math.min(a.b,b.b)-Math.max(a.t,b.t)>0;
   // One atomic in-page snapshot: the hint lives only a couple of game-clock seconds, so every rect/state is read in the same
