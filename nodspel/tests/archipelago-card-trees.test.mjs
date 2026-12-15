@@ -7,18 +7,22 @@ import {cardTreesMode,planCardTrees,createCardTrees,CARD_TREE_IDS} from '../arch
 
 const b=s=>Uint8Array.from(Buffer.from(s,'base64'));
 
-test('?trees=cards / cards-only switch the card trees on; nothing else does',()=>{
-  assert.equal(cardTreesMode(''),null);
+test('card pines are the default Archipelago trees; ?trees=painted (and the blob-test flags) switch them off, ?trees=cards shows both',()=>{
+  assert.equal(cardTreesMode(''),'cards-only');
+  assert.equal(cardTreesMode('?x=1'),'cards-only');
+  assert.equal(cardTreesMode('?trees=cards-only'),'cards-only');
+  assert.equal(cardTreesMode('?trees=cards'),'cards');
+  assert.equal(cardTreesMode('?trees=painted'),null);
   assert.equal(cardTreesMode('?trees=test'),null);
   assert.equal(cardTreesMode('?trees=lineup'),null);
-  assert.equal(cardTreesMode('?trees=cards'),'cards');
-  assert.equal(cardTreesMode('?x=1&trees=cards-only'),'cards-only');
 });
 
-test('world.js loads the card trees lazily, never on the default path',()=>{
-  const src=readFileSync(new URL('../world.js',import.meta.url),'utf8');
-  assert.ok(!/^import[^\n]*archipelago-card-trees/m.test(src),'no static import');
-  assert.match(src,/CARD_TREES=typeof location!=='undefined'&&\['cards','cards-only'\]/);
+test('the card pine module is only downloaded for Archipelago (game.mjs), never statically imported by world.js',()=>{
+  const world=readFileSync(new URL('../world.js',import.meta.url),'utf8'),game=readFileSync(new URL('../game.mjs',import.meta.url),'utf8');
+  assert.ok(!/^import[^\n]*archipelago-card-trees/m.test(world),'no static import in world.js');
+  assert.ok(!/import\(['"]\.\/archipelago-card-trees/.test(world),'no dynamic import in world.js either');
+  assert.match(game,/AREA_SEL==='archipelago'&&!\['painted','test','lineup'\]\.includes\(new URLSearchParams\(location\.search\)\.get\('trees'\)\)\)\{try\{CARD_TREES=await import\('\.\/archipelago-card-trees\.mjs/);
+  assert.match(game,/buildWorld\(round\.level,scene,\{[^}]*cardTrees:CARD_TREES/);
 });
 
 test('baked card trees: a pine and a birch, a few hundred triangles, valid quads and spherized unit normals',()=>{

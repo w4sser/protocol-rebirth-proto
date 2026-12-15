@@ -1,28 +1,28 @@
-import {propReservations} from './props-placement.mjs?v=2.29.7';
+import {propReservations} from './props-placement.mjs?v=2.29.8';
 // @hot updateVfx
-import {attachEnemyModel} from './enemy-animation.js?v=2.29.7';
-import {isShieldTurret,ENEMY_COLORS} from './enemies.js?v=2.29.7';
+import {attachEnemyModel} from './enemy-animation.js?v=2.29.8';
+import {isShieldTurret,ENEMY_COLORS} from './enemies.js?v=2.29.8';
 import * as THREE from './vendor/three.module.js';
-import {RULES,hazardState,hazardTiming} from './levels.js?v=2.29.7';
-import {rarityOf,lootColor,RARITY_COLORS,RARITY_ORDER} from './rarity.js?v=2.29.7';
-import {buildTown} from './town.js?v=2.29.7';
-import {DEPTH_CLEAR_WIDTH} from './depth-level.js?v=2.29.7';
-import {paintedProp} from './bunker-surfaces.js?v=2.29.7';
-import {buildBunker,kitGroup,planKitProps,BUNKER_DIMS,LAYER,bunkerSurfaces} from './bunker.js?v=2.29.7';
-import {buildArchipelago,pineTree,propInPassage} from './archipelago.js?v=2.29.7-glacial-merge1';
-import {dressPines,dressFuelDrum,dressSupplyCrates,dressLockedDoor} from './granite-kit.js?v=2.29.7';
-import {planArchipelagoPines,archipelagoCoastalPine,setArchipelagoPineOpacity} from './archipelago-visual-v2.mjs?v=2.29.7-glacial-merge1';
-import {planPaintedTrees,paintedArchipelagoTree} from './archipelago-painted-trees.mjs?v=2.29.7';
-// PRB-17 tree test: only fetched with ?trees=test or ?trees=lineup, so default gameplay downloads and runs nothing extra.
-const CARD_TREES=typeof location!=='undefined'&&['cards','cards-only'].includes(new URLSearchParams(location.search).get('trees'))?await import('./archipelago-card-trees.mjs?v=2.29.7'):null;
-const GEN_TREES=typeof location!=='undefined'&&['test','lineup'].includes(new URLSearchParams(location.search).get('trees'))?await import('./archipelago-generated-trees.mjs?v=2.29.7'):null;
-import {PALETTE,glow,propSpots,buildProp,PROP_KINDS,rngFrom,qualitySettings,lootTier,LOOT_COLORS,EXTRACT_COLOR} from './art.js?v=2.29.7';
-import {controlCablePath} from './control-cables.js?v=2.29.7';
-import {extractAvailable} from './big-level.js?v=2.29.7';
-import {createExtractBeam} from './vfx-extract-beam.js?v=2.29.7';
-import {createLootBurstPool} from './vfx-loot-burst.js?v=2.29.7';
-import {tagBloom,BLOOM_LAYER} from './postfx.js?v=2.29.7';
-import {buildDoorCtrl} from './door-ctrl.js?v=2.29.7';
+import {RULES,hazardState,hazardTiming} from './levels.js?v=2.29.8';
+import {rarityOf,lootColor,RARITY_COLORS,RARITY_ORDER} from './rarity.js?v=2.29.8';
+import {buildTown} from './town.js?v=2.29.8';
+import {DEPTH_CLEAR_WIDTH} from './depth-level.js?v=2.29.8';
+import {paintedProp} from './bunker-surfaces.js?v=2.29.8';
+import {buildBunker,kitGroup,planKitProps,BUNKER_DIMS,LAYER,bunkerSurfaces} from './bunker.js?v=2.29.8';
+import {buildArchipelago,pineTree,propInPassage} from './archipelago.js?v=2.29.8-glacial-merge1';
+import {dressPines,dressFuelDrum,dressSupplyCrates,dressLockedDoor} from './granite-kit.js?v=2.29.8';
+import {planArchipelagoPines,archipelagoCoastalPine,setArchipelagoPineOpacity} from './archipelago-visual-v2.mjs?v=2.29.8-glacial-merge1';
+import {planPaintedTrees,paintedArchipelagoTree} from './archipelago-painted-trees.mjs?v=2.29.8';
+// PRB-17 blob-crown tree test: only fetched with ?trees=test or ?trees=lineup, so default gameplay downloads and runs nothing extra.
+// (The leaf-card pines, the default Archipelago trees since 2.29.8, are passed in by game.mjs as buildWorld's cardTrees option, only for Archipelago.)
+const GEN_TREES=typeof location!=='undefined'&&['test','lineup'].includes(new URLSearchParams(location.search).get('trees'))?await import('./archipelago-generated-trees.mjs?v=2.29.8'):null;
+import {PALETTE,glow,propSpots,buildProp,PROP_KINDS,rngFrom,qualitySettings,lootTier,LOOT_COLORS,EXTRACT_COLOR} from './art.js?v=2.29.8';
+import {controlCablePath} from './control-cables.js?v=2.29.8';
+import {extractAvailable} from './big-level.js?v=2.29.8';
+import {createExtractBeam} from './vfx-extract-beam.js?v=2.29.8';
+import {createLootBurstPool} from './vfx-loot-burst.js?v=2.29.8';
+import {tagBloom,BLOOM_LAYER} from './postfx.js?v=2.29.8';
+import {buildDoorCtrl} from './door-ctrl.js?v=2.29.8';
 const KEY_AMBER='#FF9D4D'; // AD palette: amber = loot (the keycard crate), coral = danger, cyan = system
 export function setNodeHold(visual,progress){
   const fill=visual.node.active?0:Math.max(0,Math.min(1,progress));
@@ -31,7 +31,8 @@ export function setNodeHold(visual,progress){
 }
 
 const byReach=(a,b)=>a.reach-b.reach;
-export function buildWorld(level,scene,{quality='high',town=null,pine=null,bunker=null,militaryStyle=false,lightBudget=null}={}) {
+export function buildWorld(level,scene,{quality='high',town=null,pine=null,bunker=null,militaryStyle=false,lightBudget=null,cardTrees=null}={}) {
+  const CARD_TREES=cardTrees;
   let disposed=false;
   const Q=qualitySettings(quality);
   const group=new THREE.Group();scene.add(group);
@@ -471,16 +472,20 @@ for(const v of nodes){nodeKit(v);if(v.doorCtrl)v.doorCtrl.setState(v.node.active
     spots.splice(0,spots.length,...planned);
   }
   const PS=K&&bunkerSurfaces();
-  const props=K?planKitProps(level,spots,prng).map(t=>{const p=PS?paintedProp(t.kind,BUNKER_DIMS[t.kind],PS):kitGroup(K[t.kind]);p.position.set(t.x,0,t.z);p.rotation.y=t.ry;group.add(p);return p;}):spots.map(spot=>{if(isArch){const p=genApi?genApi.handle(spot):archInfo.visualV2?archipelagoCoastalPine(spot,{low:Q.props<1}):archInfo.painted?paintedArchipelagoTree(spot,{low:Q.props<1}):pineTree(spot,box,prng,pine);if(propInPassage(p,archInfo.passages)||propInPassage(p,archInfo.bridgeClearances))return null;group.add(p);return p;}const p=buildProp(PROP_KINDS[Math.floor(prng()*PROP_KINDS.length)],spot,box,prng);group.add(p);return p;}).filter(Boolean);
-  if(genApi)genApi.commit(props.filter(p=>p?.userData?.genTree),group);
-  // PRB-17 leaf-card trees (?trees=cards: one beside every painted tree; ?trees=cards-only: instead of it). Visual only.
+  // PRB-17 leaf-card Scots pines: the default Archipelago trees (2.29.8). ?trees=painted keeps the painted ones, ?trees=cards puts one beside each.
   const cardMode=CARD_TREES&&isArch&&archInfo?.painted&&!archInfo?.visualV2?CARD_TREES.cardTreesMode():null;
   const cardApi=cardMode?CARD_TREES.createCardTrees({low:Q.props<1}):null;
+  const cardOnly=cardMode==='cards-only';
+  const cardSpot=spot=>({x:spot.x,z:spot.z,treeSeed:Math.round(spot.x*211+spot.z*163),variant:'card-pine'});
+  const props=K?planKitProps(level,spots,prng).map(t=>{const p=PS?paintedProp(t.kind,BUNKER_DIMS[t.kind],PS):kitGroup(K[t.kind]);p.position.set(t.x,0,t.z);p.rotation.y=t.ry;group.add(p);return p;}):spots.map(spot=>{if(isArch){const p=cardOnly?cardApi.handle(cardSpot(spot)):genApi?genApi.handle(spot):archInfo.visualV2?archipelagoCoastalPine(spot,{low:Q.props<1}):archInfo.painted?paintedArchipelagoTree(spot,{low:Q.props<1}):pineTree(spot,box,prng,pine);if(propInPassage(p,archInfo.passages)||propInPassage(p,archInfo.bridgeClearances))return null;group.add(p);return p;}const p=buildProp(PROP_KINDS[Math.floor(prng()*PROP_KINDS.length)],spot,box,prng);group.add(p);return p;}).filter(Boolean);
+  if(genApi)genApi.commit(props.filter(p=>p?.userData?.genTree),group);
   if(cardApi){
-    const planned=CARD_TREES.planCardTrees(props.filter(p=>p?.name==='arch-v2-coastal-pine'),{mode:cardMode}).map(s=>({s,h:cardApi.handle(s)}))
-      .filter(({h})=>!(propInPassage(h,archInfo.passages)||propInPassage(h,archInfo.bridgeClearances)));
-    if(cardMode==='cards-only')for(const {s} of planned)s.painted.visible=false;
-    cardApi.commit(planned.map(x=>x.h),group);
+    if(cardOnly)cardApi.commit(props.filter(p=>p?.userData?.cardTree),group);
+    else{ // ?trees=cards: a card pine beside every painted tree, for comparison. Visual only.
+      const planned=CARD_TREES.planCardTrees(props.filter(p=>p?.name==='arch-v2-coastal-pine'),{mode:cardMode}).map(s=>({s,h:cardApi.handle(s)}))
+        .filter(({h})=>!(propInPassage(h,archInfo.passages)||propInPassage(h,archInfo.bridgeClearances)));
+      cardApi.commit(planned.map(x=>x.h),group);
+    }
   }
   // Opt-in v2 pines are cosmetic, but their crowns can block the isometric
   // camera. Check just their meshes at 10 Hz with orthographic-parallel rays,
