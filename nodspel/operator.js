@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {CHARACTERS,DEFAULT_CHARACTER,characterFor} from './characters.js?v=2.29.6';
-import {createCarbine,addOperatorGear,supportHand,riflePose} from './operator-gear.js?v=2.29.6';
+import {CHARACTERS,DEFAULT_CHARACTER,characterFor} from './characters.js?v=2.29.7';
+import {createCarbine,addOperatorGear,supportHand,riflePose} from './operator-gear.js?v=2.29.7';
 
 // Legacy registry stays available for explicit comparison.
 export const OPERATOR_CLIPS=CHARACTERS[DEFAULT_CHARACTER].clips;

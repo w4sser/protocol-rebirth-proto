@@ -6,7 +6,7 @@
 // (translucency) term and a gentle vertex-shader sway. Alpha TEST only (no blending, no sorting). One InstancedMesh for the wood
 // and one for the foliage of each tree, so the whole pair of species costs 4 draw calls however many trees stand on the island.
 import * as THREE from './vendor/three.module.js';
-import {CARD_TREE_DATA} from './archipelago-card-trees-data.mjs?v=2.29.6';
+import {CARD_TREE_DATA} from './archipelago-card-trees-data.mjs?v=2.29.7';
 
 const TAU=Math.PI*2;
 function hash(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
@@ -45,12 +45,13 @@ function trees(){
 function rnd(seed){let s=seed>>>0||1;return()=>((s=(s*1664525+1013904223)>>>0)/4294967296);}
 const grey=(v,a=1)=>'rgba('+Math.round(v*255)+','+Math.round(v*255)+','+Math.round(v*246)+','+a+')';
 function pineCell(g,ox,oy,r){
-  // needle clumps: a dense core plus spiky wedges (solid enough to survive mip-mapping) and fine needle strands for the fringe
+  // needle clumps: a dense core plus spiky wedges (solid enough to survive mip-mapping) and fine needle strands for the fringe.
+  // v5: same style, needle tips slightly shorter and a touch wider so the tufts are a little less spiky.
   const cx=ox+128,cy=oy+128,spikes=28+Math.floor(r()*10);
   for(let layer=0;layer<3;layer++){
-    const val=[.62,.82,1][layer],len=[112,92,70][layer];
+    const val=[.62,.82,1][layer],len=[100,84,66][layer];
     for(let i=0;i<spikes;i++){
-      const a=(i/spikes)*TAU+r()*.5+layer*.19,L=len*(.6+r()*.4),w=.1+r()*.07;
+      const a=(i/spikes)*TAU+r()*.5+layer*.19,L=len*(.62+r()*.38),w=.12+r()*.07;
       g.fillStyle=grey(val*(.88+r()*.12));g.beginPath();
       g.moveTo(cx+Math.cos(a-w)*6,cy+Math.sin(a-w)*6);
       g.quadraticCurveTo(cx+Math.cos(a+.07)*L*.55,cy+Math.sin(a+.07)*L*.55,cx+Math.cos(a+(r()-.5)*.08)*L,cy+Math.sin(a)*L);
@@ -58,28 +59,29 @@ function pineCell(g,ox,oy,r){
     }
   }
   g.lineCap='round';
-  for(let i=0;i<40;i++){const a=r()*TAU,L=50+r()*62;g.strokeStyle=grey(.6+r()*.4);g.lineWidth=2.4;g.beginPath();g.moveTo(cx,cy);g.quadraticCurveTo(cx+Math.cos(a+.12)*L*.5,cy+Math.sin(a+.12)*L*.5,cx+Math.cos(a)*L,cy+Math.sin(a)*L);g.stroke();}
+  for(let i=0;i<40;i++){const a=r()*TAU,L=48+r()*52;g.strokeStyle=grey(.6+r()*.4);g.lineWidth=2.4;g.beginPath();g.moveTo(cx,cy);g.quadraticCurveTo(cx+Math.cos(a+.12)*L*.5,cy+Math.sin(a+.12)*L*.5,cx+Math.cos(a)*L,cy+Math.sin(a)*L);g.stroke();}
   g.fillStyle=grey(.62);g.beginPath();g.arc(cx,cy,38,0,TAU);g.fill();
 }
-function pineCushionCell(g,ox,oy,r){
-  // v4: soft needle cushion. A filled, slightly lobed pad with short needle tufts around its rim (no long spikes), so a clump reads as a soft mass.
-  const cx=ox+128,cy=oy+128,lobes=11+Math.floor(r()*3),ph=r()*TAU;
-  const rim=a=>92+9*Math.sin(a*lobes+ph)+5*Math.sin(a*5+ph*2);
-  // short needles poking out of the rim, kept stubby and wide
-  for(let i=0;i<46;i++){
-    const a=(i/46)*TAU+r()*.12,R=rim(a),L=R+10+r()*16,w=.055+r()*.03;
-    g.fillStyle=grey(.7+r()*.25);g.beginPath();
-    g.moveTo(cx+Math.cos(a-w)*R*.8,cy+Math.sin(a-w)*R*.8);g.lineTo(cx+Math.cos(a)*L,cy+Math.sin(a)*L);g.lineTo(cx+Math.cos(a+w)*R*.8,cy+Math.sin(a+w)*R*.8);g.fill();
+function pinePlateCell(g,ox,oy,r){
+  // v5: flat needle plate, as in Robert's Scots pine references: a wide, shallow, filled clump with a ragged painterly fringe of short needles.
+  const cx=ox+128,cy=oy+146;
+  const edge=(a,base)=>base*(1+.10*Math.sin(a*7+1.3)+.07*Math.sin(a*13+.4)+.05*Math.sin(a*23+2.1));
+  // fringe: short needles sticking out of the plate edge, longer toward the sides
+  for(let i=0;i<70;i++){
+    const a=(i/70)*Math.PI*2+r()*.06, ex=Math.cos(a), ey=Math.sin(a);
+    const R=edge(a,1),x0=cx+ex*100*R,y0=cy+ey*40*R, L=12+r()*16+(Math.abs(ex)>.7?8:0);
+    g.strokeStyle=grey(.62+r()*.36);g.lineWidth=3.2;g.lineCap='round';g.beginPath();g.moveTo(x0,y0);g.lineTo(x0+ex*L*1.5,y0+ey*L*.8);g.stroke();
   }
-  // body: darker underside, lighter top
-  for(const [val,sc,dy] of [[.66,1,4],[.86,.9,-3],[1,.72,-8]]){
+  // body layers: darker underside, lighter top
+  for(const [val,sc,dy] of [[.62,1,3],[.82,.88,-2],[1,.7,-6]]){
     g.fillStyle=grey(val);g.beginPath();
-    for(let i=0;i<=72;i++){const a=i/72*TAU,R=rim(a)*sc;const x=cx+Math.cos(a)*R,y=cy+dy+Math.sin(a)*R*.86;i?g.lineTo(x,y):g.moveTo(x,y);}
+    for(let i=0;i<=80;i++){const a=i/80*Math.PI*2,R=edge(a,1)*sc;const x=cx+Math.cos(a)*104*R,y=cy+dy+Math.sin(a)*42*R;i?g.lineTo(x,y):g.moveTo(x,y);}
     g.fill();
   }
-  // inner needle texture: short strokes radiating outward
-  g.lineCap='round';
-  for(let i=0;i<70;i++){const a=r()*TAU,R0=18+r()*50,R1=R0+14+r()*18;g.strokeStyle=grey(.55+r()*.4,.8);g.lineWidth=2.6;g.beginPath();g.moveTo(cx+Math.cos(a)*R0,cy+Math.sin(a)*R0*.86);g.lineTo(cx+Math.cos(a)*R1,cy+Math.sin(a)*R1*.86);g.stroke();}
+  // painterly needle strokes across the plate, fanning slightly outward
+  for(let i=0;i<60;i++){const x=cx+(r()-.5)*170,y=cy+(r()-.5)*50,a=-Math.PI/2+(x-cx)/170*1.1+(r()-.5)*.4,L=10+r()*16;g.strokeStyle=grey(.55+r()*.45,.75);g.lineWidth=2.4;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*L,y+Math.sin(a)*L*.7);g.stroke();}
+  // short twig under the plate
+  g.strokeStyle=grey(.42);g.lineWidth=4;g.beginPath();g.moveTo(cx,cy+52);g.lineTo(cx,cy+20);g.stroke();
 }
 function birchCell(g,ox,oy,r){
   // hanging sprigs: thin dark twigs from the top edge with many small pointed leaves; the gaps make the crown airy
@@ -104,7 +106,7 @@ function atlas(kind){
   let tex=null;
   if(typeof document!=='undefined'){
     const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d'),r=rnd(kind==='pine'?91:57);
-    for(let i=0;i<4;i++)(kind==='pine'?pineCushionCell:birchCell)(g,(i%2)*256,Math.floor(i/2)*256,r);
+    for(let i=0;i<4;i++)(kind==='pine'?pinePlateCell:birchCell)(g,(i%2)*256,Math.floor(i/2)*256,r);
     tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=2;tex.userData.shared=true;
   }
   atlases.set(kind,tex);return tex;

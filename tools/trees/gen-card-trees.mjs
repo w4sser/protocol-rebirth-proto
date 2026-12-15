@@ -27,8 +27,8 @@ const PAL = {
   pine: [hex('#2f4d26'), hex('#4d7233'), hex('#76a03d'), hex('#a4c35a')],
   // v3 Scots pine: deeper, slightly bluish dark green
   pineDark: [hex('#16291f'), hex('#22392a'), hex('#31503a'), hex('#45684a')],
-  // v4: between v2 and v3, a mid-dark slightly bluish pine green
-  pineMid: [hex('#233f2c'), hex('#34593a'), hex('#4d7846'), hex('#6f9a55')],
+  // v5 (v3.1): about a third of the way from the v3 dark crown toward the v4 mid-dark crown
+  pineV5: [hex('#1a3023'), hex('#28442f'), hex('#3a5d3e'), hex('#53794e')],
   barkGrey: hex('#8a7563'), barkGreyDark: hex('#5e4d40'), barkOrange: hex('#d9854a'), barkOrangeLight: hex('#f0aa70'), barkCrack: hex('#46352a'),
   birch: [hex('#3f5f2e'), hex('#6a9238'), hex('#9ec046'), hex('#cddb6a')],
 };
@@ -71,7 +71,7 @@ function mottledTrunk(w, pts, radii, seed) {
   for (let sd = 0; sd < sides; sd++) w.tri(V(rings[rings.length - 1][sd], PAL.barkOrange), V(rings[rings.length - 1][sd + 1], PAL.barkOrange), tip);
 }
 
-const PINE = { rows: 8, limbs: 14, secondaries: 15, merge: .46, cards: 3, size: 1.5 };
+const PINE = { rows: 8, limbs: 8, secondaries: 8, merge: .62, cards: 2, size: 1.3, minTipY: .5, plateScale: .78 };
 
 function build(t) {
   const tree = createTree({ species: t.species, seed: t.seed, resolution: 128 });
@@ -119,8 +119,8 @@ function build(t) {
     for (const { p } of br) { const q = pick(p, 2); tube(w, q.map(z => T(z.c)), q.map((z, k) => Math.max(.018, z.r * ws * (1 - k * .25))), 4, f => mix(PAL.birchGrey, PAL.birchDark, f), true); }
   } else {
     // Scots pine: draw the bare branch structure (primary limbs + the longer secondary branches) so the inner crown stays open
-    const limb = paths.filter(p => p.level === 1 && p.cen[0][1] > 1).map(p => ({ p, len: Math.hypot(...sub(p.cen[p.cen.length - 1], p.cen[0])) })).sort((a, b) => a.p.cen[0][1] - b.p.cen[0][1]).filter((_, i, all) => i % Math.max(1, Math.ceil(all.length / PINE.limbs)) === 0 || i === all.length - 1).map(x => x.p);
-    const second = paths.filter(p => p.level === 2).map(p => ({ p, len: Math.hypot(...sub(p.cen[p.cen.length - 1], p.cen[0])) })).sort((a, b) => b.len - a.len).slice(0, PINE.secondaries).map(x => x.p);
+    const limb = paths.filter(p => p.level === 1 && p.cen[0][1] > 1 && T(p.cen[p.cen.length - 1])[1] >= PINE.minTipY * t.height).map(p => ({ p, len: Math.hypot(...sub(p.cen[p.cen.length - 1], p.cen[0])) })).sort((a, b) => a.p.cen[0][1] - b.p.cen[0][1]).filter((_, i, all) => i % Math.max(1, Math.ceil(all.length / PINE.limbs)) === 0 || i === all.length - 1).map(x => x.p);
+    const second = paths.filter(p => p.level === 2 && T(p.cen[p.cen.length - 1])[1] >= PINE.minTipY * t.height).map(p => ({ p, len: Math.hypot(...sub(p.cen[p.cen.length - 1], p.cen[0])) })).sort((a, b) => b.len - a.len).slice(0, PINE.secondaries).map(x => x.p);
     const bcol = f => mix(PAL.barkGrey, PAL.barkOrange, .35 + f * .55);
     for (const p of limb) { const q = pick(p, 2); tube(w, q.map(z => T(z.c)), q.map((z, k) => Math.max(.016, z.r * ws * 1.25 * (1 - k * .18))), 3, bcol, true); }
     for (const p of second) { const q = pick(p, 1); tube(w, q.map(z => T(z.c)), q.map((z, k) => Math.max(.011, z.r * ws * 1.1 * (1 - k * .3))), 3, bcol, true); }
@@ -151,7 +151,7 @@ function build(t) {
     const bi = nearest(cl.c), blob = blobs[bi];
     const nCards = birch ? t.cards : PINE.cards;
     for (let ci = 0; ci < nCards; ci++) {
-      const size = (birch ? t.size : PINE.size) * (.82 + rand() * .4), yaw = ci * (Math.PI * 2 / nCards) + rand() * .9;
+      const size = (birch ? t.size : PINE.size * PINE.plateScale) * (.82 + rand() * .4), yaw = ci * (Math.PI * 2 / nCards) + rand() * .9;
       let r = [Math.cos(yaw), 0, Math.sin(yaw)], u, center = cl.c.slice(), hw = size / 2, hh = size / 2;
       if (birch) {
         // hanging sprig: top near the cluster centre, hangs down, slight outward swing
@@ -161,10 +161,9 @@ function build(t) {
       } else {
         // pine tuft at a branch tip: flat, wide needle pads (layered look), the pad pushed outward along the branch so the needles sit far out
         const d = cl.d, horiz = norm([d[0], 0, d[2]]);
-        if (ci === 0) { r = [-horiz[2], 0, horiz[0]]; u = rot(horiz, r, (rand() - .5) * .35); hw = size * .62; hh = size * .5; }
-        else if (ci === 1) { r = rot(horiz, [0, 1, 0], (rand() - .5) * .5); u = rot([0, 1, 0], r, (rand() - .5) * .4); hw = size * .58; hh = size * .4; }
-        else { // third card: upright, across the pad, tilted, gives the cushion some volume
-          r = rot([-horiz[2], 0, horiz[0]], [0, 1, 0], .5 + (rand() - .5) * .6); u = rot([0, 1, 0], r, (rand() - .5) * .5); hw = size * .55; hh = size * .42; }
+        // v5: both cards are near-horizontal plates (the second one turned and slightly tilted), so the clump reads as a flat plate from the raid camera
+        if (ci === 0) { r = [-horiz[2], 0, horiz[0]]; u = rot(horiz, r, (rand() - .5) * .3); hw = size * .66; hh = size * .56; }
+        else { const h2 = rot(horiz, [0, 1, 0], 1.1 + (rand() - .5) * .5); r = [-h2[2], 0, h2[0]]; u = rot(h2, r, (rand() - .5) * .35); hw = size * .6; hh = size * .52; }
         center = [cl.c[0] + horiz[0] * size * .22, cl.c[1] + .04, cl.c[2] + horiz[2] * size * .22];
       }
       const cell = Math.floor(rand() * 4), cu = (cell % 2) * 127, cv = Math.floor(cell / 2) * 127;
@@ -177,7 +176,9 @@ function build(t) {
         const outer = clamp(Math.hypot(p[0] - blob.c[0], (p[1] - blob.c[1]) * 1.25, p[2] - blob.c[2]) / blob.R, 0, 1.2);
         const th = clamp((p[1] - yLo) / Math.max(.01, yHi - yLo), 0, 1);
         const tt = clamp(.5 * outer ** 1.3 + .5 * th + tone + jitter * .3, 0, 1);
-        const col = ramp(birch ? PAL.birch : PAL.pineMid, tt);
+        // v5 pine: subtle top-light on each plate (underside a touch darker, top a touch lighter), within the same palette
+        const tl = birch ? 0 : clamp((p[1] - cl.c[1]) / .45, -1, 1) * .14;
+        const col = ramp(birch ? PAL.birch : PAL.pineV5, clamp(tt + tl, 0, 1));
         L.p.push(p[0], p[1], p[2]); L.n.push(d[0], d[1], d[2]);
         L.uv.push(cu + (uu ? 125 : 2), cv + (vv ? 125 : 2)); L.c.push(col[0], col[1], col[2]);
         // sway weight: strongest at the free end of a card / the crown top

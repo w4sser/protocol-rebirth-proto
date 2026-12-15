@@ -1,28 +1,28 @@
-import {propReservations} from './props-placement.mjs?v=2.29.6';
+import {propReservations} from './props-placement.mjs?v=2.29.7';
 // @hot updateVfx
-import {attachEnemyModel} from './enemy-animation.js?v=2.29.6';
-import {isShieldTurret,ENEMY_COLORS} from './enemies.js?v=2.29.6';
+import {attachEnemyModel} from './enemy-animation.js?v=2.29.7';
+import {isShieldTurret,ENEMY_COLORS} from './enemies.js?v=2.29.7';
 import * as THREE from './vendor/three.module.js';
-import {RULES,hazardState,hazardTiming} from './levels.js?v=2.29.6';
-import {rarityOf,lootColor,RARITY_COLORS,RARITY_ORDER} from './rarity.js?v=2.29.6';
-import {buildTown} from './town.js?v=2.29.6';
-import {DEPTH_CLEAR_WIDTH} from './depth-level.js?v=2.29.6';
-import {paintedProp} from './bunker-surfaces.js?v=2.29.6';
-import {buildBunker,kitGroup,planKitProps,BUNKER_DIMS,LAYER,bunkerSurfaces} from './bunker.js?v=2.29.6';
-import {buildArchipelago,pineTree,propInPassage} from './archipelago.js?v=2.29.6-glacial-merge1';
-import {dressPines,dressFuelDrum,dressSupplyCrates,dressLockedDoor} from './granite-kit.js?v=2.29.6';
-import {planArchipelagoPines,archipelagoCoastalPine,setArchipelagoPineOpacity} from './archipelago-visual-v2.mjs?v=2.29.6-glacial-merge1';
-import {planPaintedTrees,paintedArchipelagoTree} from './archipelago-painted-trees.mjs?v=2.29.6';
+import {RULES,hazardState,hazardTiming} from './levels.js?v=2.29.7';
+import {rarityOf,lootColor,RARITY_COLORS,RARITY_ORDER} from './rarity.js?v=2.29.7';
+import {buildTown} from './town.js?v=2.29.7';
+import {DEPTH_CLEAR_WIDTH} from './depth-level.js?v=2.29.7';
+import {paintedProp} from './bunker-surfaces.js?v=2.29.7';
+import {buildBunker,kitGroup,planKitProps,BUNKER_DIMS,LAYER,bunkerSurfaces} from './bunker.js?v=2.29.7';
+import {buildArchipelago,pineTree,propInPassage} from './archipelago.js?v=2.29.7-glacial-merge1';
+import {dressPines,dressFuelDrum,dressSupplyCrates,dressLockedDoor} from './granite-kit.js?v=2.29.7';
+import {planArchipelagoPines,archipelagoCoastalPine,setArchipelagoPineOpacity} from './archipelago-visual-v2.mjs?v=2.29.7-glacial-merge1';
+import {planPaintedTrees,paintedArchipelagoTree} from './archipelago-painted-trees.mjs?v=2.29.7';
 // PRB-17 tree test: only fetched with ?trees=test or ?trees=lineup, so default gameplay downloads and runs nothing extra.
-const CARD_TREES=typeof location!=='undefined'&&['cards','cards-only'].includes(new URLSearchParams(location.search).get('trees'))?await import('./archipelago-card-trees.mjs?v=2.29.6'):null;
-const GEN_TREES=typeof location!=='undefined'&&['test','lineup'].includes(new URLSearchParams(location.search).get('trees'))?await import('./archipelago-generated-trees.mjs?v=2.29.6'):null;
-import {PALETTE,glow,propSpots,buildProp,PROP_KINDS,rngFrom,qualitySettings,lootTier,LOOT_COLORS,EXTRACT_COLOR} from './art.js?v=2.29.6';
-import {controlCablePath} from './control-cables.js?v=2.29.6';
-import {extractAvailable} from './big-level.js?v=2.29.6';
-import {createExtractBeam} from './vfx-extract-beam.js?v=2.29.6';
-import {createLootBurstPool} from './vfx-loot-burst.js?v=2.29.6';
-import {tagBloom,BLOOM_LAYER} from './postfx.js?v=2.29.6';
-import {buildDoorCtrl} from './door-ctrl.js?v=2.29.6';
+const CARD_TREES=typeof location!=='undefined'&&['cards','cards-only'].includes(new URLSearchParams(location.search).get('trees'))?await import('./archipelago-card-trees.mjs?v=2.29.7'):null;
+const GEN_TREES=typeof location!=='undefined'&&['test','lineup'].includes(new URLSearchParams(location.search).get('trees'))?await import('./archipelago-generated-trees.mjs?v=2.29.7'):null;
+import {PALETTE,glow,propSpots,buildProp,PROP_KINDS,rngFrom,qualitySettings,lootTier,LOOT_COLORS,EXTRACT_COLOR} from './art.js?v=2.29.7';
+import {controlCablePath} from './control-cables.js?v=2.29.7';
+import {extractAvailable} from './big-level.js?v=2.29.7';
+import {createExtractBeam} from './vfx-extract-beam.js?v=2.29.7';
+import {createLootBurstPool} from './vfx-loot-burst.js?v=2.29.7';
+import {tagBloom,BLOOM_LAYER} from './postfx.js?v=2.29.7';
+import {buildDoorCtrl} from './door-ctrl.js?v=2.29.7';
 const KEY_AMBER='#FF9D4D'; // AD palette: amber = loot (the keycard crate), coral = danger, cyan = system
 export function setNodeHold(visual,progress){
   const fill=visual.node.active?0:Math.max(0,Math.min(1,progress));
