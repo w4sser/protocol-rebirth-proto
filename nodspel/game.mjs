@@ -108,7 +108,7 @@ const raidOrder=readOrder(await orderResponse.json());
 let latestResult=null,resultURL=null;
 */
 let resultPending=false;
-let levelIntroTimer=null;
+let levelIntroTimer=null,levelIntroArmed=null,raidGateOpen=false;
 // Depth Raid prototype (PR1): the zone timer/pips/beam stay hidden until the one-time BIT intro card
 // (or, for a profile that already saw it, immediately) reveals them -- bit-introduces-systems-first.
 let depthHudRevealed=false,depthIntroShownThisSession=false;
@@ -1745,16 +1745,18 @@ function showLevelIntro(){
   // They opt back in with &levelIntro=1 (layout-check does, to cover the card itself). Players never pass debug.
   const qs=new URLSearchParams(location.search);
   if(!title||(qs.has('debug')&&qs.get('levelIntro')!=='1'))return;
-  if(levelIntroTimer!=null)clearTimeout(levelIntroTimer);
+  if(levelIntroTimer!=null){clearTimeout(levelIntroTimer);levelIntroTimer=null;}
   const forRound=round;
   pausePick(forRound,Date.now());
   $('#level-intro-text').textContent=title;
   $('#level-intro').hidden=false;
-  levelIntroTimer=setTimeout(()=>{
+  // The card's time starts once a frame has been drawn under it and no start gate is up: the first frame
+  // of a level carries the shader warm-up (1.8 s on an iPhone), which used to eat the whole card.
+  levelIntroArmed=()=>{levelIntroTimer=setTimeout(()=>{
     levelIntroTimer=null;
     $('#level-intro').hidden=true;
     resumePick(forRound,Date.now());
-  },LEVEL_INTRO_MS);
+  },LEVEL_INTRO_MS);};
 }
 // Per-player adaptive difficulty (docs/difficulty-bots.md §3). Loaded once; applied at raid
 // generation only (never mid-fight) and never during FTUE/intro -- see ddaEligible() below.
@@ -2780,6 +2782,7 @@ function renderFrame(dtForDust){
   if(shaderWarmPending||(shaderWarmAt>0&&performance.now()>=shaderWarmAt)){shaderWarmPending=false;shaderWarmAt=0;warmRender();}
   try{if(postFX)postFX.render();else renderer.render(scene,camera);}
   finally{if(measuring){raidProfiler.frame(performance.now(),renderer.info.render.calls);renderer.info.autoReset=autoReset;}}
+  if(levelIntroArmed!==null&&!raidGateOpen){const arm=levelIntroArmed;levelIntroArmed=null;arm();}
 }
 function frameInner(now){
   // Real render cadence (not game time, which can be paused/hitstopped): feeds the auto-downgrade watchdog.
@@ -3118,11 +3121,13 @@ function beginRaid(){
 // behind it (round paused), and the tap starts the raid at once. FTUE and co-op keep the loader gate.
 if(audioNeedsTap()&&!tutorialOpen&&!launch.ftue&&!COOP_SESSION){
   audioLoadingLabel.remove();
-  beginRaid();pausePick(round,Date.now());
+  raidGateOpen=true;beginRaid();pausePick(round,Date.now());
   const gate=document.createElement('div');gate.className='raid-tap-gate';
   const tap=document.createElement('button');tap.type='button';tap.className='boot-tap';tap.textContent='TAP TO START';
   gate.append(tap);document.body.append(gate);
-  await new Promise(resolve=>gate.addEventListener('click',()=>{audio.unlockSync?.();void audio.unlock();gate.remove();resumePick(round,Date.now());clearInput(true);resolve();},{once:true}));
+  await new Promise(resolve=>gate.addEventListener('click',()=>{audio.unlockSync?.();void audio.unlock();gate.remove();raidGateOpen=false;
+    // A level card still to come keeps the pause; its own timer resumes the round.
+    if(levelIntroArmed===null&&levelIntroTimer==null)resumePick(round,Date.now());clearInput(true);resolve();},{once:true}));
 }else{
 if(audioNeedsTap()&&!tutorialOpen){
   const bl=document.getElementById('boot-loader');
