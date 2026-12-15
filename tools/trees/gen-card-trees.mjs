@@ -7,7 +7,7 @@
 import { writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { hex, mix, rng, Mesh, sub, norm, tube, kmeans } from './lib.mjs';
+import { hex, mix, rng, Mesh, sub, cross, norm, tube, kmeans } from './lib.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = resolve(process.env.PROC_THREE_TREE ?? '/workspace/ProcThreeTree');
@@ -25,6 +25,9 @@ const PAL = {
   birchWhite: hex('#d8d3c4'), birchGrey: hex('#b9b4a6'), birchDark: hex('#2e2a27'),
   // dark interior -> sunlit tips. The texture multiplies these by ~0.8, so they run a little brighter than the painted crowns.
   pine: [hex('#2f4d26'), hex('#4d7233'), hex('#76a03d'), hex('#a4c35a')],
+  // v3 Scots pine: deeper, slightly bluish dark green
+  pineDark: [hex('#16291f'), hex('#22392a'), hex('#31503a'), hex('#45684a')],
+  barkGrey: hex('#8a7563'), barkGreyDark: hex('#5e4d40'), barkOrange: hex('#d9854a'), barkOrangeLight: hex('#f0aa70'), barkCrack: hex('#46352a'),
   birch: [hex('#3f5f2e'), hex('#6a9238'), hex('#9ec046'), hex('#cddb6a')],
 };
 
@@ -32,6 +35,41 @@ const TREES = [
   { id: 'card-pine', name: 'Scots pine (cards)', species: 'Scots Pine', seed: 98, height: 5.4, wScale: .8, kind: 'pine', K: 40, minY: .3, blobs: 3, cards: 3, size: 1.1, branches: 7, rows: 5, trunkThick: 1.8 },
   { id: 'card-birch', name: 'Silver birch (cards)', species: 'Silver Birch', seed: 17, height: 4.8, wScale: 1.2, kind: 'birch', K: 30, minY: .36, blobs: 2, cards: 3, size: 1.0, branches: 10, rows: 14, trunkThick: 1.3 },
 ];
+
+// Scots pine trunk: 6-sided, several rings, flaky mottled bark. Every quad gets its OWN vertices so flat shading shows each
+// flake as a patch: lower trunk grey-brown with dark cracks, higher up warm orange plates with darker gaps between them
+// (real Scots pine bark turns orange and papery toward the crown).
+function mottledTrunk(w, pts, radii, seed) {
+  const sides = 6, rings = [];
+  for (let k = 0; k < pts.length; k++) {
+    const tg = norm(sub(pts[Math.min(k + 1, pts.length - 1)], pts[Math.max(k - 1, 0)]));
+    let u = norm(cross(tg, Math.abs(tg[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), ww = cross(tg, u);
+    const ring = [];
+    for (let sd = 0; sd <= sides; sd++) {
+      const a = (sd / sides) * Math.PI * 2 + k * .2, cs = Math.cos(a) * radii[k], sn = Math.sin(a) * radii[k];
+      ring.push([pts[k][0] + u[0] * cs + ww[0] * sn, pts[k][1] + u[1] * cs + ww[1] * sn, pts[k][2] + u[2] * cs + ww[2] * sn]);
+    }
+    rings.push(ring);
+  }
+  const flake = (k, sd) => {
+    const f = k / (pts.length - 2), band = Math.floor(k / 1), h = hash(band * 7.3 + sd * 3.1 + seed), h2 = hash(band * 2.9 - sd * 5.7 + seed * .37);
+    const orange = clamp((f - .22) / .32, 0, 1);
+    if (h < .18) return mix(PAL.barkCrack, PAL.barkGreyDark, orange * .6);                          // cracks / gaps between plates
+    if (orange > .45) return h2 > .4 ? mix(PAL.barkOrange, PAL.barkOrangeLight, h2) : mix(PAL.barkOrange, PAL.barkGrey, .5);
+    return h2 > .5 ? mix(PAL.barkGrey, PAL.barkOrange, .2 + orange * .6) : mix(PAL.barkGrey, PAL.barkGreyDark, h2 * .8);
+  };
+  const V = (p, col) => w.v(p[0], p[1], p[2], col);
+  for (let k = 0; k < rings.length - 1; k++)
+    for (let sd = 0; sd < sides; sd++) {
+      const col = flake(k, sd);
+      const a = V(rings[k][sd], col), b = V(rings[k][sd + 1], col), c = V(rings[k + 1][sd], col), d = V(rings[k + 1][sd + 1], col);
+      w.tri(a, b, c); w.tri(b, d, c);
+    }
+  const top = pts[pts.length - 1], tip = V(top, PAL.barkOrange);
+  for (let sd = 0; sd < sides; sd++) w.tri(V(rings[rings.length - 1][sd], PAL.barkOrange), V(rings[rings.length - 1][sd + 1], PAL.barkOrange), tip);
+}
+
+const PINE = { rows: 8, limbs: 14, secondaries: 12, merge: .5, cards: 2, size: 1.45 };
 
 function build(t) {
   const tree = createTree({ species: t.species, seed: t.seed, resolution: 128 });
@@ -62,7 +100,7 @@ function build(t) {
   // ---- wood ----
   const w = new Mesh(), birch = t.kind === 'birch';
   const pick = (path, n) => Array.from({ length: n + 1 }, (_, k) => { const u = k / n * (path.cen.length - 1), a = Math.floor(u), b = Math.min(a + 1, path.cen.length - 1), f = u - a; return { c: [0, 1, 2].map(i => path.cen[a][i] + (path.cen[b][i] - path.cen[a][i]) * f), r: path.rad[a] + (path.rad[b] - path.rad[a]) * f }; });
-  const tp = pick(trunk, t.rows);
+  const tp = pick(trunk, birch ? t.rows : PINE.rows);
   const trunkCol = f => {
     if (!birch) return mix(PAL.barkLow, PAL.barkHigh, f);
     const k = Math.round(f * t.rows), h = hash(k * 3.7 + t.seed), up = f > .8;
@@ -71,14 +109,35 @@ function build(t) {
   const trunkR = tp.map((q, k) => Math.max(.035, q.r * ws * t.trunkThick) * (k === 0 ? 1.15 : 1));
   // Scots pine: the generator's root flare (x1.15 base) read as a thick foot, so the base ring is only slightly wider than the ring above it.
   if (!birch) trunkR[0] = Math.min(trunkR[0], trunkR[1] * 1.2);
-  tube(w, tp.map(q => T(q.c)), trunkR, 6, trunkCol, true);
-  const br = paths.filter(p => p.level === 1).map(p => ({ p, len: Math.hypot(...sub(p.cen[p.cen.length - 1], p.cen[0])) * s })).filter(b => b.len >= .5).sort((a, b) => b.len - a.len).slice(0, t.branches);
-  for (const { p } of br) { const q = pick(p, 2); tube(w, q.map(z => T(z.c)), q.map((z, k) => Math.max(.018, z.r * ws * (1 - k * .25))), 4, f => birch ? mix(PAL.birchGrey, PAL.birchDark, f) : mix(PAL.barkLow, PAL.barkHigh, .5 + f * .4), true); }
+  if (birch) tube(w, tp.map(q => T(q.c)), trunkR, 6, trunkCol, true);
+  else mottledTrunk(w, tp.map(q => T(q.c)), trunkR, t.seed);
+  const pineTips = [];
+  if (birch) {
+    const br = paths.filter(p => p.level === 1).map(p => ({ p, len: Math.hypot(...sub(p.cen[p.cen.length - 1], p.cen[0])) * s })).filter(b => b.len >= .5).sort((a, b) => b.len - a.len).slice(0, t.branches);
+    for (const { p } of br) { const q = pick(p, 2); tube(w, q.map(z => T(z.c)), q.map((z, k) => Math.max(.018, z.r * ws * (1 - k * .25))), 4, f => mix(PAL.birchGrey, PAL.birchDark, f), true); }
+  } else {
+    // Scots pine: draw the bare branch structure (primary limbs + the longer secondary branches) so the inner crown stays open
+    const limb = paths.filter(p => p.level === 1 && p.cen[0][1] > 1).map(p => ({ p, len: Math.hypot(...sub(p.cen[p.cen.length - 1], p.cen[0])) })).sort((a, b) => a.p.cen[0][1] - b.p.cen[0][1]).filter((_, i, all) => i % Math.max(1, Math.ceil(all.length / PINE.limbs)) === 0 || i === all.length - 1).map(x => x.p);
+    const second = paths.filter(p => p.level === 2).map(p => ({ p, len: Math.hypot(...sub(p.cen[p.cen.length - 1], p.cen[0])) })).sort((a, b) => b.len - a.len).slice(0, PINE.secondaries).map(x => x.p);
+    const bcol = f => mix(PAL.barkGrey, PAL.barkOrange, .35 + f * .55);
+    for (const p of limb) { const q = pick(p, 2); tube(w, q.map(z => T(z.c)), q.map((z, k) => Math.max(.016, z.r * ws * 1.25 * (1 - k * .18))), 3, bcol, true); }
+    for (const p of second) { const q = pick(p, 1); tube(w, q.map(z => T(z.c)), q.map((z, k) => Math.max(.011, z.r * ws * 1.1 * (1 - k * .3))), 3, bcol, true); }
+    // needle tufts sit at the branch tips: outer ends of the secondary branches (and primary tips that carry no secondary)
+    for (const p of second) { const e = p.cen[p.cen.length - 1], m = p.cen[Math.max(0, p.cen.length - 3)]; pineTips.push({ c: T(e), d: norm(sub(T(e), T(m))) }); }
+    for (const p of limb) { const e = p.cen[p.cen.length - 1]; if (!second.some(q => Math.hypot(...sub(q.cen[0], e)) < 1.2)) { const m = p.cen[p.cen.length - 3]; pineTips.push({ c: T(e), d: norm(sub(T(e), T(m))) }); } }
+  }
 
   // ---- crown cards ----
   const lows = leaves.filter(p => p[1] >= t.minY * t.height);
-  const clusters = kmeans(lows.length > 200 ? lows : leaves, t.K, rand);                       // leaf clusters -> where tufts/sprigs go
-  const blobs = kmeans(clusters.map(c => c.c), t.blobs, rand).map(b => { const mem = clusters.filter(c => Math.hypot(c.c[0] - b.c[0], c.c[1] - b.c[1], c.c[2] - b.c[2]) < 1e9); return { c: b.c }; });
+  let clusters = kmeans(lows.length > 200 ? lows : leaves, t.K, rand);                       // leaf clusters -> where tufts/sprigs go
+  if (!birch) {
+    // pine: one tuft per branch tip, duplicates merged, spread out so the clumps stay separate
+    const tips = [];
+    for (const tp2 of pineTips) if (!tips.some(q => Math.hypot(...sub(q.c, tp2.c)) < PINE.merge)) tips.push(tp2);
+    clusters = tips.map(q => ({ c: q.c, d: q.d }));
+  }
+  // pine: one crown blob, so the spherized normals light the whole crown as one soft volume
+  const blobs = birch ? kmeans(clusters.map(c => c.c), t.blobs, rand).map(b => ({ c: b.c })) : [{ c: [0, 1, 2].map(i => clusters.reduce((s, c) => s + c.c[i], 0) / clusters.length) }];
   // blob radius: farthest assigned cluster
   const nearest = p => { let bi = 0, bd = 1e9; blobs.forEach((b, i) => { const d = Math.hypot(p[0] - b.c[0], (p[1] - b.c[1]) * 1.25, p[2] - b.c[2]); if (d < bd) { bd = d; bi = i; } }); return bi; };
   blobs.forEach(b => b.R = .01);
@@ -88,24 +147,22 @@ function build(t) {
   let quads = 0;
   for (const cl of clusters) {
     const bi = nearest(cl.c), blob = blobs[bi];
-    for (let ci = 0; ci < t.cards; ci++) {
-      const size = t.size * (.82 + rand() * .4), yaw = ci * (Math.PI * 2 / t.cards) + rand() * .9;
+    const nCards = birch ? t.cards : PINE.cards;
+    for (let ci = 0; ci < nCards; ci++) {
+      const size = (birch ? t.size : PINE.size) * (.82 + rand() * .4), yaw = ci * (Math.PI * 2 / nCards) + rand() * .9;
       let r = [Math.cos(yaw), 0, Math.sin(yaw)], u, center = cl.c.slice(), hw = size / 2, hh = size / 2;
       if (birch) {
         // hanging sprig: top near the cluster centre, hangs down, slight outward swing
         hw = size * .42; hh = size * .62;
         const sw = .15 + rand() * .3; u = rot([0, 1, 0], r, sw * (rand() < .5 ? -1 : 1));
         center = [cl.c[0] - u[0] * hh * .55, cl.c[1] - u[1] * hh * .55 + hh * .15, cl.c[2] - u[2] * hh * .55];
-      } else if (ci === 0) { // flat tuft, slightly tilted like needle whorls seen from above
-        u = rot([-r[2], 0, r[0]], r, (rand() - .5) * .7);
-      } else { // upright crossing card
-        u = rot([0, 1, 0], r, (rand() - .5) * .6);
-        const tilt = (rand() - .5) * .5; r = rot(r, [0, 1, 0], tilt);
+      } else {
+        // pine tuft at a branch tip: flat, wide needle pads (layered look), the pad pushed outward along the branch so the needles sit far out
+        const d = cl.d, horiz = norm([d[0], 0, d[2]]);
+        if (ci === 0) { r = [-horiz[2], 0, horiz[0]]; u = rot(horiz, r, (rand() - .5) * .35); hw = size * .62; hh = size * .5; }
+        else { r = rot(horiz, [0, 1, 0], (rand() - .5) * .5); u = rot([0, 1, 0], r, (rand() - .5) * .4); hw = size * .58; hh = size * .34; }
+        center = [cl.c[0] + horiz[0] * size * .22, cl.c[1] + .04, cl.c[2] + horiz[2] * size * .22];
       }
-      // Scots pine: lower crown a bit narrower and smaller, so the silhouette tapers instead of bulging at the bottom
-      const hy = birch ? 1 : clamp((cl.c[1] - yLo) / Math.max(.01, yHi - yLo), 0, 1);
-      const taper = birch ? 1 : .78 + .22 * Math.min(1, hy / .45);
-      if (!birch) { center[0] *= taper; center[2] *= taper; hw *= .88 + .12 * Math.min(1, hy / .45); hh *= .88 + .12 * Math.min(1, hy / .45); }
       const cell = Math.floor(rand() * 4), cu = (cell % 2) * 127, cv = Math.floor(cell / 2) * 127;
       const corners = [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]];
       const base = L.p.length / 3, jitter = (rand() - .5) * .12, tone = (rand() - .5) * .14;
@@ -116,7 +173,7 @@ function build(t) {
         const outer = clamp(Math.hypot(p[0] - blob.c[0], (p[1] - blob.c[1]) * 1.25, p[2] - blob.c[2]) / blob.R, 0, 1.2);
         const th = clamp((p[1] - yLo) / Math.max(.01, yHi - yLo), 0, 1);
         const tt = clamp(.5 * outer ** 1.3 + .5 * th + tone + jitter * .3, 0, 1);
-        const col = ramp(PAL[t.kind], tt);
+        const col = ramp(birch ? PAL.birch : PAL.pineDark, tt);
         L.p.push(p[0], p[1], p[2]); L.n.push(d[0], d[1], d[2]);
         L.uv.push(cu + (uu ? 125 : 2), cv + (vv ? 125 : 2)); L.c.push(col[0], col[1], col[2]);
         // sway weight: strongest at the free end of a card / the crown top

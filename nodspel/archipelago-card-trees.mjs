@@ -6,7 +6,7 @@
 // (translucency) term and a gentle vertex-shader sway. Alpha TEST only (no blending, no sorting). One InstancedMesh for the wood
 // and one for the foliage of each tree, so the whole pair of species costs 4 draw calls however many trees stand on the island.
 import * as THREE from './vendor/three.module.js';
-import {CARD_TREE_DATA} from './archipelago-card-trees-data.mjs?v=2.29.4';
+import {CARD_TREE_DATA} from './archipelago-card-trees-data.mjs?v=2.29.5';
 
 const TAU=Math.PI*2;
 function hash(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
@@ -28,7 +28,7 @@ function trees(){
     const wg=new THREE.BufferGeometry();
     wg.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(i16(t.wood.pos),v=>v/1000),3));
     wg.setAttribute('color',new THREE.BufferAttribute(Float32Array.from(b64(t.wood.col),lin),3));
-    wg.setIndex(new THREE.BufferAttribute(u16(t.wood.idx),1));wg.computeBoundingSphere();
+    wg.setIndex(new THREE.BufferAttribute(u16(t.wood.idx),1));wg.computeVertexNormals();wg.computeBoundingSphere(); // flat-shaded bark needs face normals
     const lg=new THREE.BufferGeometry();
     lg.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(i16(t.leaf.pos),v=>v/1000),3));
     lg.setAttribute('normal',new THREE.BufferAttribute(Float32Array.from(i8(t.leaf.nrm),v=>v/127),3));
@@ -142,8 +142,8 @@ export function planCardTrees(paintedProps,{mode='cards'}={}){
   const out=[];
   for(const p of paintedProps){
     const seed=Math.round(p.position.x*211+p.position.z*163);
-    const spruce=p.userData?.pineVariant==='spruce';
-    const id=spruce?'card-birch':'card-pine',off=mode==='cards-only'?0:2.1;
+    // birches are saved for another biome (Robert, 15 Dec 2026): every Archipelago spot gets a card Scots pine. card-birch stays in the data for the preview.
+    const id='card-pine',off=mode==='cards-only'?0:2.1;
     out.push({x:p.position.x+off*K,z:p.position.z-off*K,treeSeed:seed,variant:id,painted:p});
   }
   return out;

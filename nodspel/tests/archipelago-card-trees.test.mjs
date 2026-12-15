@@ -25,7 +25,7 @@ test('baked card trees: a pine and a birch, a few hundred triangles, valid quads
   assert.deepEqual(CARD_TREE_IDS,['card-pine','card-birch']);
   for(const t of CARD_TREE_DATA){
     assert.ok(t.wood.tris+t.leaf.tris<=800,t.id+' total tris '+(t.wood.tris+t.leaf.tris));
-    assert.ok(t.leaf.quads>=60&&t.leaf.quads<=200,t.id+' quads '+t.leaf.quads);
+    assert.ok(t.leaf.quads>=(t.kind==='pine'?24:60)&&t.leaf.quads<=200,t.id+' quads '+t.leaf.quads);
     assert.equal(t.leaf.verts,t.leaf.quads*4);assert.equal(t.leaf.tris,t.leaf.quads*2);
     const nrm=new Int8Array(b(t.leaf.nrm).buffer),uv=b(t.leaf.uv),wind=b(t.leaf.wind),idx=new Uint16Array(b(t.leaf.idx).buffer);
     assert.equal(nrm.length,t.leaf.verts*3);assert.equal(uv.length,t.leaf.verts*2);assert.equal(wind.length,t.leaf.verts);
@@ -40,10 +40,11 @@ test('baked card trees: a pine and a birch, a few hundred triangles, valid quads
   }
 });
 
-test('plan: a card tree beside every painted tree (cards) or on it (cards-only); spruce spots get a birch',()=>{
+test('plan: a card pine beside every painted tree (cards) or on it (cards-only); birches are saved for another biome',()=>{
   const painted=[{position:{x:3,z:4},userData:{pineVariant:'scots-pine'}},{position:{x:-8,z:2},userData:{pineVariant:'spruce'}}];
   const a=planCardTrees(painted,{mode:'cards'}),c=planCardTrees(painted,{mode:'cards-only'});
-  assert.deepEqual(a.map(s=>s.variant),['card-pine','card-birch']);
+  assert.deepEqual(a.map(s=>s.variant),['card-pine','card-pine']);
+  assert.deepEqual(c.map(s=>s.variant),['card-pine','card-pine']);
   assert.ok(Math.hypot(a[0].x-3,a[0].z-4)>1.5);
   assert.equal(c[0].x,3);assert.equal(c[0].z,4);
   assert.deepEqual(planCardTrees(painted,{mode:'cards'}).map(s=>[s.x,s.z]),a.map(s=>[s.x,s.z]),'deterministic');
