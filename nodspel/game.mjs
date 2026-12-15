@@ -379,6 +379,9 @@ let BUNKER=null;
 if(AREA_SEL==='bunker'){try{BUNKER=await loadBunkerAssets(new URL('../assets/env/bunker/',import.meta.url));}catch(e){console.warn('[bunker] kit failed, procedural fallback',e);BUNKER=null;}}
 if(AREA_SEL==='archipelago'){try{PINE=(await loadKit(new URL('../assets/env/town/',import.meta.url),[{key:'pine_tree',url:'pine_tree.glb?v=2.31.0',dims:[1.4,3,1.4]}],{report:{failed:[],retried:0,ms:0}})).pine_tree;if(PINE?.[0]?.standIn)PINE=null;}catch(e){PINE=null;}}
 setLevelMode(_infilArea.infiltrate?null:new URLSearchParams(location.search).get('levels'));
+// PRB-17 (2.30.1): leaf-card Scots pines are the default Archipelago trees. Only Archipelago downloads the module; ?trees=painted keeps the painted trees, ?trees=test|lineup the blob test.
+let CARD_TREES=null;
+if(AREA_SEL==='archipelago'&&!['painted','test','lineup'].includes(new URLSearchParams(location.search).get('trees'))){try{CARD_TREES=await import('./archipelago-card-trees.mjs?v=2.31.0');}catch(e){console.warn('[trees] card pines failed, painted trees',e);}}
 setArea(AREA_SEL);document.documentElement.dataset.area=AREA_SEL;setHard(new URLSearchParams(location.search).get('hard')==='1');if(isHard())document.documentElement.dataset.hard='1';
 // Depth Raid (PRB-9 default mode, 28 Nov 2026): the default for a normal (non-FTUE, non-intro,
 // non-big-level) Bunker raid. ?depth=0 forces the legacy Node Raid through for old debug links/
@@ -1648,7 +1651,7 @@ function loadLevelInner(){perfLog.note('level build',`${AREA_SEL} level ${round?
   // Exploration first (Graff playtest, 9 Dec 2026): never an enemy where you start. In a Depth Raid the
   // first wing is for walking and looting; combat starts behind the first door. ?startEnemies=1 restores.
   if(round.level.depth&&(!START_ENEMIES||NET))stripStartWing(round.level);
-  world=buildWorld(round.level,scene,{quality:QUALITY,town:TOWN,pine:PINE,bunker:AREA_SEL==='bunker'?BUNKER:null,militaryStyle:MILITARY_STYLE});
+  world=buildWorld(round.level,scene,{quality:QUALITY,town:TOWN,pine:PINE,bunker:AREA_SEL==='bunker'?BUNKER:null,militaryStyle:MILITARY_STYLE,cardTrees:CARD_TREES});
   refreshArchipelagoDressing(round.level);
   if(GROUND_V2){
     const previewLevel=round.level;
@@ -2264,6 +2267,9 @@ if(new URLSearchParams(location.search).has('debug'))Object.assign(window.__NR,{
   setMoodAutoDowngradeEnabled(enabled){autoDowngraded=!enabled;},
   setQuality:setGraphicsQuality,
   quality:()=>QUALITY,
+  // PRB-17: tree cost report (painted trees = one Mesh per part; generated test trees = one InstancedMesh per variant).
+  treeInfo(){const out={painted:{trees:0,drawCalls:0,triangles:0},generated:world?.genTrees?.stats?.()??null,cards:world?.cardTrees?.stats?.()??null};
+    world?.group?.traverse(o=>{if(o.name==='arch-gen-tree'||o.name==='arch-card-tree')(out.positions??=[]).push({x:o.position.x,z:o.position.z});if(o.name==='arch-v2-coastal-pine'){out.painted.trees++;(out.positions??=[]).push({x:o.position.x,z:o.position.z});for(const m of o.pineMeshes){const g=m.geometry;out.painted.drawCalls++;out.painted.triangles+=(g.index?g.index.count:g.attributes.position.count)/3;}}});return out;},
   pixelFXInfo:()=>({enabled:pixelFX.enabled,capacity:pixelFX.slots.length,active:pixelFX.slots.filter(s=>s.active).map(s=>({effect:s.clip.def.mod.meta.name,width:s.texture.image.width,height:s.texture.image.height}))}),
   // v2.28.24: seeds a representative bag + non-free gear when the caller hasn't already set one up,
   // so the new in-raid death-loss screen has real tiles to show (layout-check, screenshots).
