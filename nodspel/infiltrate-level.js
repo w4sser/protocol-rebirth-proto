@@ -5,7 +5,7 @@
 //
 // Plan view (x right, z toward the camera). Routes: Dock -> Hall -> Barracks (keycard) -> Hall ->
 // QUIET duct or LOUD Control -> Airlock gate -> Hangar extract. Vault (greedy) is off Control.
-import {RULES} from './levels.js?v=2.33.3';
+import {RULES} from './levels.js?v=2.34.0';
 
 export const INFIL_T=RULES.wallThickness; // 0.4
 export const INFIL_CLEAR=2.4;              // corridor clear width (= Depth clear width)
@@ -145,7 +145,7 @@ const SPEC1={no:1,rooms:INFIL_ROOMS,corridors:INFIL_CORRIDORS,nodes:INFIL_NODES,
 // (kept on globalThis so a version-suffixed and a bare import of this file -- tests do both -- share one registry)
 const REG=(globalThis.__prbInfilReg??={specs:{},active:null}),SPECS=REG.specs;
 export function registerInfilLevel(spec){SPECS[spec.no]=spec;}
-export const infilLevelNumbers=()=>[1,...Object.keys(SPECS).map(Number)].sort((a,b)=>a-b);
+export const infilLevelNumbers=()=>[1,...Object.keys(SPECS).map(Number).filter(Number.isInteger)].sort((a,b)=>a-b);
 export const hasInfilLevel=n=>n===1||!!SPECS[n];
 export const activeInfil=()=>REG.active;
 export function buildInfiltrateLevel(seed='infiltrate',no=1,style='active'){

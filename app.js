@@ -12,7 +12,7 @@ const MODS  = {}; D.modules.forEach(m => MODS[m.id] = m);
 const ZONES = {}; D.raidZones.forEach(z => ZONES[z.id] = z);
 const PROG  = D.progression;
 const TAL   = D.bitTalents;
-const APP_VERSION = "2.33.3"; // keep in sync with ?v= in index.html and nodspel/
+const APP_VERSION = "2.34.0"; // keep in sync with ?v= in index.html and nodspel/
 const SAVE_KEY = "pr_meta_save";
 // Read-only, in-memory test state for sharing a live Deploy preview from a PR.
 // Normal save files and the first-time user experience are never touched.
@@ -3270,7 +3270,9 @@ SCREENS.prep = function(){
   const missionOpen = (session.planOpen ? '<div class="pop-backdrop" onclick="A.planToggle(false)" aria-hidden="true"></div><button type="button" class="pop-x mission-x" onclick="A.planToggle(false)" aria-label="Close mission settings">' + IC("close") + '</button>' : '') + '<section id="mission-panel" class="mission-panel pop-card" role="dialog"' + (session.planOpen ? '' : ' hidden') + ' aria-label="Mission settings"><div class="mp-head pop-head"><h1>' + IC("mission") + ' Mission</h1></div>' +
     '<div class="pr-raid-options">' +
     (hardAvailable(raidArea()) ? '<button type="button" class="hard-btn' + (hardOn() ? ' on' : '') + '" onclick="A.toggleHard()" aria-pressed="' + hardOn() + '"><span>HARD</span><small>' + (hardOn() ? 'ON' : 'OFF') + '</small></button>' : '') +
+    (deadAirAvailable() ? '<button type="button" class="bigmap-btn deadair-btn' + (deadAirSelected() ? ' on' : '') + '" onclick="A.toggleDeadAir()" aria-pressed="' + deadAirSelected() + '"><span>DEAD AIR</span><small>' + (deadAirSelected() ? 'ON' : 'MISSION') + '</small></button>' : '') +
     (depthRaidSelected() || raidModeParam() === 'infiltrate' ? '' : '<button type="button" class="bigmap-btn' + (bigMapOn() ? ' on' : '') + '" onclick="A.toggleBigMap()" aria-pressed="' + bigMapOn() + '"><span>BIG MAP</span><small>' + (bigMapOn() ? 'ON' : 'BETA') + '</small></button>') + '</div>' +
+    (deadAirSelected() ? '<div class="small pr-deadair-note">DEAD AIR · Recover the recording from the listening station\'s radio room, then extract. Everything you carry is at risk.</div>' : '') +
     (S.tracked ? '<div class="goalbar">RAID GOAL<br><b>Gather repair materials for ' + esc(MODS[S.tracked.module].name) + '</b></div>' : goalBarHtml());
 
   if(guidedRaid()){
@@ -3696,7 +3698,7 @@ function warmRaidPrep3D(){
   if(deployPreloadPromise || typeof window === "undefined" || !window.WebGLRenderingContext ||
      /jsdom/i.test(navigator.userAgent || "") ||
      new URLSearchParams(location.search).get("q")==="low")return;
-  deployPreloadPromise=import("./ui/raid-prep-op01.mjs?v=2.33.3-hero-stage")
+  deployPreloadPromise=import("./ui/raid-prep-op01.mjs?v=2.34.0-hero-stage")
     .then(mod=>mod.preloadOP01Menu())
     .catch(error=>{deployPreloadPromise=null;console.warn("OP01 menu preload unavailable:",error?.message||error);});
 }
@@ -3710,7 +3712,7 @@ function mountRaidPrep3D(){
   // morph into the authored operator. Keep art only for genuine fallbacks.
   hero?.classList.add("awaiting-3d");
   host.dataset.presentation="loading";
-  import("./ui/raid-prep-scene.mjs?v=2.33.3-hero-stage")
+  import("./ui/raid-prep-scene.mjs?v=2.34.0-hero-stage")
     .then(async mod=>{
       if(session.screen!=="prep" || !host.isConnected)return;
       const view=await mod.mountRaidPrepScene(host);
@@ -3752,7 +3754,7 @@ function lobbyHtml(gear, miss, locked){
       '<div class="pr-destination"><span class="pr-overline pr-step"><b>1</b>LOCATION</span>' +
         areaPickerHtml(guidedRaid() ? null : 'location') + '<div class="pr-dest-preview" data-area="' + esc(area.id) + '" aria-hidden="true"></div>' +
       '<button type="button" class="mission-btn pr-mission-btn" onclick="A.planToggle(true)" aria-controls="mission-panel">' +
-        '<i aria-hidden="true">' + IC("mission") + '</i><span><small>TAP TO PLAN</small><b>' + (raidModeParam() === 'infiltrate' ? 'INFILTRATE' : depthRaidSelected() ? 'DEPTH RAID' : area.name.toUpperCase()) + '</b></span></button>' + (raidModeParam() === 'infiltrate' ? infilPickerHtml() : '') +
+        '<i aria-hidden="true">' + IC("mission") + '</i><span><small>TAP TO PLAN</small><b>' + (raidModeParam() === 'infiltrate' ? 'INFILTRATE' : deadAirSelected() ? 'DEAD AIR' : depthRaidSelected() ? 'DEPTH RAID' : area.name.toUpperCase()) + '</b></span></button>' + (raidModeParam() === 'infiltrate' ? infilPickerHtml() : '') +
       progressionGoalHtml(true) + '</div>' +
       '<div class="pr-go"><span class="pr-step"><b>3</b>GO</span>' +
       '<button type="button" class="playbtn node-raid-launch" onclick="A.deployNodeRaid()" aria-label="Raid"><b>RAID</b></button></div>' +
@@ -4153,6 +4155,10 @@ function ingestRaidResult(r){
       for(let i = 0; i < short; i++) added.push(id);
     }
   }
+  // DEAD AIR: the recording travels outside the bag; it comes home once, on a successful extraction only.
+  const missionHome = extracted && Array.isArray(r.missionItems) ? r.missionItems.filter(id => typeof id === "string" && ITEMS[id] && ITEMS[id].missionKey) : [];
+  missionHome.forEach(id => { if(!qty(id)) added.push(id); });
+  if(r.mission && r.mission.id === "dead_air"){ S.missions = S.missions || {}; const m = S.missions.dead_air = S.missions.dead_air || { runs:0, recovered:0 }; m.runs++; if(missionHome.length) m.recovered++; }
   if(extracted) markSeenItems(added);
   const currency = {};
   // Currency-sourcing loot (salvage_crate, data_core) converts on the way in; everything else goes to the stash.
@@ -4234,6 +4240,7 @@ function ingestRaidResult(r){
   const powerDrain = drainPowerRaid();
   const areaNotes = applyAreaProgress(AREA_DEFS[r.area] ? r.area : (launch && launch.area) || WMAP.areas[0].id, r.levelsCleared, added);
   if(powerDrain) areaNotes.push("Bunker power -" + powerDrain);
+  if(r.mission && r.mission.id === "dead_air") areaNotes.push(missionHome.length ? "DEAD AIR: recording recovered" : r.mission.carried ? "DEAD AIR: recording lost" : "DEAD AIR: recording not found");
   if(questsDone.length) areaNotes.push("BIT quest done: " + questsDone.map(q => questTitle(q)).join(", ") + " (claim in the BIT tab)");
   if(chainsDone.length) areaNotes.push("Quest ready to hand in: " + chainsDone.map(c => c.title).join(", "));
   return { ok:true, stashBefore, added, currency, scrapBonus, xp, operatorXp:Math.max(PROG.operator.coreMinXp, coreRaidXp(r)), questChanges, questsDone, gearFound, returnedGear:extracted ? (gearOut || survivingGear) : [], toolId:toolOut && toolOut.id, saved, gearLost, skillUps, starUp, kitBack, kitSummaryLost:Math.max(0, kitOut + kitPicked - kitBack), kitLost:Math.max(0, kitOut - kitBack), toolBack, toolLost:Math.max(0, (toolOut ? toolOut.n : 0) - toolBack), areaNotes, chainsDone };
@@ -4249,6 +4256,11 @@ function depthRaidOverride(){
   try{ return new URLSearchParams(location.search).get("depth"); }catch(e){ return null; }
 }
 function depthRaidSelected(){ return depthRaidAvailable() && depthRaidOverride() !== "0"; }
+// DEAD AIR (Dec 2026 vertical slice, docs/dead-air.md): one authored Bunker raid, chosen in Raid Prep's mission
+// panel after the FTUE. Remembered on this device (pr.mission); an INFILTRATE tester link always wins over it.
+function deadAirAvailable(){ return depthRaidAvailable() && raidModeParam() !== "infiltrate"; }
+function deadAirSelected(){ try{ return deadAirAvailable() && localStorage.getItem("pr.mission") === "deadair"; }catch(e){ return false; } }
+function setDeadAir(on){ try{ if(on) localStorage.setItem("pr.mission", "deadair"); else localStorage.removeItem("pr.mission"); }catch(e){} }
 // PRB-14: ?mode=infiltrate on the meta URL is sticky (localStorage pr.raidMode), so coming home from a raid
 // (the return path drops the query) keeps launching the INFILTRATE floor; ?mode=off clears it.
 // Slack/HTML often encodes "&" as "&amp;" -- decodeSearch repairs that so &amp;level=2 still works.
@@ -4332,9 +4344,11 @@ function coreLaunchUrl(raidId, seed, returnPath, opts){
   // URL or sticky INFILTRATE always wins: a progress reset used to force FTUE/intro and drop
   // the floor, and level/style were never forwarded so every tester link played level 1.
   const infiltrate = raidModeParam() === "infiltrate";
-  const area = infiltrate ? "bunker" : opts.area;
-  const bigMap = infiltrate ? false : opts.bigMap;
-  const depth = infiltrate ? null : opts.depth;
+  // DEAD AIR: only a post-FTUE, non-guided Bunker raid; it is the bunker floor, so BIG MAP and ?depth do not apply.
+  const deadAir = !infiltrate && !opts.ftue && !opts.intro && deadAirSelected();
+  const area = infiltrate || deadAir ? "bunker" : opts.area;
+  const bigMap = infiltrate || deadAir ? false : opts.bigMap;
+  const depth = infiltrate || deadAir ? null : opts.depth;
   const ftue = infiltrate ? false : opts.ftue;
   const intro = infiltrate ? false : opts.intro;
   const infilLevel = infiltrate ? infilLevelSelected() : 1;
@@ -4356,7 +4370,7 @@ function coreLaunchUrl(raidId, seed, returnPath, opts){
     (opts.payoff ? "&payoff=" + encodeURIComponent(opts.payoff) : "") +
     (opts.goal ? "&goal=" + encodeURIComponent(JSON.stringify(opts.goal)) : "") + (intro ? "&intro=1" : "") + (ftue ? "&ftue=1" : "") + (bigMap ? "&levels=big" : "") +
     (depth === "0" ? "&depth=0" : depth === "1" ? "&depth=1" : "") +
-    (infiltrate ? "&mode=infiltrate&level=" + encodeURIComponent(infilLevel) : "") +
+    (infiltrate ? "&mode=infiltrate&level=" + encodeURIComponent(infilLevel) : "") + (deadAir ? "&mode=deadair" : "") +
     (infiltrate && infilStyle === "combat" ? "&style=combat" : "") +
     (opts.vestGuarantee ? "&vestGuarantee=" + encodeURIComponent(JSON.stringify(opts.vestGuarantee)) : "");
 }
@@ -5648,6 +5662,7 @@ window.A = {
     refresh();
   },
   toggleBigMap(){ const on = !bigMapOn(); setBigMap(on); act("BIGMAP_TOGGLED", { on }); refresh(); },
+  toggleDeadAir(){ if(!deadAirAvailable()) return; const on = !deadAirSelected(); setDeadAir(on); act("DEAD_AIR_TOGGLED", { on }); refresh(); },
 
   // Location screen CO-OP: straight to the squad lobby for the picked area (create or join there).
   coop(){ const area = raidArea(); if(!coopArea(area)) return; act("COOP_OPENED", { area }); save();

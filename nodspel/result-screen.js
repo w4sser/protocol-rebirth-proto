@@ -1,11 +1,11 @@
 // Read-only result presentation. The existing raid handoff still owns all rewards.
-import '../data/bit.js?v=2.33.3';
-import {resultReaction} from './result-bit.js?v=2.33.3';
-import {bitAccompaniesRaid} from './bit-presence.js?v=2.33.3';
-import {goalProgress,MATERIALS} from './progression-goal.js?v=2.33.3';
-import {extractScrapBonus} from './levels.js?v=2.33.3';
-import {ROUND_DURATION_MS} from './round.js?v=2.33.3';
-import {svgIcon,setIconText} from './svg-icons.js?v=2.33.3';
+import '../data/bit.js?v=2.34.0';
+import {resultReaction} from './result-bit.js?v=2.34.0';
+import {bitAccompaniesRaid} from './bit-presence.js?v=2.34.0';
+import {goalProgress,MATERIALS} from './progression-goal.js?v=2.34.0';
+import {extractScrapBonus} from './levels.js?v=2.34.0';
+import {ROUND_DURATION_MS} from './round.js?v=2.34.0';
+import {svgIcon,setIconText} from './svg-icons.js?v=2.34.0';
 
 const item=id=>globalThis.DATA.items.find(i=>i.id===id);
 const count=bag=>Object.entries(bag??{}).filter(([,n])=>n>0).map(([id,n])=>({id,n,name:MATERIALS[id]?.name??id,icon:MATERIALS[id]?.icon??'pickup'}));
@@ -32,11 +32,18 @@ export function resultView(round,{launch={},home=null,pending=false}={}){
       const id=home.secureItem;gear=gear.filter(g=>g!==id);recovered.push({id,n:1,name:item(id).name,icon:item(id).icon,by:'Protected gear'});
     }
   }
+  // DEAD AIR: the recording is carried outside the bag (round.missionItems); show it with the loot it shared a fate with.
+  const mission=round.level?.mission,carried=!checkpoint&&(round.missionItems?.length??0)>0;
+  if(mission&&carried)for(const id of round.missionItems)bag[id]=(bag[id]??0)+1;
   const rows=count(bag);if(safe)rows.sort(valuableFirst);
   const bonus=checkpoint||safe?(round.depth?.earlyExtract?globalThis.DATA.raidDepth.unclearedExtract.scrapBonusMul:1)*extractScrapBonus(round.levelsCleared)+(round.depth?.earlyExtract?0:round.depth?.z3ClearBonus??0):0;
   const goal=launch.goal,progress=goal?goalProgress(goal,checkpoint?round.bag:safe?round.extracted:{}):null;
   let goalText='',goalTitle='',goalReady=false;
-  if(goal&&(checkpoint||safe)){
+  if(mission&&!checkpoint){
+    // DEAD AIR: the one mission objective replaces the project line on the result.
+    goalTitle='DEAD AIR';goalReady=safe&&carried;
+    goalText=goalReady?'RECORDING RECOVERED · WAITING AT THE BUNKER':carried?'RECORDING LOST · IT STAYS IN THE RADIO ROOM':'RECORDING NOT RECOVERED';
+  }else if(goal&&(checkpoint||safe)){
     goalTitle=`${goal.name} LVL ${goal.level}`;goalReady=progress.enoughCarried;
     if(progress.secured)goalText='SUPPLIES ALREADY AT HOME';
     else if(goalReady)goalText=checkpoint?'ENOUGH CARRIED · EXTRACT TO SECURE':'SUPPLIES READY · BUILD AT BASE';
@@ -53,9 +60,9 @@ export function resultView(round,{launch={},home=null,pending=false}={}){
   return {reaction,kind,checkpoint,safe,integrated,eyebrow,title,deathCause,description:safe&&round.depth?.earlyExtract?'Early extraction: loot secured, no clear bonus.':safe&&!integrated?'Your loot is secured for this run.':description,icon,rows,gear:count(Object.fromEntries(gear.map(id=>[id,1]))),recovered,bonus,goalTitle,goalText,goalReady,
     lootTitle:checkpoint?'CARRIED · NOT SECURED':safe?'SECURED LOOT':'LOST FROM BAG',empty:checkpoint?'Your bag is empty.':safe?'No loot carried out.':'No items lost from your bag.',
     retained:!checkpoint&&integrated?'XP and supplies kept':'',
-    meta:`${String(level.area??'bunker').toUpperCase()} · ${round.levelsCleared} SECTOR${round.levelsCleared===1?'':'S'} CLEARED`,
+    meta:mission?'DEAD AIR · BUNKER':`${String(level.area??'bunker').toUpperCase()} · ${round.levelsCleared} SECTOR${round.levelsCleared===1?'':'S'} CLEARED`,
     time:resultTime(round.remainingMs),elapsed:resultTime((round.durationMs??ROUND_DURATION_MS)-round.remainingMs),
-    next:checkpoint?'Extract now, or continue with your bag at risk.':safe&&goalReady?'Next: return to base for your upgrade.':safe?(integrated?'Your supplies are ready at the base.':'Start a fresh raid to keep practicing.'):'Regroup for your next raid.',
+    next:checkpoint?'Extract now, or continue with your bag at risk.':mission&&safe&&goalReady?'Next: return to base. The recording is waiting.':safe&&goalReady?'Next: return to base for your upgrade.':safe?(integrated?'Your supplies are ready at the base.':'Start a fresh raid to keep practicing.'):'Regroup for your next raid.',
     totals:{levels:round.levelsCleared,enemies:round.enemiesDefeated,nodes:round.nodesLit,items:total(rows)}};
 }
 

@@ -1,9 +1,9 @@
 // RaidResult v1: the contract core (Node Raid) hands back to meta (base).
 // Pure and DOM-free so it can be tested headless. See docs/meta-core-integration.md.
-import {bagItems} from './raid.js?v=2.33.3';
-import {RULES} from './levels.js?v=2.33.3';
-import {bagCap,equippedGear} from './round.js?v=2.33.3';
-import {readGoal,readVestGuarantee} from './progression-goal.js?v=2.33.3';
+import {bagItems} from './raid.js?v=2.34.0';
+import {RULES} from './levels.js?v=2.34.0';
+import {bagCap,equippedGear} from './round.js?v=2.34.0';
+import {readGoal,readVestGuarantee} from './progression-goal.js?v=2.34.0';
 export const RAID_RESULT_KEY='pr_raid_result_v1';
 export const RAID_RESULT_SCHEMA='protocol-rebirth/raid-result';
 export const RAID_RESULT_VERSION=1;
@@ -34,6 +34,10 @@ export function buildRaidResult(round,{endedAt=Date.now(),launch=null,acknowledg
     ...(OUTCOMES[round.reason]==='extract'&&round.depth?.z3ClearBonus?{depthBonus:round.depth.z3ClearBonus}:{}),
     ...(round.gearConsumed?.length?{gearConsumed:[...round.gearConsumed]}:{}),
     ...(OUTCOMES[round.reason]!=='extract'&&(equippedGear(round).length||round.backpack?.length)?{equipmentLost:[...equippedGear(round),...(round.backpack??[])]}:{}),
+    // DEAD AIR: the mission item comes home only on a successful extraction; otherwise it is reported lost.
+    // `mission` carries what the meta needs for the result line and telemetry (clues are observations, never banked).
+    ...(round.level?.mission?{mission:{id:round.level.mission.id,recovered:OUTCOMES[round.reason]==='extract'&&!!round.missionItems?.length,carried:!!round.missionItems?.length,clues:[...(round.deadAirClues??[])]},
+      missionItems:OUTCOMES[round.reason]==='extract'?[...(round.missionItems??[])]:[],...(OUTCOMES[round.reason]!=='extract'&&round.missionItems?.length?{missionLost:[...round.missionItems]}:{})}:{}),
     stats:round.stats,gear:launch?.gear??[],...(launch?.ftue?{ftue:true}:{}),gearOut:OUTCOMES[round.reason]==='extract'?[...equippedGear(round),...(round.backpack??[])]:[],weapon:launch?.weapon?.id??'basic_carbine',kitLeft:{medkit:Math.max(0,round.kit?.medkit??0)},...toolLeft(round,launch)};
 }
 // The tool slot mirrors kitLeft: what is still unused at the end. Meta returns it on extract and drops it on death.

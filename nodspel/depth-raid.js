@@ -1,13 +1,14 @@
 // Walking choices, always-live current beam and loud hold-to-hack terminals.
-import '../data/raid-depth.js?v=2.33.3';
-import {generateDepthLevel,areaAt,depthDoor,applyAreaCombat,wakeArea,scaleDepthRules,placeDepthCover,combatRoomsWithCover,depthConnectorPaths,LINK_WIDTH,DEPTH_CLEAR_WIDTH,DEPTH_COVER_LANE_HALF,DEPTH_EXTRACT_COVER_CLEAR,ARCH_LINK_WIDTH} from './depth-level.js?v=2.33.3';
-import {timeoutRound,extractDepthZone} from './round.js?v=2.33.3';
-import {rarityOf} from './rarity.js?v=2.33.3';
-import {buildInfiltrateLevel} from './infiltrate-level.js?v=2.33.3';
-import './infiltrate-level2.js?v=2.33.3';
-import './infiltrate-level3.js?v=2.33.3';
-import {createStealth} from './stealth.js?v=2.33.3';
-import {createGadgets} from './infiltrate-gadgets.js?v=2.33.3';
+import '../data/raid-depth.js?v=2.34.0';
+import {generateDepthLevel,areaAt,depthDoor,applyAreaCombat,wakeArea,scaleDepthRules,placeDepthCover,combatRoomsWithCover,depthConnectorPaths,LINK_WIDTH,DEPTH_CLEAR_WIDTH,DEPTH_COVER_LANE_HALF,DEPTH_EXTRACT_COVER_CLEAR,ARCH_LINK_WIDTH} from './depth-level.js?v=2.34.0';
+import {timeoutRound,extractDepthZone} from './round.js?v=2.34.0';
+import {rarityOf} from './rarity.js?v=2.34.0';
+import {buildInfiltrateLevel} from './infiltrate-level.js?v=2.34.0';
+import './infiltrate-level2.js?v=2.34.0';
+import './infiltrate-level3.js?v=2.34.0';
+import {DEAD_AIR_LEVEL} from './dead-air-level.js?v=2.34.0';
+import {createStealth} from './stealth.js?v=2.34.0';
+import {createGadgets} from './infiltrate-gadgets.js?v=2.34.0';
 
 export const DEPTH=globalThis.DATA.raidDepth;
 export {generateDepthLevel,areaAt,depthDoor,applyAreaCombat,wakeArea,scaleDepthRules,placeDepthCover,combatRoomsWithCover,depthConnectorPaths,LINK_WIDTH,DEPTH_CLEAR_WIDTH,DEPTH_COVER_LANE_HALF,DEPTH_EXTRACT_COVER_CLEAR,ARCH_LINK_WIDTH};
@@ -43,10 +44,14 @@ export function initDepthRound(round,enabled,now,opts={}){
   const area=opts.area??round.level?.area??(round.level?.archipelago?'archipelago':'bunker');
   // PRB-14: ?mode=infiltrate swaps the stitched 3-area map for one fixed hand-authored floor (one area, no
   // area clock -- the stealth alarm owns the only timer, see nodspel/stealth.js).
-  const level=opts.infiltrate?buildInfiltrateLevel(round.seed,opts.infilLevel??1,opts.infilStyle):generateDepthLevel(round.seed,{area,hard:opts.hard??round.hard,completedRaids:round.completedRaids,ftue:!!round.ftue});
+  // DEAD AIR (?mode=deadair): the authored vertical-slice floor, registered in the same floor registry.
+  const level=opts.deadAir?buildInfiltrateLevel(round.seed,DEAD_AIR_LEVEL):opts.infiltrate?buildInfiltrateLevel(round.seed,opts.infilLevel??1,opts.infilStyle):generateDepthLevel(round.seed,{area,hard:opts.hard??round.hard,completedRaids:round.completedRaids,ftue:!!round.ftue});
   round.level=level;
   round.depth=createDepthState(now);
-  if(opts.infiltrate){round.infiltrate=true;round.depth.zoneDurationMs=INFIL_NO_CLOCK_MS;round.depth.zoneDeadline=now+INFIL_NO_CLOCK_MS;round.depth.zoneRemainingMs=INFIL_NO_CLOCK_MS;round.stealth=createStealth(level,now);round.gadgets=createGadgets(level.infil);}
+  // DEAD AIR shares the authored-floor HUD (objective line, guide, walk-in extract) but has no stealth, no
+  // gadgets and no area clock: the risk is what you carry, not a timer.
+  if(opts.deadAir){round.infiltrate=true;round.deadAir=true;round.deadAirVisited={};round.depth.zoneDurationMs=INFIL_NO_CLOCK_MS;round.depth.zoneDeadline=now+INFIL_NO_CLOCK_MS;round.depth.zoneRemainingMs=INFIL_NO_CLOCK_MS;}
+  else if(opts.infiltrate){round.infiltrate=true;round.depth.zoneDurationMs=INFIL_NO_CLOCK_MS;round.depth.zoneDeadline=now+INFIL_NO_CLOCK_MS;round.depth.zoneRemainingMs=INFIL_NO_CLOCK_MS;round.stealth=createStealth(level,now);round.gadgets=createGadgets(level.infil);}
   round.pauseAt=null;
   activateAreaExit(round,1);
   wakeArea(level,1);
@@ -99,6 +104,8 @@ export function stepDepthHack(round,now,position,dt){
 
 export function clearDepthArea(round,now){
   const d=round.depth;
+  // DEAD AIR has no room-clear objective: killing everything opens nothing and pays nothing.
+  if(round.level?.deadAir)return false;
   if(d.clearedZones.includes(d.zone)||!areaIsCleared(round))return false;
   d.clearedZones.push(d.zone);
   round.levelsCleared=Math.max(round.levelsCleared,d.zone);
@@ -164,8 +171,8 @@ export function stepDepthRaid(round,now,position){
   if(inDepthExtract(round,position)){
     if(!d.extracting){d.extracting={startedAt:now};return 'extract-started';}
     if(now-d.extracting.startedAt>=DEPTH.extractCountdownMs){
-      const cleared=areaIsCleared(round),complete=d.zone>=3&&cleared;
-      d.earlyExtract=!cleared;d.extractCleared=cleared;d.extracting=null;
+      const cleared=!round.level?.deadAir&&areaIsCleared(round),complete=d.zone>=3&&cleared;
+      d.earlyExtract=!cleared&&!round.level?.deadAir;d.extractCleared=cleared;d.extracting=null;
       // Extract scrap bonus scales with the area's lootScale too -- an uncleared extract (earlyExtract)
       // never reaches here, so the uncleared path still pays no clear bonus (see d.earlyExtract above).
       if(complete)d.z3ClearBonus=Math.round(DEPTH.z3ClearBonusScrap*(DEPTH.lootScale?.[d.zone-1]??1));
