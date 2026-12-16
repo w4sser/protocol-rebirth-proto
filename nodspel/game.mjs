@@ -1797,6 +1797,9 @@ function reset(requestedSeed){
   if(!tutorialOpen)showRaidStartNotices();
   if(typeof requestedSeed==='string')resetCount=round.level.choiceSide<0?1:0;
 }
+// A raid that is acted on while still held behind the Ready card (debug extract, scripted smokes) is let go,
+// as if Start had been pressed, so it never stays paused under a result.
+function releaseHeldRound(){if(tutorialHeldRound===round){tutorialHeldRound=null;resumePick(round,Date.now());}}
 function showRaidStartNotices(){
   if(launch.intro&&!launch.ftue)notice(RULES.intro.tip,6000);
   if(launch.ftue){ftueMark('raidStart');if(round.ftue.line){notice(round.ftue.line);if(bitAlong)void audio.voice('hunters-inbound');}}
@@ -1807,8 +1810,6 @@ function showRaidStartNotices(){
 let resultReturning=false;
 function finishRound(outcome=round.reason){
   if(resultReturning)return;
-  // A raid that ends while still held behind the Ready card (debug extract, scripted smokes) must not stay paused.
-  if(tutorialHeldRound===round){tutorialHeldRound=null;resumePick(round,Date.now());}
   if(!$('#round-over').hidden&&!resultPending)return;
   resultPending=outcome==='extraction'&&!round.over;
   if(round.over)world?.disposeVfx();
@@ -3143,6 +3144,10 @@ function beginRaid(){
 // Owner, 15 Dec 2026: from the base this read as a second START, after a laggy wait. iOS still needs a tap in
 // this document before Web Audio can sound, so the tap stays, but the raid is now built, warmed and drawn
 // behind it (round paused), and the tap starts the raid at once. FTUE and co-op keep the loader gate.
+// Debug *Demo fixtures act on the raid directly; a raid still held behind the Ready card is let go first.
+if(new URLSearchParams(location.search).has('debug'))for(const key of Object.keys(window.__NR))if(key.endsWith('Demo')&&typeof window.__NR[key]==='function'){
+  const demo=window.__NR[key];window.__NR[key]=(...args)=>{releaseHeldRound();return demo(...args);};
+}
 if(audioNeedsTap()&&!tutorialOpen&&!launch.ftue&&!COOP_SESSION){
   audioLoadingLabel.remove();
   raidGateOpen=true;beginRaid();pausePick(round,Date.now());
