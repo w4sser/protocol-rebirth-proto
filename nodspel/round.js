@@ -1,16 +1,16 @@
 // @hot stepShelves
-import {applyFtueLevel} from './ftue.js?v=2.33.3-ftue-opening-v1';
-import {rusherBackBonus,patrolGruntBackBonus} from './enemies.js?v=2.33.3';
-import {extractAvailable} from './big-level.js?v=2.33.3';
-import {rarityOf} from './rarity.js?v=2.33.3';
-import {audioEvent} from './audio.js?v=2.33.3';
-import {PERKS,perkState,hasPerk,logCombat,roomKey,ownRooms,updateClears,autoPickPerks,resetPerks} from './perks.js?v=2.33.3';
-import {generateLevel,RULES,isHard,placePowerPads,placeSupplyShelves,hazardState} from './levels.js?v=2.33.3';
-// import {DEFAULT_ORDER,readOrder} from './raid.js?v=2.33.3';
-import {emptyBag,bagItems} from './raid.js?v=2.33.3';
-import {traceTargets,movePlayer} from './physics.mjs?v=2.33.3';
-import {shieldBlocks,weakSide} from './encounters.js?v=2.33.3';
-import {createStakesState,heal} from './stakes.js?v=2.33.3-ftue-opening-v1';
+import {applyFtueLevel} from './ftue.js?v=2.34.0-ftue-opening-v1';
+import {rusherBackBonus,patrolGruntBackBonus} from './enemies.js?v=2.34.0';
+import {extractAvailable} from './big-level.js?v=2.34.0';
+import {rarityOf} from './rarity.js?v=2.34.0';
+import {audioEvent} from './audio.js?v=2.34.0';
+import {PERKS,perkState,hasPerk,logCombat,roomKey,ownRooms,updateClears,autoPickPerks,resetPerks} from './perks.js?v=2.34.0';
+import {generateLevel,RULES,isHard,placePowerPads,placeSupplyShelves,hazardState} from './levels.js?v=2.34.0';
+// import {DEFAULT_ORDER,readOrder} from './raid.js?v=2.34.0';
+import {emptyBag,bagItems} from './raid.js?v=2.34.0';
+import {traceTargets,movePlayer} from './physics.mjs?v=2.34.0';
+import {shieldBlocks,weakSide} from './encounters.js?v=2.34.0';
+import {createStakesState,heal} from './stakes.js?v=2.34.0-ftue-opening-v1';
 
 export const ROUND_DURATION_MS=8*60*1000;
 // Order integration is paused; keep the old input path for later.
@@ -56,6 +56,10 @@ export function collectLoot(round,position,now,weapon){
         round.kit=round.kit||{medkit:0};
         if((round.kit.medkit||0)>=RULES.kitMax.medkit){if(!box.kitFullNotified){box.kitFullNotified=true;round.kitFull={boxId:box.id,at:now};changed=true;}continue;}
         round.kit.medkit=(round.kit.medkit||0)+1;round.kitPicked=(round.kitPicked||0)+1;
+      }else if(box.missionItem){
+        // DEAD AIR mission item (the recording): carried by the raid itself, never in the bag and never Secure-Slot
+        // eligible (D1-B). It only counts once the raid extracts (raid-result.js missionItems); a loss drops it.
+        (round.missionItems??=[]).push(box.item);round.missionTakenAt=now;
       }else if(box.item==='keycard'){
         // Encounter key: carried by the raid itself (never in the bag), spent on contact with its door.
         round.keys=round.keys||[];round.keys.push(box.key);
@@ -73,7 +77,7 @@ export function collectLoot(round,position,now,weapon){
       }else{
         // Full bag: signal once per approach (re-arms after the player steps away).
         if(carriedCount(round)>=bagCapacityOf(round)){if(!box.fullNotified){box.fullNotified=true;audioEvent('bag-full');round.bagFull={boxId:box.id,item:box.item,at:now};changed=true;}continue;}
-        round.bag[box.item]++;round.lastBagPickup={item:box.item,at:now};
+        round.bag[box.item]++;round.lastBagPickup={item:box.item,at:now,...(box.lootRoom?{room:box.lootRoom}:{})};
         // DDA loot bonus (docs/difficulty-bots.md §7 decision 1): round.lootMul is 1.0-1.2, set once
         // at raid start from the DDA state (never below 1.0, so this only ever adds). A fractional
         // carry accumulates across pickups so a +20% bonus grants one extra unit roughly every 5th
@@ -330,7 +334,9 @@ export function hitEnemy(round,id,now,damage=1,from=round.shooter,options={}){
   if(enemy.type==='generator'){
     // Not a kill: breaking the generator drops its node's shield for good.
     enemy.lastDamage=Math.min(enemy.health,damage);enemy.lastHitAt=now;enemy.hitSerial=(enemy.hitSerial??0)+1;enemy.health=Math.max(0,enemy.health-damage);
-    if(enemy.health===0){audioEvent('death-generator');const node=round.level.nodes.find(n=>n.id===enemy.node);if(node){node.shielded=false;node.shieldBroken=true;}round.generatorsDown=(round.generatorsDown??0)+1;}
+    if(enemy.health===0){audioEvent('death-generator');const node=round.level.nodes.find(n=>n.id===enemy.node);if(node){node.shielded=false;node.shieldBroken=true;}round.generatorsDown=(round.generatorsDown??0)+1;
+      // DEAD AIR: a generator can feed turret shields elsewhere (enemy.powers); breaking it drops them for good.
+      if(enemy.powers?.length){for(const id of enemy.powers){const fed=round.level.enemies.find(e=>e.id===id);if(fed){fed.frontShield=0;fed.shieldDownUntil=Number.MAX_SAFE_INTEGER;}}round.powerCut={at:now,generatorId:enemy.id,turretIds:[...enemy.powers]};}}
     registerHitFeel(round,enemy,now,'hit');
     return true;
   }

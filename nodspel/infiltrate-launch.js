@@ -30,5 +30,11 @@ export function infiltrateRequested({mode,ftue,intro}={}){
 // is not an infiltrate launch, so a forced bunker never clobbers the player's saved nr_area.
 export function resolveInfiltrateArea({mode,areaParam,storedArea,ftue,intro}={}){
   if(infiltrateRequested({mode,ftue,intro}))return {area:'bunker',persistArea:false,infiltrate:true};
+  // DEAD AIR (?mode=deadair, Raid Prep after the FTUE): one authored Bunker raid. Never during the FTUE or the
+  // intro raid -- the meta never sends it there, and a stray link falls back to the ordinary raid.
+  if(deadAirRequested({mode,ftue,intro}))return {area:'bunker',persistArea:false,infiltrate:false,deadAir:true};
   return {area:areaParam||storedArea||'bunker',persistArea:!!areaParam,infiltrate:false};
+}
+export function deadAirRequested({mode,ftue,intro}={}){
+  return mode==='deadair'&&!ftue&&!intro;
 }

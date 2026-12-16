@@ -2,12 +2,12 @@
 // Collision always stays in level data; the kit only replaces visuals. Loader = town's loadKit
 // (parallel limit, timeouts, retries, per-asset box stand-in); null if most of the kit fails.
 import * as THREE from './vendor/three.module.js';
-import {shellMesh,wallSolids} from './structure-shell.js?v=2.33.3';
-import {renderWalls} from './render-walls.js?v=2.33.3';
-import {loadKit,instance} from './town.js?v=2.33.3';
-import {rngFrom} from './art.js?v=2.33.3';
-import {fitStructure,groundPatchParts} from './environment-look.js?v=2.33.3';
-import {loadSurfaceTextures,floorMesh,wallShellMesh,decalMesh,coverMesh,DECAL} from './bunker-surfaces.js?v=2.33.3';
+import {shellMesh,wallSolids} from './structure-shell.js?v=2.34.0';
+import {renderWalls} from './render-walls.js?v=2.34.0';
+import {loadKit,instance} from './town.js?v=2.34.0';
+import {rngFrom} from './art.js?v=2.34.0';
+import {fitStructure,groundPatchParts} from './environment-look.js?v=2.34.0';
+import {loadSurfaceTextures,floorMesh,wallShellMesh,decalMesh,coverMesh,heroPropMesh,DECAL} from './bunker-surfaces.js?v=2.34.0';
 // Mirrors assets/env/bunker/manifest.json approx_dimensions_m (tests keep them in sync).
 export const BUNKER_DIMS={
   floor_concrete_2m_a:[2, 0.05, 2],
@@ -106,7 +106,7 @@ export function loadBunkerAssets(base,opts={}){
   if(cache)return cache;
   const oldLook=typeof location!=='undefined'&&new URLSearchParams(location.search).get('bunkerLook')==='old';
   if(!oldLook)try{surfaces=loadSurfaceTextures(new URL('../surfaces/',base),'signal',{anisotropy:opts.anisotropy??4});}catch(e){console.warn('[bunker] painted surfaces unavailable',e);surfaces=null;}
-  const items=BUNKER_KINDS.map(k=>({key:k,url:`${k}.glb?v=2.33.3`,dims:BUNKER_DIMS[k]}));
+  const items=BUNKER_KINDS.map(k=>({key:k,url:`${k}.glb?v=2.34.0`,dims:BUNKER_DIMS[k]}));
   if(typeof window!=='undefined')window.__bunkerLoad=bunkerLoad;
   cache=loadKit(base,items,{report:bunkerLoad,...opts}).then(a=>{if(bunkerLoad.failed.length>items.length/2)return null;
     // the kit's emissive atlas is authored at full strength: tame it so cable/CRT accents don't wash out at night;
@@ -244,8 +244,12 @@ export function buildBunker(level,group,assets,Q){
   const wallShell=S?wallShellMesh(raiseBackWalls(level,renderWalls(level)),S):shellMesh(wallSolids(renderWalls(level)),['#303c50','#354858','#69718a','#39545d']);
   wallShell.name='bunker-wall-shell';wallShell.castShadow=!low;group.add(wallShell);
   // cover: kit piece fitted to the collision footprint so what you see is what blocks
-  level.boxes.forEach(b=>{const k=COVER_KINDS[Math.floor(rng()*COVER_KINDS.length)];if(!S)add(k,{x:b.x,z:b.z,ry:0,...fit(k,b.w,b.h,b.d)});});
-  if(S&&level.boxes.length){const cover=coverMesh(level.boxes,S,rngFrom(`${level.seed}:cover`));cover.castShadow=!low;group.add(cover);}
+  // DEAD AIR hero props (boxes tagged `hero`) are authored furniture, not cover: drawn by heroPropMesh below.
+  const coverBoxes=level.boxes.filter(b=>!b.hero),heroBoxes=level.boxes.filter(b=>b.hero);
+  coverBoxes.forEach(b=>{const k=COVER_KINDS[Math.floor(rng()*COVER_KINDS.length)];if(!S)add(k,{x:b.x,z:b.z,ry:0,...fit(k,b.w,b.h,b.d)});});
+  if(S&&coverBoxes.length){const cover=coverMesh(coverBoxes,S,rngFrom(`${level.seed}:cover`));cover.castShadow=!low;group.add(cover);}
+  if(S&&heroBoxes.length){const hero=heroPropMesh(heroBoxes,S);hero.castShadow=!low;group.add(hero);}
+  else if(heroBoxes.length)group.add(shellMesh(heroBoxes.map(b=>({x:b.x,z:b.z,y:0,w:b.w,d:b.d,h:b.h})),['#5b6a66']));
   // wall dressing: amber lamps / CRTs / pipes on the room-facing side of long walls (thinned on low)
   const zones=roomZones(level);
   const dressing=S?['pipe_run_2m_straight','pipe_run_2m_valve','pipe_run_2m_straight']:['vent_wall','pipe_run_2m_straight','cable_tray_wall'],anchors=[];

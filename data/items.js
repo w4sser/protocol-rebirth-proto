@@ -60,6 +60,10 @@ ITEM_DATA_ROOT.DATA.items = [
     desc:"A waterproof chart of the islands beyond the bunker. Extract it to scout the Archipelago.", uses:["scout"] },
   { id:"town_survey", icon:"item-survey", name:"Town Survey", family:"valuable", rarity:"rare", sellValue:0, stackSize:1, scouts:"town",
     desc:"Survey notes on the abandoned town across the strait. Extract it to scout the Town.", uses:["scout"] },
+  // DEAD AIR mission item (Dec 2026): the magnetic recording from the Radio Room. Comes home only on a successful
+  // extraction; never Secure-Slot eligible (dedicated mission key, D1-B), never sold.
+  { id:"dead_air_tape", icon:"item-tape", name:"Magnetic Recording", family:"valuable", rarity:"rare", sellValue:0, stackSize:1, missionKey:true,
+    desc:"A reel from the listening station's radio room. Nobody has played it yet.", uses:["mission"] },
   { id:"prewar_relic", icon:"item-relic", name:"Prewar Relic", family:"valuable", rarity:"legendary", sellValue:250, stackSize:5,
     desc:"Worthless to the facility. Priceless to a collector.", uses:["sell"] },
   // GEAR (loadout items)

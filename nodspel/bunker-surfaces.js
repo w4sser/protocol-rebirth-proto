@@ -3,7 +3,7 @@
 // two wall paintings per zone are mixed with world-space noise, so nothing reads as copy-pasted.
 // Render-only: collision (level.walls / level.floors) is untouched.
 import * as THREE from './vendor/three.module.js';
-import {shellFaces} from './structure-shell.js?v=2.33.3';
+import {shellFaces} from './structure-shell.js?v=2.34.0';
 
 export const SURFACE_ZONES={
   signal:{floor:['floor_a','floor_b'],wall:['wall_a','wall_b'],floorScale:2.5,capTint:'#2c2f32'},
@@ -20,13 +20,13 @@ let cache=null;
 export function loadSurfaceTextures(base,zone='signal',{anisotropy=1}={}){
   if(cache)return cache;
   const z=SURFACE_ZONES[zone],loader=new THREE.TextureLoader(),out={};
-  const load=name=>{const t=loader.load(new URL(`${zone}/${name}.jpg?v=2.33.3`,base).href);
+  const load=name=>{const t=loader.load(new URL(`${zone}/${name}.jpg?v=2.34.0`,base).href);
     t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=anisotropy;return t;};
   [out.floorA,out.floorB]=z.floor.map(load);[out.wallA,out.wallB]=z.wall.map(load);
   out.wallA.wrapT=out.wallB.wrapT=THREE.ClampToEdgeWrapping;
-  out.decals=loader.load(new URL(`${zone}/decals.webp?v=2.33.3`,base).href);
+  out.decals=loader.load(new URL(`${zone}/decals.webp?v=2.34.0`,base).href);
   out.decals.colorSpace=THREE.SRGBColorSpace;out.decals.anisotropy=anisotropy;
-  out.props=loader.load(new URL(`${zone}/props.jpg?v=2.33.3`,base).href);
+  out.props=loader.load(new URL(`${zone}/props.jpg?v=2.34.0`,base).href);
   out.props.colorSpace=THREE.SRGBColorSpace;out.props.anisotropy=anisotropy;
   out.zone=z;cache=out;return out;
 }
@@ -146,7 +146,7 @@ export function decalMesh(quads,tex){
 const CELL=(i,inset=.004)=>{const c=i%3,r=Math.floor(i/3);return [c/3+inset,1-(r+1)/3+inset,1/3-2*inset];};
 // Box with its base at y=0, centred on x/z. Front = local -z (kit convention: hugWall turns it to the room).
 // Faces are cut into segments so each segment shows one whole panel (no stretching).
-function boxQuads(out,{x=0,z=0,y=0,w,h,d,front,side,top,back=side,segFront=null}){
+function boxQuads(out,{x=0,z=0,y=0,w,h,d,front,side,top,back=side,east=side,west=side,segFront=null}){
   const x0=x-w/2,x1=x+w/2,z0=z-d/2,z1=z+d/2,y0=y,y1=y+h;
   const quad=(P,n,cell)=>{const [u0,v0,s]=CELL(cell),uvs=[[u0,v0],[u0+s,v0],[u0+s,v0+s],[u0,v0+s]];
     for(const i of [0,1,2,0,2,3]){out.position.push(...P[i]);out.normal.push(...n);out.uv.push(...uvs[i]);}};
@@ -154,7 +154,7 @@ function boxQuads(out,{x=0,z=0,y=0,w,h,d,front,side,top,back=side,segFront=null}
     for(let i=0;i<k;i++){const s0=a0+(a1-a0)*i/k,s1=a0+(a1-a0)*(i+1)/k;
       quad(axis==='x'?[[s0,y0,at],[s1,y0,at],[s1,y1,at],[s0,y1,at]]:[[at,y0,s0],[at,y0,s1],[at,y1,s1],[at,y1,s0]],n,cell);}};
   run(x1,x0,z0,'x',[0,0,-1],front,segFront);run(x0,x1,z1,'x',[0,0,1],back);
-  run(z1,z0,x1,'z',[1,0,0],side);run(z0,z1,x0,'z',[-1,0,0],side);
+  run(z1,z0,x1,'z',[1,0,0],east);run(z0,z1,x0,'z',[-1,0,0],west);
   const L=Math.max(w,d),k=Math.max(1,Math.round(L/Math.max(.45,Math.min(w,d))));
   for(let i=0;i<k;i++){const t0=i/k,t1=(i+1)/k;
     quad(w>=d?[[x0+w*t0,y1,z1],[x0+w*t1,y1,z1],[x0+w*t1,y1,z0],[x0+w*t0,y1,z0]]:[[x0,y1,z1-d*t0],[x1,y1,z1-d*t0],[x1,y1,z1-d*t1],[x0,y1,z1-d*t1]],[0,1,0],top);}
@@ -187,6 +187,19 @@ export function paintedProp(kind,dims,tex){
     propGeoms.set(key,g);}
   const mesh=new THREE.Mesh(g,propMaterial(tex));mesh.castShadow=true;mesh.receiveShadow=true;
   const grp=new THREE.Group();grp.add(mesh);return grp;}
+// DEAD AIR hero props (level.boxes with `hero`): authored furniture drawn from the same painted atlas, one merged
+// mesh, sized exactly to the collider. `front` is the atlas cell of the face the prop turns to the room (ry = the
+// kit convention: 0 faces -z, PI faces +z, -PI/2 faces +x, PI/2 faces -x); every other face uses side/back/top.
+export function heroFaces(b){
+  const dir=Math.round(((b.ry??0)/(Math.PI/2))%4+4)%4; // 0:-z 1:-x 2:+z 3:+x
+  const f={n:b.side??6,s:b.back??b.side??6,e:b.side??6,w:b.side??6};
+  f[['n','w','s','e'][dir]]=b.front??6;
+  return f;
+}
+export function heroPropMesh(boxes,tex){
+  const out={position:[],normal:[],uv:[]};
+  for(const b of boxes){const f=heroFaces(b);boxQuads(out,{x:b.x,z:b.z,y:b.y??0,w:b.w,h:b.h,d:b.d,front:f.n,back:f.s,east:f.e,west:f.w,side:b.side??6,top:b.top??6});}
+  const mesh=new THREE.Mesh(geom(out),propMaterial(tex));mesh.castShadow=true;mesh.receiveShadow=true;mesh.name='bunker-hero-props';return mesh;}
 // Same neutral grade for map-textured materials (cover, decals) as the painted surfaces.
 function gradeMap(m,key,sat){
   m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
