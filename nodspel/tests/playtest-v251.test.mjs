@@ -1,4 +1,4 @@
-import {inputPaused} from '../perks.js?v=2.36.0';
+import {inputPaused} from '../perks.js?v=2.37.0';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

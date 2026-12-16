@@ -24,7 +24,7 @@ test('every round carries its seeded RNG state',()=>{
 // The simulation modules: anything here that read a clock or Math.random would make replays diverge.
 const SIM=['round.js','combat.js','weapon.js','encounters.js','levels.js','tools.js','dash.js','stakes.js','depth-raid.js','depth-level.js','physics.mjs','house.js',
   'perks.js','spawn.js','raid.js','stealth.js','bit-distract.js','big-level.js','raid-sim.mjs','dead-air.js','dead-air-level.js','infiltrate-level.js',
-  'infiltrate-level2.js','infiltrate-level3.js','start-room.js','enemies.js','infiltrate-kit.js','raid-rng.js'];
+  'infiltrate-level2.js','infiltrate-level3.js','start-room.js','enemies.js','infiltrate-kit.js','raid-rng.js','raid-sim-replay.mjs'];
 // perks.js hitstop(round,ms,wall=Date.now()) keeps a default for old callers/tests; game.mjs always passes raidWall().
 const ALLOW=[/export function hitstop\(round,ms,wall=Date\.now\(\)\)/];
 test('simulation modules never read Math.random, Date.now or performance.now',()=>{
