@@ -477,7 +477,7 @@ async function sweepLabels(page,ctx){
   // own one-frame settle on slow software-GL CI, invisible in play.
   const hist={},overl=new Set();let prevOv=new Set();
   for(const p of path.slice(0,90)){
-    // v2.34.1: wait for two real frames after each step, then the usual settle. A long frame (shader warm-up after
+    // v2.35.0: wait for two real frames after each step, then the usual settle. A long frame (shader warm-up after
     // an enemy GLB lands, swiftshader stalls) used to let several teleports pass unrendered, and the next sample
     // saw every label jump together by the whole skipped distance (CI raid-town 667x375, 16 Dec 2026).
     await page.evaluate(q=>window.__NR.teleport(q.x,q.z),p);await page.evaluate(nextFrames);await settle(70);
@@ -1005,8 +1005,8 @@ async function extractPopupRun([w,h]){
   await page.evaluate(async()=>{
     window.__NR.backpackDemo(['shotgun_breach','smg_vector']);window.__NR.extractDemo();
     // Stress every known item type, beyond today's nine material drops, using the real presenter.
-    const {createRound}=await import('./round.js?v=2.34.1');
-    const {resultView,renderResult}=await import('./result-screen.js?v=2.34.1');
+    const {createRound}=await import('./round.js?v=2.35.0');
+    const {resultView,renderResult}=await import('./result-screen.js?v=2.35.0');
     const round=createRound('result-layout-stress',0);round.over=true;round.reason='extract';round.levelsCleared=3;
     round.extracted=Object.fromEntries(globalThis.DATA.items.map(i=>[i.id,1]));
     round.equip={weapon:'shotgun_breach',armor:'scout_rig'};round.backpack=['smg_vector','scavenger_vest'];

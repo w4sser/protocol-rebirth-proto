@@ -1,9 +1,10 @@
 // @hot stepWeapon assistAim playerShotObstacles steerShot
-import {audioEvent} from './audio.js?v=2.34.1';
-import {PERKS,perkState,hasPerk,logCombat,reloadInterval} from './perks.js?v=2.34.1';
-import {RULES} from './levels.js?v=2.34.1';
-import {traceTargets,movePlayer,aimConePoints,shotContact} from './physics.mjs?v=2.34.1';
-import {activateNode,hitEnemy,tickRound,alertEnemy,detonateDrum,shootJunction,shootShelf} from './round.js?v=2.34.1-ftue-opening-v1';
+import {audioEvent} from './audio.js?v=2.35.0';
+import {nextRandom} from './raid-rng.js?v=2.35.0';
+import {PERKS,perkState,hasPerk,logCombat,reloadInterval} from './perks.js?v=2.35.0';
+import {RULES} from './levels.js?v=2.35.0';
+import {traceTargets,movePlayer,aimConePoints,shotContact} from './physics.mjs?v=2.35.0';
+import {activateNode,hitEnemy,tickRound,alertEnemy,detonateDrum,shootJunction,shootShelf} from './round.js?v=2.35.0-ftue-opening-v1';
 
 // Lean over only the low cover beside the original shooter, never cover near a flying bullet.
 export function playerShotObstacles(origin,obstacles){
@@ -131,7 +132,7 @@ export function fireAimedWeapon(weapon,round,position,direction,now,obstacles,mo
   // Tap chooses only a launch direction; spread always applies, even with a target.
   let dir=assisted.direction;
   const spread=tap?Math.max(rule.spreadDegrees??0,RULES.shooting.tapMinSpreadDegrees)*RULES.shooting.tapSpreadMul:rule.spreadDegrees;
-  if(!assisted.target&&spread>0){const a=(weapon.rand??Math.random)()*2-1,t=a*spread*Math.PI/180,c=Math.cos(t),s=Math.sin(t);dir={x:dir.x*c-dir.z*s,z:dir.x*s+dir.z*c};}
+  if(!assisted.target&&spread>0){const a=(weapon.rand?weapon.rand():nextRandom(round))*2-1,t=a*spread*Math.PI/180,c=Math.cos(t),s=Math.sin(t);dir={x:dir.x*c-dir.z*s,z:dir.x*s+dir.z*c};}
   const shot=fireWeapon(weapon,position,dir,now,round);if(!shot)return null;
   shot.logId=round.nextCombatShotId=(round.nextCombatShotId??0)+1;shot.movingAtFire=!!moving;shot.bonus=hasPerk(round,'chain')&&perkState(round).chain;if(shot.bonus)perkState(round).chain=false;
   logCombat(round,{kind:'shot',at:now,shotId:shot.logId??shot.id,moving:!!moving,rejections:assisted.rejections,target:assisted.target?.id??null});
