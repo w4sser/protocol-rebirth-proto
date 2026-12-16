@@ -1807,6 +1807,8 @@ function showRaidStartNotices(){
 let resultReturning=false;
 function finishRound(outcome=round.reason){
   if(resultReturning)return;
+  // A raid that ends while still held behind the Ready card (debug extract, scripted smokes) must not stay paused.
+  if(tutorialHeldRound===round){tutorialHeldRound=null;resumePick(round,Date.now());}
   if(!$('#round-over').hidden&&!resultPending)return;
   resultPending=outcome==='extraction'&&!round.over;
   if(round.over)world?.disposeVfx();
