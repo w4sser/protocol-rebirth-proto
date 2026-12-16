@@ -1,6 +1,6 @@
 // Pure graph construction. BIG MAP expands the existing authored room pool.
-import {RULES,randomFromSeed} from './levels.js?v=2.37.0';
-import '../data/raid-big-layout.js?v=2.37.0';
+import {RULES,randomFromSeed} from './levels.js?v=2.38.0';
+import '../data/raid-big-layout.js?v=2.38.0';
 const BIG=globalThis.DATA.raidBigLayout;
 
 export function graphDistances(graph,from=graph.spawn.roomId){

@@ -47,6 +47,12 @@ try {
   await page.waitForFunction(() => !document.getElementById("boot-loader"), { timeout: 120000 }).catch(() => {});
   for (const sel of [".raid-tap-gate", "#tutorial-start"]) { const el = await page.$(sel); if (el) { await el.click().catch(() => {}); await settle(400); } }
   await page.waitForFunction(() => window.__NR.round().pauseAt == null, { timeout: 30000 }).catch(() => {});
+  // Inspector: a game key pressed while the settings menu is open is logged as eaten by that layer.
+  await page.evaluate(() => window.__NR.openSettings()); await settle(300);
+  await page.keyboard.down("KeyD"); await settle(40); await page.keyboard.up("KeyD");
+  const eaten = await page.evaluate(() => window.__pr.inputs().filter(e => e.eatenBy).map(e => `${e.what}->${e.eatenBy}`));
+  await page.evaluate(() => window.__NR.closeSettings()); await settle(300);
+  if (!eaten.length) { console.log("inspector: key during settings was not reported as eaten"); failed = true; } else console.log(`inspector: eaten ${eaten.join(", ")}`);
   const plan = ["KeyD", "KeyS", "KeyA", "KeyW"], end = Date.now() + seconds * 1000;
   for (let i = 0; Date.now() < end; i++) {
     const key = plan[i % plan.length];
@@ -65,6 +71,13 @@ try {
   // 2. Replay.
   const rp = await open(new URLSearchParams({ replay: `${BASE}/__replay.json`, debug: "1", q: "low" }).toString());
   await rp.waitForFunction(() => window.__NR?.replay?.().mode === "replay" && !!window.__NR.round?.(), { timeout: 120000 });
+  // Inspector during the replay: hold at a frame, take a screenshot and a snapshot, then let it run on.
+  const at = Math.min(120, rec.frames.length - 1);
+  const shot = await rp.evaluate(at => window.__pr.screenshotAt(at, { hold: true }).then(r => ({ frame: r.frame, bytes: r.image?.length ?? 0 })), at);
+  const snap = await rp.evaluate(() => { const s = window.__pr.inspect(); return { frame: s.frame, enemies: s.enemies.length, player: !!s.player, overlays: s.ui.overlays }; });
+  await rp.evaluate(() => window.__pr.resume());
+  console.log(`inspector: screenshot at frame ${shot.frame} (${shot.bytes} bytes), inspect frame ${snap.frame}, ${snap.enemies} enemies, overlays [${snap.overlays}]`);
+  if (shot.frame !== at || shot.bytes < 1000 || snap.frame !== at || !snap.player) failed = true;
   await rp.waitForFunction(() => window.__NR.replay().done, { timeout: (seconds + 120) * 1000, polling: 250 });
   const st = await rp.evaluate(() => ({ ...window.__NR.replay(), final: window.__NR.stateHash(), pos: window.__NR.state().position }));
   await rp.close();
