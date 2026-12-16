@@ -42,7 +42,7 @@ function harness(level,search=''){
   const round={level,pauseAt:null,pausedMs:0};
   const dom={introHidden:true,introText:''};
   const els={'#level-intro-text':{set textContent(v){dom.introText=v;}},'#level-intro':{get hidden(){return dom.introHidden;},set hidden(v){dom.introHidden=v;}}};
-  const ctx=vm.createContext({round,levelIntroTitle,LEVEL_INTRO_MS:15,pausePick,resumePick,levelIntroTimer:null,levelIntroArmed:null,
+  const ctx=vm.createContext({raidWall:()=>Date.now(),round,levelIntroTitle,LEVEL_INTRO_MS:15,pausePick,resumePick,levelIntroTimer:null,levelIntroArmed:null,
     $:sel=>els[sel],setTimeout,clearTimeout,Date,performance,URLSearchParams,location:{search}});
   vm.runInContext(fn('showLevelIntro'),ctx);
   return {round,dom,ctx};

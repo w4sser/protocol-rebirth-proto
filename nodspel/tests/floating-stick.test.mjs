@@ -33,7 +33,7 @@ function buildStick(mode='aim',withPause=false){
   el.getBoundingClientRect=()=>({left:50,top:50,right:150,bottom:150,width:100,height:100});
   el.setPointerCapture=()=>{};el.hasPointerCapture=()=>false;el.releasePointerCapture=()=>{};
   let wall=0,shots=0,lastAim=null,lastTap=null;
-  const value={x:0,y:0},context=vm.createContext({
+  const value={x:0,y:0},context=vm.createContext({raidWall:()=>Date.now(),
     $:sel=>sel==='#inventory'?{hidden:true}:sel==='.hud'?{getBoundingClientRect:()=>({bottom:40})}:el,RULES,
     beginAim,dragAim,releaseAim,stickOffset,finishGesture,inputPaused,document:dom.window.document,viewport:{getBoundingClientRect:()=>({left:0,top:0,right:844,bottom:390,width:844})},
     screenToWorld:(x,y)=>({x,z:y}),
@@ -71,7 +71,7 @@ function buildTwoSticks(){
   }
   let wall=0,shots=0,lastAim=null;
   const movement={x:0,y:0},shooting={x:0,y:0},sticks=[];
-  const context=vm.createContext({
+  const context=vm.createContext({raidWall:()=>Date.now(),
     $:sel=>sel==='#inventory'?{hidden:true}:sel==='.hud'?{getBoundingClientRect:()=>({bottom:40})}:sel==='#move-stick'?moveEl:aimEl,
     RULES,beginAim,dragAim,releaseAim,stickOffset,finishGesture,inputPaused,document:dom.window.document,
     viewport:{getBoundingClientRect:()=>({left:0,top:0,right:844,bottom:390,width:844})},
