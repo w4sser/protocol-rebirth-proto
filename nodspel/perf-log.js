@@ -70,16 +70,19 @@ export function watchLoads(manager,log,clock=()=>performance.now()){
 }
 
 // Settings group in the raid's Paused / Settings popup, same pattern as Vibration and Graphics.
-export function createPerfLogUI({document,container,log,getMeta=()=>({}),onNotice=()=>{}}){
+// getReplay (docs/determinism.md): returns the last raid recording; shown as a third button while the log is on.
+export function createPerfLogUI({document,container,log,getMeta=()=>({}),onNotice=()=>{},getReplay=null}){
   const group=document.createElement('fieldset');group.className='quality-settings';
   const legend=document.createElement('legend');legend.textContent='Performance log';group.append(legend);
   const row=document.createElement('div');row.className='quality-row';
   const toggle=document.createElement('button');toggle.type='button';
   const copy=document.createElement('button');copy.type='button';
+  const save=document.createElement('button');save.type='button';save.textContent='Save replay';
   function render(){
     toggle.textContent=log.enabled?'On':'Off';toggle.setAttribute('aria-pressed',String(log.enabled));
     toggle.setAttribute('aria-label',`Performance log ${log.enabled?'on':'off'}`);
     copy.textContent=`Copy report (${log.spikeCount})`;copy.disabled=!log.enabled&&!log.lastSavedReport();
+    save.hidden=!getReplay||!log.enabled;
   }
   toggle.onclick=()=>{log.setEnabled(!log.enabled);render();onNotice(log.enabled?'Performance log on: play a few rooms, then Copy report':'Performance log off');};
   copy.onclick=async()=>{
@@ -89,6 +92,14 @@ export function createPerfLogUI({document,container,log,getMeta=()=>({}),onNotic
     if(!ok){try{const t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.style.position='absolute';t.style.left='-9999px';document.body.append(t);t.select();ok=document.execCommand('copy');t.remove();}catch{}}
     onNotice(ok?'Report copied. Paste it into the chat.':'Could not copy the report');
   };
-  render();row.append(toggle,copy);group.append(row);container.append(group);
+  save.onclick=()=>{
+    const rec=getReplay?.();if(!rec){onNotice('No raid recorded yet on this device');return;}
+    try{
+      const url=URL.createObjectURL(new Blob([JSON.stringify(rec)],{type:'application/json'}));
+      const a=document.createElement('a');a.href=url;a.download=`raid-${rec.seed}-${rec.startWall}.json`;document.body.append(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),5000);onNotice('Replay saved. Send the file with your report.');
+    }catch{onNotice('Could not save the replay');}
+  };
+  render();row.append(toggle,copy,save);group.append(row);container.append(group);
   return {render};
 }

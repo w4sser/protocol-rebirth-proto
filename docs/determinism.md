@@ -3,7 +3,7 @@
 Owner brief (Grok, 16 Dec 2026): make raid bugs reproducible and verifiable by agents without a human playing.
 Dev tooling only: no visible change, no feel change, no performance cost, the zero-menu first raid untouched.
 
-## Step 0 — what was and wasn't deterministic (audit, 16 Dec 2026, v2.35.0)
+## Step 0 — what was and wasn't deterministic (audit, 16 Dec 2026, v2.36.0)
 
 **Already deterministic**
 - Level generation: every layout, loot table, encounter and wave roll comes from `randomFromSeed(seed:…)`
@@ -27,7 +27,7 @@ Dev tooling only: no visible change, no feel change, no performance cost, the ze
 
 ## Plan (four small PRs)
 
-1. **Core** (2.35.0): one seeded gameplay RNG (`raid-rng.js`, state on `round.rngState`) for weapon spread in
+1. **Core** (2.36.0): one seeded gameplay RNG (`raid-rng.js`, state on `round.rngState`) for weapon spread in
    single player and raid-sim; all simulation wall-clock reads go through `raidWall()`; integer game clock; a
    guard test that keeps `Math.random`/`Date.now`/`performance.now` out of the simulation modules.
 2. **Record / replay / hash** (2.36.0): each solo raid records its launch, the localStorage values it read, and per
@@ -47,3 +47,23 @@ interpolation touches every visual in game.mjs. Both risk the feel and fps the b
 Replays get the same guarantee another way: the simulation is a pure function of (seed, launch, per-frame
 clock + mode + input, actions), so recording those exact values reproduces the raid bit for bit. The fixed-step
 path the brief asks for already exists in raid-sim (30 Hz), which is what the headless CI runs use.
+
+## Recording and replaying a raid (PR 2, 2.36.0)
+
+- **Recording is automatic** for every solo raid (not co-op). The last 5 are kept in localStorage
+  (`pr.replays`, one entry per raid under `pr.replays.<key>`); a full store drops the oldest.
+  A recording holds the launch URL, the seed, the raid's start time, the localStorage values the raid read,
+  per frame the game clock delta, frame mode and (when changed) stick and aim, the discrete actions with their
+  clock and aim/facing, and a state hash every 60 simulated frames. ~15 bytes per frame while moving.
+- **Export:** Paused / Settings → Performance log → On → **Save replay** downloads the current raid (or, between
+  raids, the last one) as `raid-<seed>-<time>.json`.
+- **Replay:** `nodspel/?replay=last`, `?replay=<key>` (from `window.__NR.replays()` with `?debug=1`), or
+  `?replay=<url to a .json file>`. The replay uses an in-memory copy of the recorded localStorage values (the
+  real save is never touched), puts the recorded launch URL back, starts itself, and ignores live input.
+  Add `&debug=1` for `window.__NR.replay()` → `{frame, frames, checked, divergedAt, expected, got, done}`.
+- **Check:** `node scripts/replay-check.mjs [seed] [seconds]` plays a raid with real keyboard input in headless
+  Chrome, exports, replays and compares every hash and the final state.
+
+Replayed actions: fire (tap and aimed), dash, heal, tool throw/tap, BIT distract / JACK, Infiltrate weapon swap.
+Not replayed yet (the recording is marked `partial` with the kind): inventory, loot swap, gear/weapon offers,
+equip from backpack. Debug hooks (teleport, demos) are not recorded either.
