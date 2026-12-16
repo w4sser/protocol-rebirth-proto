@@ -2,8 +2,8 @@
 // game.mjs to show (notices, BIT lines) and to log (run-log telemetry, docs/dead-air.md section 10).
 // It never changes combat: the generator -> turret shield link lives in round.js (enemy.powers), drums in
 // combat/round, extraction in depth-raid.js. Here we only observe and mark what the player has seen or found.
-import '../data/raid-dead-air.js?v=2.34.0';
-import {infilAreaAt} from './infiltrate-level.js?v=2.34.0';
+import '../data/raid-dead-air.js?v=2.34.1';
+import {infilAreaAt} from './infiltrate-level.js?v=2.34.1';
 
 const DA=globalThis.DATA.raidDeadAir;
 const NEAR_TURRET=9,NEAR_GENERATOR=6;

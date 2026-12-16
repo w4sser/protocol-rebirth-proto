@@ -14,7 +14,7 @@ assert.equal(T.toastQ.length, 2, "the rest wait in the queue");
 const raid = fs.readFileSync(path + "/nodspel/index.html", "utf8"), game = fs.readFileSync(path + "/nodspel/game.mjs", "utf8");
 assert(/ui\/loader\.css/.test(raid) && /ui\/loader\.css/.test(fs.readFileSync(path + "/index.html", "utf8")), "both pages load the shared loader css");
 assert(/id="boot-loader"[^>]*>.*ui-icons\.svg#bit-face/.test(raid), "raid page ships the loader with the BIT face");
-// 2.34.0: renderFrame (after a frame is drawn) asks checkBootLoader, which fades the loader once loads have
+// 2.34.1: renderFrame (after a frame is drawn) asks checkBootLoader, which fades the loader once loads have
 // settled and their shaders are warmed (10 s cap).
 assert(/function checkBootLoader[\s\S]*getElementById\('boot-loader'\)[\s\S]*classList\.add\('out'\)/.test(game) && /if\(bootLoaderWaiting\)checkBootLoader\(/.test(game), "raid hides the loader after a rendered frame, once the raid is ready");
 assert(/pr-loader\.out|\.pr-loader\.out/.test(fs.readFileSync(path + "/ui/loader.css", "utf8")), "loader fades out");
