@@ -3,7 +3,7 @@
 Owner brief (Grok, 16 Dec 2026): make raid bugs reproducible and verifiable by agents without a human playing.
 Dev tooling only: no visible change, no feel change, no performance cost, the zero-menu first raid untouched.
 
-## Step 0 — what was and wasn't deterministic (audit, 16 Dec 2026, v2.38.1)
+## Step 0 — what was and wasn't deterministic (audit, 16 Dec 2026, v2.38.2)
 
 **Already deterministic**
 - Level generation: every layout, loot table, encounter and wave roll comes from `randomFromSeed(seed:…)`

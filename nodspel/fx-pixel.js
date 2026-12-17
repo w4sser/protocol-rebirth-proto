@@ -64,15 +64,23 @@ export async function bakePixelEffects(document){
 export function createPixelFX(scene,{quality='high',document=globalThis.document,capacity=32,bake=bakePixelEffects}={}){
   let enabled=pixelEffectsEnabled(quality),clips=null,disposed=false,serial=0,preparing=false,ready=Promise.resolve();
   const slots=[];
+  // Perf log 17 Dec 2026 (iPhone, DEAD AIR): the sprites were made when the async bake finished, often after
+  // the level's shader warm-up and well into the raid, so the first effect compiled its shader mid-fight
+  // (+1 shader, geometry, texture; 173 + 121 ms). The pool now exists from the start (empty canvases), so the
+  // warm-up compiles and uploads it; only the frames arrive later.
   function prepare(){
     if(clips||preparing||disposed)return;
     preparing=true;
+    if(!slots.length)makeSlots();
     const baked=bake(document);
     if(baked?.then)ready=baked.then(finish);else finish(baked);
   }
   function finish(baked){
     if(disposed)return;
     clips=baked;
+    preparing=false;
+  }
+  function makeSlots(){
     for(let i=0;i<capacity;i++){
       const canvas=document.createElement('canvas');canvas.width=canvas.height=SIZE;
       const texture=new THREE.CanvasTexture(canvas);texture.magFilter=texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=THREE.SRGBColorSpace;
@@ -80,7 +88,6 @@ export function createPixelFX(scene,{quality='high',document=globalThis.document
       const sprite=new THREE.Sprite(material);sprite.visible=false;scene.add(sprite);
       slots.push({sprite,texture,ctx:canvas.getContext('2d'),active:false,clip:null,age:0,frame:-1,loop:false,serial:0});
     }
-    preparing=false;
   }
   if(enabled)prepare();
   function stop(slot){if(slot){slot.active=false;slot.sprite.visible=false;}}

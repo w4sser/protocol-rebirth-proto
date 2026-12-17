@@ -55,12 +55,23 @@ test('shot contact lands on wall/target surface instead of segment start or end'
   assert.deepEqual(shotContact(a,b,{kind:'wall'},[{x:5,z:0,w:2,d:2}]),{x:4,z:0});
   const p=shotContact(a,b,{target:{x:5,z:0,r:1}},[]);assert.equal(p.x,4);assert.equal(p.z,0);
 });
-test('async preparation yields no sprites until ready and handles Low/disposal during baking',async()=>{
+test('async preparation spawns nothing until ready and handles Low/disposal during baking',async()=>{
   let resolve;
   const scene=new THREE.Scene(),pending=new Promise(r=>{resolve=r;}),fx=createPixelFX(scene,{bake:()=>pending,document:{},capacity:0});
   assert.equal(fx.spawn('hit',0,0),null);fx.setQuality('low');resolve({});await fx.ready;assert.equal(fx.enabled,false);
   let finish;
-  const disposed=createPixelFX(scene,{bake:()=>new Promise(r=>{finish=r;}),document:{},capacity:1});disposed.dispose();finish({});await disposed.ready;assert.equal(scene.children.length,0);
+  const disposed=createPixelFX(scene,{bake:()=>new Promise(r=>{finish=r;}),document:{createElement:()=>({getContext:()=>({})})},capacity:1});disposed.dispose();finish({});await disposed.ready;assert.equal(scene.children.length,0);
+});
+test('2.38.2: the sprite pool exists before the bake finishes, so the level warm-up compiles it',async()=>{
+  // Perf log 17 Dec 2026: sprites made after a slow bake compiled their shader mid-raid (173 + 121 ms).
+  let resolve;const scene=new THREE.Scene(),pending=new Promise(r=>{resolve=r;});
+  const canvas=()=>({width:0,height:0,getContext:()=>({putImageData(){}})});
+  const fx=createPixelFX(scene,{bake:()=>pending,document:{createElement:canvas},capacity:3});
+  assert.equal(fx.slots.length,3);assert.equal(scene.children.length,3);
+  assert.ok(fx.slots.every(s=>!s.sprite.visible));
+  assert.equal(fx.enabled,false,'no frames yet');assert.equal(fx.spawn('hit',0,0),null);
+  resolve({});await fx.ready;assert.equal(fx.enabled,true);assert.equal(fx.slots.length,3,'no second pool');
+  fx.dispose();assert.equal(scene.children.length,0);
 });
 test('real shield-blocked hits only impact, damaging hits flash after resolution',()=>{
   const round=createRound('pixel-shield',0),events=[];
