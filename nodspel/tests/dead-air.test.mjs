@@ -101,7 +101,36 @@ test('DEAD AIR 2: Barracks and Ammo Storage are optional dead ends with their ow
   }
   const keeper=level.enemies.find(e=>e.id==='deadair-keeper'),ammo=DA_ROOMS.find(r=>r.id==='ammo');
   assert.ok(keeper.patrol.points.every(p=>p.x>ammo.x0&&p.x<ammo.x1&&p.z>ammo.z0&&p.z<ammo.z1),'the keeper paces inside the storage');
-  assert.ok(!level.enemies.some(e=>e.deadAirRoom==='barracks'),'the Barracks are quiet in this PR');
+});
+test('DEAD AIR 2 high-risk salvage: taking the recording wakes the barracks and releases the strongboxes',()=>{
+  const {round,level}=setup(),track=createDeadAirTrack();
+  const sleepers=level.enemies.filter(e=>e.deadAirRoom==='barracks');
+  assert.equal(sleepers.length,DEAD_AIR.barracks.sleepers);
+  assert.ok(sleepers.every(e=>e.sleeping&&e.active!==false),'dormant through the area wake, but present');
+  assert.ok(!level.lootBoxes.some(b=>b.lootRoom==='strongbox'),'no strongbox before the recording');
+  const barracks=DA_ROOMS.find(r=>r.id==='barracks');
+  for(const e of sleepers)assert.ok(e.patrol.points.every(p=>p.x>barracks.x0&&p.x<barracks.x1&&p.z>barracks.z0&&p.z<barracks.z1),'they pace inside the barracks');
+  assert.equal(stepDeadAir(round,track,{x:-10,z:0},10).some(e=>e.type==='barracks-wake'),false);
+  round.missionItems=[DEAD_AIR.missionItem];level.lootBoxes.find(b=>b.missionItem).collected=true;
+  const ev=stepDeadAir(round,track,{x:30,z:-17},20);
+  assert.ok(ev.some(e=>e.type==='barracks-wake'&&e.reason==='tape'));
+  assert.ok(ev.some(e=>e.type==='strongbox-released'&&e.count===DEAD_AIR.barracks.strongboxes));
+  assert.ok(sleepers.every(e=>!e.sleeping));
+  const boxes=level.lootBoxes.filter(b=>b.lootRoom==='strongbox');
+  assert.equal(boxes.length,DEAD_AIR.barracks.strongboxes);
+  for(const b of boxes){assert.ok(DEAD_AIR.lootPools.strongbox[b.item]);assert.ok(RULES.loot.types.includes(b.item));assert.ok(b.x>barracks.x0&&b.x<barracks.x1&&b.z>barracks.z0&&b.z<barracks.z1);}
+  assert.equal(stepDeadAir(round,track,{x:30,z:-17},30).filter(e=>e.type==='strongbox-released'||e.type==='barracks-wake').length,0,'once per raid');
+  const obj=infilObjective(round,{x:30,z:-17});
+  assert.equal(obj.id,'extract');assert.match(obj.optional?.text??'',/STRONGBOX/);
+  const reach=reachSet(level,DA_START);for(const b of boxes)assert.ok(reach.within(b,RULES.loot.pickupRadius*.9),'strongbox reachable');
+});
+test('DEAD AIR 2: shooting a sleeper wakes the barracks early, but the strongboxes still wait for the recording',()=>{
+  const {round,level}=setup(),track=createDeadAirTrack();
+  const s=level.enemies.find(e=>e.deadAirRoom==='barracks');s.health-=1;
+  const ev=stepDeadAir(round,track,{x:-8,z:11},10);
+  assert.ok(ev.some(e=>e.type==='barracks-wake'&&e.reason==='hit'));
+  assert.ok(level.enemies.filter(e=>e.deadAirRoom==='barracks').every(e=>!e.sleeping));
+  assert.ok(!level.lootBoxes.some(b=>b.lootRoom==='strongbox'));
 });
 test('no room-clear objective: killing everything pays nothing and opens nothing',()=>{
   const {round,level}=setup();

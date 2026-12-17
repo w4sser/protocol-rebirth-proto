@@ -1,16 +1,16 @@
 // DEAD AIR runtime (pure: no DOM, no three). Watches the authored floor each frame and returns events for
 // game.mjs to show (notices, BIT lines) and to log (run-log telemetry, docs/dead-air.md section 10).
-// It never changes combat: the generator -> turret shield link lives in round.js (enemy.powers), drums in
-// combat/round, extraction in depth-raid.js. Here we only observe and mark what the player has seen or found.
-import '../data/raid-dead-air.js?v=2.39.0';
-import {infilAreaAt} from './infiltrate-level.js?v=2.39.0';
+// It never changes combat, with one exception: the barracks wake (DEAD AIR 2). The generator -> turret shield
+// link lives in round.js (enemy.powers), drums in combat/round, extraction in depth-raid.js.
+import '../data/raid-dead-air.js?v=2.40.0';
+import {infilAreaAt} from './infiltrate-level.js?v=2.40.0';
 
 const DA=globalThis.DATA.raidDeadAir;
 const NEAR_TURRET=9,NEAR_GENERATOR=6;
 
 export function createDeadAirTrack(){
   return {room:null,enteredAt:0,tapeSeen:false,tapeTaken:false,turretSeen:false,generatorSeen:false,powerCut:false,turretDown:false,
-    empAt:-Infinity,drumsGone:new Set(),pickupAt:null};
+    empAt:-Infinity,drumsGone:new Set(),pickupAt:null,barracksAwake:false};
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 
@@ -49,6 +49,21 @@ export function stepDeadAir(round,track,position,now){
     track.turretDown=true;
     const how=round.powerCut?'power-cut':now<track.empAt?'emp':level.barrels?.some(d=>d.active&&now-(d.explodedAt??-Infinity)<600)?'drum':'flank';
     out.push({type:'turret-down',how});
+  }
+  // The high-risk salvage: the recording leaving its spindle (or a shot at a sleeper) wakes the barracks
+  // drones; only the recording releases the strongboxes. Once per raid.
+  if(!track.barracksAwake){
+    const sleepers=level.enemies.filter(e=>e.deadAirDormant);
+    const hit=sleepers.some(e=>e.health<(e.maxHealth??e.health)||e.aggro);
+    if(sleepers.length&&(track.tapeTaken||hit)){
+      track.barracksAwake=true;
+      for(const e of sleepers)if(e.health>0){e.sleeping=false;e.alertAt=null;}
+      out.push({type:'barracks-wake',reason:track.tapeTaken?'tape':'hit'});
+    }
+  }
+  if(track.tapeTaken&&level.deadAirStrongboxes?.length){
+    const boxes=level.deadAirStrongboxes.splice(0);level.lootBoxes.push(...boxes);
+    out.push({type:'strongbox-released',count:boxes.length});
   }
   const p=round.lastBagPickup;
   if(p&&p!==track.pickupAt){track.pickupAt=p;out.push({type:'pickup',item:p.item,room:p.room??room??null});}

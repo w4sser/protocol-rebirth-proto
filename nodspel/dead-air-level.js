@@ -11,9 +11,9 @@
 //                 |                                      |
 //   BARRACKS -- EXIT (extract)                   AMMO STORAGE (keeper)
 // DEAD AIR 2: the Barracks and Ammo Storage are optional side rooms (docs/dead-air.md).
-import '../data/raid-dead-air.js?v=2.39.0';
-import {RULES,makeDrum,randomFromSeed,pickWeighted} from './levels.js?v=2.39.0';
-import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,HIGH} from './infiltrate-level.js?v=2.39.0';
+import '../data/raid-dead-air.js?v=2.40.0';
+import {RULES,makeDrum,randomFromSeed,pickWeighted} from './levels.js?v=2.40.0';
+import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,HIGH} from './infiltrate-level.js?v=2.40.0';
 
 export const DEAD_AIR=globalThis.DATA.raidDeadAir;
 export const DEAD_AIR_LEVEL='deadair';
@@ -102,6 +102,7 @@ export const DA_LINES=Object.freeze({
   extractId:'deadair_extract',extract:"Got it. Exit is south of the hall. Or look around. Your bag, your risk.",
   ammoId:'deadair_ammo',ammo:"Ammunition storage. Some of these crates were never opened. Someone left in a hurry, or didn't leave.",
   barracksId:'deadair_barracks',barracks:"Bunks for twelve. Made up, every one of them.",
+  barracksWakeId:'deadair_barracks_wake',barracksWake:"That reel came off its spindle and something in the barracks noticed. The racks by the exit aren't empty anymore. They opened a strongbox when they got up. Your call.",
 });
 
 // Seeded room loot: one item per crate from the room's weighted pool (data/raid-dead-air.js). Never guaranteed.
@@ -116,7 +117,10 @@ export function deadAirObjective(round,position){
     const prep=ws&&ws.health>0&&!round?.deadAirVisited?.workshop?{text:'WORKSHOP · NORTH OF THE HALL',short:'WORKSHOP'}:null;
     return {id:'tape',step:1,total:2,label:'RECORDING',short:'RECORDING',text:'RECOVER THE RECORDING · RADIO ROOM',hint:'RADIO ROOM',point:{x:tape.x,z:tape.z},optional:prep};
   }
-  return {id:'extract',step:2,total:2,label:'EXTRACT',short:'EXIT',text:'EXTRACT · EXIT SOUTH OF THE HALL',hint:'EXIT',point:{...DA_EXIT},optional:null};
+  // The high-risk salvage, once released: an optional line, never the objective.
+  const box=round?.level?.lootBoxes?.find(b=>b.lootRoom==='strongbox'&&!b.collected);
+  return {id:'extract',step:2,total:2,label:'EXTRACT',short:'EXIT',text:'EXTRACT · EXIT SOUTH OF THE HALL',hint:'EXIT',point:{...DA_EXIT},
+    optional:box?{text:'STRONGBOX · BARRACKS · RISK',short:'STRONGBOX'}:null};
 }
 
 function enemies(){
@@ -129,7 +133,11 @@ function enemies(){
     encounter:'shield',active:true,depthArea:1,deadAirRoom:'workshop',deadAirGenerator:true,powers:[turret.id]};
   // The ammunition storage keeper paces between the shelves (DEAD AIR 2).
   const keeper={...patrol('deadair-keeper',{x:23,z:14.6},{x:29,z:14.6}),health:DEAD_AIR.storageGuard.health,deadAirRoom:'ammo'};
-  return [turret,generator,patrol('deadair-patrol-a',{x:23.4,z:-5.8},{x:23.4,z:5.1}),patrol('deadair-patrol-b',{x:25.6,z:5.6},{x:31.6,z:5.6}),keeper];
+  // Barracks sleepers (DEAD AIR 2, high-risk salvage): dormant on their racks until the recording leaves its
+  // spindle (dead-air.js wakes them). Then they pace the barracks; the corridor to the exit stays clear.
+  const B=DEAD_AIR.barracks,lanes=[[{x:-12.8,z:11},{x:-6.4,z:11}],[{x:-6.4,z:13.8},{x:-12.8,z:13.8}]];
+  const sleepers=lanes.slice(0,B.sleepers).map((l,i)=>({...patrol(`deadair-sleeper-${i+1}`,l[0],l[1]),health:B.health,maxHealth:B.health,deadAirRoom:'barracks',deadAirDormant:true}));
+  return [turret,generator,patrol('deadair-patrol-a',{x:23.4,z:-5.8},{x:23.4,z:5.1}),patrol('deadair-patrol-b',{x:25.6,z:5.6},{x:31.6,z:5.6}),keeper,...sleepers];
 }
 
 function build(seed='deadair'){
@@ -149,6 +157,9 @@ function build(seed='deadair'){
     roomLoot(rng,'barracks',-12.6,9.4),roomLoot(rng,'barracks',-6.2,9.4),loot(-13.4,15.6,'medkit'),
     loot(29.6,20.8,'ammo_pack'),roomLoot(rng,'ammo',22.2,20.8),roomLoot(rng,'ammo',29.6,13.6),roomLoot(rng,'ammo',26,21),
   ];
+  // Rolled now (seeded), released into lootBoxes only when the barracks wake (dead-air.js).
+  const strongboxes=[[-11.2,16.3],[-4.6,15.8]].slice(0,DEAD_AIR.barracks.strongboxes).map(([x,z])=>roomLoot(rng,'strongbox',x,z));
+  for(const b of strongboxes)Object.assign(b,{marked:true,revealed:true,source:'STRONGBOX · BARRACKS'});
   const exit={...DA_EXIT,r:1.45,depthArea:1};
   const rules={number:1,title:'Dead Air',enemyDamage:12,dmgMul:1,enemyCooldownMs:2000,enemyWindupMs:600,firstGraceMs:0};
   const boxes=[...DA_COVER.map(b=>({...b})),...DA_PROPS.map(p=>({...p}))];
@@ -160,6 +171,7 @@ function build(seed='deadair'){
     start:{...DA_START},exit,depthExits:[{...exit,cacheSpot:{x:exit.x-2,z:exit.z}}],depthStarts:[{...DA_START,depthArea:1}],
     depthLinks:[],extracts:[{...exit}],depthAreaRules:[rules],depthTerminals:[],infilProtected:[],
     mission:{id:DEAD_AIR.missionId,item:DEAD_AIR.missionItem,clues:DA_CLUES.map(c=>({...c})),heroRooms:[...DA_HERO_ROOMS]},
+    deadAirStrongboxes:strongboxes,
     infil:{no:DEAD_AIR_LEVEL,style:'combat',name:'DEAD AIR',sleeper:null,signs:[],spawns:[],cameras:[],lasers:[],lockdown:false,
       extractText:'EXTRACT · EXIT SOUTH OF THE HALL',objective:deadAirObjective,lines:DA_LINES},
   };

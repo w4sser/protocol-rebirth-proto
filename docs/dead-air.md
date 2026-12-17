@@ -51,8 +51,13 @@ existing systems (brief §11), the conflicts found, the decisions taken and what
 - **Rooms (2.39.0):** two optional dead-end side rooms. AMMO STORAGE south of the Relay Hall (shelving,
   sealed crates, one keeper pacing the shelves; loot leans to equipment). BARRACKS west of the Exit (bunks,
   lockers, a foot locker; common salvage). Each has its own weighted pool in `data/raid-dead-air.js`.
+- **High-risk salvage (2.40.0):** two drones stand dormant in the Barracks. Taking the recording wakes them
+  and releases two strongboxes there (the rarest pool on the floor), shown as an optional objective line.
+  Shooting a sleeper wakes them early, but the strongboxes still wait for the recording. The exit corridor
+  stays clear: extracting never requires entering. Telemetry: `deadair_barracks_wake {reason}`,
+  `deadair_strongbox`, pickups with room `strongbox`.
 
 ## Not in PR 1
 
-Optional Barracks / Ammunition Storage, the high-risk extra salvage on the way out, pre-raid BIT lead at home,
+Pre-raid BIT lead at home,
 home use of the recording, new GLB props, a raid clock.
