@@ -34,7 +34,7 @@ try{
       // No skin override: the QA run must validate OP01 as production default.
       const url=base+'/nodspel/index.html?seed=op01-qa&area=archipelago&q='+quality+'&ftue=1&op01QA=1';
       await page.goto(url,{waitUntil:'load',timeout:45000});
-      // 2.37.0: the boot loader stays up until the raid is ready, then the level card runs (round paused,
+      // 2.38.0: the boot loader stays up until the raid is ready, then the level card runs (round paused,
       // HUD not yet tracking): judge OP-01 only once both are gone.
       await page.waitForFunction(()=>document.documentElement.dataset.skin==='op01'&&!!window.__OP01_QA&&
         !document.getElementById('boot-loader')&&!!document.getElementById('level-intro')?.hidden&&
