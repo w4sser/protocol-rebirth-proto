@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {createRound,tickRound} from '../round.js?v=2.34.1';
-import {pausePick,resumePick,gameTime,inputPaused} from '../perks.js?v=2.34.1';
-import {levelIntroTitle,LEVEL_INTRO_MS} from '../level-intro.mjs?v=2.34.1';
+import {createRound,tickRound} from '../round.js?v=2.35.0';
+import {pausePick,resumePick,gameTime,inputPaused} from '../perks.js?v=2.35.0';
+import {levelIntroTitle,LEVEL_INTRO_MS} from '../level-intro.mjs?v=2.35.0';
 
 test('levelIntroTitle names only discrete bunker levels, not big/continuous areas',()=>{
   assert.equal(levelIntroTitle({number:1,big:false}),'BUNKER LEVEL 1');
@@ -42,7 +42,7 @@ function harness(level,search=''){
   const round={level,pauseAt:null,pausedMs:0};
   const dom={introHidden:true,introText:''};
   const els={'#level-intro-text':{set textContent(v){dom.introText=v;}},'#level-intro':{get hidden(){return dom.introHidden;},set hidden(v){dom.introHidden=v;}}};
-  const ctx=vm.createContext({round,levelIntroTitle,LEVEL_INTRO_MS:15,pausePick,resumePick,levelIntroTimer:null,levelIntroArmed:null,
+  const ctx=vm.createContext({raidWall:()=>Date.now(),round,levelIntroTitle,LEVEL_INTRO_MS:15,pausePick,resumePick,levelIntroTimer:null,levelIntroArmed:null,
     $:sel=>els[sel],setTimeout,clearTimeout,Date,performance,URLSearchParams,location:{search}});
   vm.runInContext(fn('showLevelIntro'),ctx);
   return {round,dom,ctx};
