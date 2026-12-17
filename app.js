@@ -12,7 +12,7 @@ const MODS  = {}; D.modules.forEach(m => MODS[m.id] = m);
 const ZONES = {}; D.raidZones.forEach(z => ZONES[z.id] = z);
 const PROG  = D.progression;
 const TAL   = D.bitTalents;
-const APP_VERSION = "2.40.0"; // keep in sync with ?v= in index.html and nodspel/
+const APP_VERSION = "2.41.0"; // keep in sync with ?v= in index.html and nodspel/
 const SAVE_KEY = "pr_meta_save";
 // Read-only, in-memory test state for sharing a live Deploy preview from a PR.
 // Normal save files and the first-time user experience are never touched.
@@ -3273,6 +3273,7 @@ SCREENS.prep = function(){
     (deadAirAvailable() ? '<button type="button" class="bigmap-btn deadair-btn' + (deadAirSelected() ? ' on' : '') + '" onclick="A.toggleDeadAir()" aria-pressed="' + deadAirSelected() + '"><span>DEAD AIR</span><small>' + (deadAirSelected() ? 'ON' : 'MISSION') + '</small></button>' : '') +
     (depthRaidSelected() || raidModeParam() === 'infiltrate' ? '' : '<button type="button" class="bigmap-btn' + (bigMapOn() ? ' on' : '') + '" onclick="A.toggleBigMap()" aria-pressed="' + bigMapOn() + '"><span>BIG MAP</span><small>' + (bigMapOn() ? 'ON' : 'BETA') + '</small></button>') + '</div>' +
     (deadAirSelected() ? '<div class="small pr-deadair-note">DEAD AIR · Recover the recording from the listening station\'s radio room, then extract. Everything you carry is at risk.</div>' : '') +
+    (deadAirTapeHome() ? '<div class="small pr-deadair-note">' + (deadAirLead() ? '<b>LEAD</b> ' + esc(deadAirLead().text) + ' · ' : 'Recording home · ') + '<button type="button" class="ghost inline" onclick="A.playDeadAirTape()">PLAY THE RECORDING</button></div>' : '') +
     (S.tracked ? '<div class="goalbar">RAID GOAL<br><b>Gather repair materials for ' + esc(MODS[S.tracked.module].name) + '</b></div>' : goalBarHtml());
 
   if(guidedRaid()){
@@ -3698,7 +3699,7 @@ function warmRaidPrep3D(){
   if(deployPreloadPromise || typeof window === "undefined" || !window.WebGLRenderingContext ||
      /jsdom/i.test(navigator.userAgent || "") ||
      new URLSearchParams(location.search).get("q")==="low")return;
-  deployPreloadPromise=import("./ui/raid-prep-op01.mjs?v=2.40.0-hero-stage")
+  deployPreloadPromise=import("./ui/raid-prep-op01.mjs?v=2.41.0-hero-stage")
     .then(mod=>mod.preloadOP01Menu())
     .catch(error=>{deployPreloadPromise=null;console.warn("OP01 menu preload unavailable:",error?.message||error);});
 }
@@ -3712,7 +3713,7 @@ function mountRaidPrep3D(){
   // morph into the authored operator. Keep art only for genuine fallbacks.
   hero?.classList.add("awaiting-3d");
   host.dataset.presentation="loading";
-  import("./ui/raid-prep-scene.mjs?v=2.40.0-hero-stage")
+  import("./ui/raid-prep-scene.mjs?v=2.41.0-hero-stage")
     .then(async mod=>{
       if(session.screen!=="prep" || !host.isConnected)return;
       const view=await mod.mountRaidPrepScene(host);
@@ -4109,7 +4110,31 @@ function markSeenItems(ids){
   if(fresh.length && ftueOver()){ S.itemInfoQueue = (S.itemInfoQueue || []).concat(fresh).slice(-6); }
   return fresh;
 }
+// DEAD AIR 2: the recording plays at home once after it is first brought back (before any New find card),
+// and again on request from the Mission panel. It leaves a lead (data/dead-air-recording.js).
+function deadAirTapeHome(){ return !!(S.missions && S.missions.dead_air && S.missions.dead_air.recovered > 0 && window.DATA && DATA.deadAirRecording); }
+function deadAirLead(){ const m = S.missions && S.missions.dead_air; return m && m.lead && DATA.deadAirRecording && DATA.deadAirRecording.lead.id === m.lead ? DATA.deadAirRecording.lead : null; }
+function playDeadAirTape(after){
+  if(!window.PRDeadAirTape || !deadAirTapeHome() || document.getElementById("overlay")) return false;
+  let stop = null;
+  const o = overlay(window.PRDeadAirTape.markup(), () => {
+    if(stop) stop();
+    const m = S.missions.dead_air, first = !m.played;
+    m.played = (m.played || 0) + 1; m.lead = DATA.deadAirRecording.lead.id; save();
+    act("DEAD_AIR_TAPE_PLAYED", { first });
+    if(after) setTimeout(after, 0);
+    refresh();
+  }, "da-tape-ov");
+  stop = window.PRDeadAirTape.start(o);
+  return true;
+}
+function maybeShowDeadAirTape(){
+  if(typeof document === "undefined" || !deadAirTapeHome() || S.missions.dead_air.played || session.screen !== "base") return false;
+  if(document.getElementById("overlay") || window.PRBitCutscene?.isOpen() || window.PRBitCard?.isOpen() || pendingSystemIntros.size) return false;
+  return playDeadAirTape(() => { maybeShowItemInfo(); maybeShowHandIn(); });
+}
 function maybeShowItemInfo(){
+  if(maybeShowDeadAirTape()) return;
   if(typeof document === "undefined" || !S.itemInfoQueue || !S.itemInfoQueue.length || document.getElementById("overlay") || window.PRBitCutscene?.isOpen() || window.PRBitCard?.isOpen() || pendingSystemIntros.size || session.screen !== "base") return;
   const ids = S.itemInfoQueue.splice(0, 1).filter(id => ITEMS[id]);
   if(!ids.length) return;
@@ -5662,6 +5687,7 @@ window.A = {
     refresh();
   },
   toggleBigMap(){ const on = !bigMapOn(); setBigMap(on); act("BIGMAP_TOGGLED", { on }); refresh(); },
+  playDeadAirTape(){ playDeadAirTape(); },
   toggleDeadAir(){ if(!deadAirAvailable()) return; const on = !deadAirSelected(); setDeadAir(on); act("DEAD_AIR_TOGGLED", { on }); refresh(); },
 
   // Location screen CO-OP: straight to the squad lobby for the picked area (create or join there).

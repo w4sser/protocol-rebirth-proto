@@ -56,8 +56,12 @@ existing systems (brief §11), the conflicts found, the decisions taken and what
   Shooting a sleeper wakes them early, but the strongboxes still wait for the recording. The exit corridor
   stays clear: extracting never requires entering. Telemetry: `deadair_barracks_wake {reason}`,
   `deadair_strongbox`, pickups with room `strongbox`.
+- **The recording at home (2.41.0):** the first time the recording comes home it plays on the base before any
+  New find card: a reel-to-reel card (shared `overlay()`), the reel's contents line by line with quiet Morse
+  beeps when sound is on, then BIT's reaction and a lead, BADGER. Replay from the Mission panel. The copy lives
+  in `data/dead-air-recording.js` for the owner to edit (canon: signals, not a voice; no answer). State:
+  `S.missions.dead_air.played`, `.lead`.
 
 ## Not in PR 1
 
-Pre-raid BIT lead at home,
-home use of the recording, new GLB props, a raid clock.
+Pre-raid BIT lead at home, new GLB props, a raid clock.
