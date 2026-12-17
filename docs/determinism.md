@@ -3,7 +3,7 @@
 Owner brief (Grok, 16 Dec 2026): make raid bugs reproducible and verifiable by agents without a human playing.
 Dev tooling only: no visible change, no feel change, no performance cost, the zero-menu first raid untouched.
 
-## Step 0 — what was and wasn't deterministic (audit, 16 Dec 2026, v2.38.0)
+## Step 0 — what was and wasn't deterministic (audit, 16 Dec 2026, v2.38.1)
 
 **Already deterministic**
 - Level generation: every layout, loot table, encounter and wave roll comes from `randomFromSeed(seed:…)`
@@ -27,14 +27,14 @@ Dev tooling only: no visible change, no feel change, no performance cost, the ze
 
 ## Plan (four small PRs)
 
-1. **Core** (2.38.0): one seeded gameplay RNG (`raid-rng.js`, state on `round.rngState`) for weapon spread in
+1. **Core** (2.35.0): one seeded gameplay RNG (`raid-rng.js`, state on `round.rngState`) for weapon spread in
    single player and raid-sim; all simulation wall-clock reads go through `raidWall()`; integer game clock; a
    guard test that keeps `Math.random`/`Date.now`/`performance.now` out of the simulation modules.
-2. **Record / replay / hash** (2.38.0): each solo raid records its launch, the localStorage values it read, and per
+2. **Record / replay / hash** (2.36.0): each solo raid records its launch, the localStorage values it read, and per
    frame the game clock, frame mode (run / hitstop / paused), stick and aim; discrete actions (fire, dash, heal,
    tool, BIT distract) are recorded with their clock and replayed at the same point. Last 5 raids in localStorage,
    export from Settings → Performance log. `?replay=<key>` replays in the browser; a state hash every 60 frames.
-3. **Headless CI** (2.38.0): a Node runner for raid-sim with a seed and an input file, faster than real time;
+3. **Headless CI** (2.37.0): a Node runner for raid-sim with a seed and an input file, faster than real time;
    golden replays (normal, death, extraction) in `npm test`.
 4. **Inspector** (2.38.0): `window.__pr.inspect()`, `__pr.screenshotAt(frame)` in replay, "input eaten by X" log,
    behind `?debug=1`.
@@ -48,7 +48,7 @@ Replays get the same guarantee another way: the simulation is a pure function of
 clock + mode + input, actions), so recording those exact values reproduces the raid bit for bit. The fixed-step
 path the brief asks for already exists in raid-sim (30 Hz), which is what the headless CI runs use.
 
-## Recording and replaying a raid (PR 2, 2.38.0)
+## Recording and replaying a raid (PR 2, 2.36.0)
 
 - **Recording is automatic** for every solo raid (not co-op). The last 5 are kept in localStorage
   (`pr.replays`, one entry per raid under `pr.replays.<key>`); a full store drops the oldest.
@@ -68,7 +68,7 @@ Replayed actions: fire (tap and aimed), dash, heal, tool throw/tap, BIT distract
 Not replayed yet (the recording is marked `partial` with the kind): inventory, loot swap, gear/weapon offers,
 equip from backpack. Debug hooks (teleport, demos) are not recorded either.
 
-## Headless runs (PR 3, 2.38.0)
+## Headless runs (PR 3, 2.37.0)
 
 - `nodspel/raid-sim-replay.mjs` runs a raid on raid-sim from `{v:1, seed, area, ticks, inputs:[{tick, action, data}]}`
   (`move`/`aim` hold until changed; `fire`, `tap`, `dash`, `heal` act on their tick) with a state hash every 60

@@ -10,9 +10,9 @@
 //   APPROACH -- HALL -------------------- RELAY HALL (shield turret, patrols, fuel drums)
 //                 |
 //               EXIT (extract)
-import '../data/raid-dead-air.js?v=2.38.0';
-import {RULES,makeDrum,randomFromSeed,pickWeighted} from './levels.js?v=2.38.0';
-import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,HIGH} from './infiltrate-level.js?v=2.38.0';
+import '../data/raid-dead-air.js?v=2.38.1';
+import {RULES,makeDrum,randomFromSeed,pickWeighted} from './levels.js?v=2.38.1';
+import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,HIGH} from './infiltrate-level.js?v=2.38.1';
 
 export const DEAD_AIR=globalThis.DATA.raidDeadAir;
 export const DEAD_AIR_LEVEL='deadair';
