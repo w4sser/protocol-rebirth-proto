@@ -1,0 +1,33 @@
+/* DEAD AIR 2: the magnetic recording played at home (ui/dead-air-tape.js inside the shared overlay). */
+.da-tape{width:min(600px,100%);max-height:88vh;box-sizing:border-box;overflow:auto;padding:12px 16px 10px;display:grid;
+  grid-template-columns:150px 1fr;grid-template-areas:"head head" "deck lines" "meter lines" "bit bit" "lead lead" "actions actions";column-gap:16px;align-content:start;}
+.da-tape-head{grid-area:head;display:flex;justify-content:space-between;align-items:baseline;gap:10px;letter-spacing:.08em;padding-left:46px;}
+.da-tape-head b{color:var(--ad-bone);font-size:14px;}
+.da-tape-head span{color:var(--ad-bit);font-size:10px;opacity:.85;}
+.da-tape-deck{grid-area:deck;position:relative;display:flex;justify-content:space-between;align-items:center;margin:16px 0 2px;height:50px;}
+.da-reel{width:44px;height:44px;border-radius:50%;border:3px solid var(--ad-bone);opacity:.85;
+  background:radial-gradient(circle,var(--ad-ink) 0 9px,var(--ad-bone) 9px 11px,transparent 11px),
+    conic-gradient(from 0deg,transparent 0 20deg,rgba(242,233,214,.35) 20deg 40deg,transparent 40deg 140deg,rgba(242,233,214,.35) 140deg 160deg,transparent 160deg 260deg,rgba(242,233,214,.35) 260deg 280deg,transparent 280deg);
+  animation:da-spin 2.4s linear infinite;}
+.da-tape-band{position:absolute;left:42px;right:42px;top:50%;height:2px;background:var(--ad-bone);opacity:.4;}
+.da-tape.stopped .da-reel{animation-play-state:paused;}
+@keyframes da-spin{to{transform:rotate(360deg);}}
+.da-tape-meter{grid-area:meter;align-self:start;height:4px;margin:4px 0 10px;background:rgba(117,207,204,.15);border-radius:2px;overflow:hidden;}
+.da-tape-meter i{display:block;height:100%;width:12%;background:var(--ad-bit);transition:width .25s;}
+.da-tape-meter.hot i{width:78%;}
+.da-tape-lines{grid-area:lines;list-style:none;margin:8px 0 0;padding:0;min-height:0;font-size:11px;line-height:1.3;color:var(--ad-bone);}
+.da-tape-lines li{margin:0 0 2px;opacity:0;transform:translateY(4px);transition:opacity .5s,transform .5s;display:flex;gap:10px;align-items:baseline;}
+.da-tape-lines li.on{opacity:.92;transform:none;}
+.da-tape-lines li span{font-style:italic;opacity:.8;}
+.da-tape-lines code{color:var(--ad-bit);font-size:12px;letter-spacing:.12em;white-space:nowrap;}
+.da-tape-bit{grid-area:bit;display:flex;gap:10px;align-items:center;margin-top:8px;}
+.da-tape-bit img{width:44px;height:44px;object-fit:contain;flex:0 0 auto;}
+.da-tape-bit p{margin:0;font-size:11px;line-height:1.35;color:var(--ad-bone);}
+.da-tape-lead{grid-area:lead;margin-top:6px;font-size:11px;letter-spacing:.06em;color:var(--ad-bit);}
+.da-tape-lead b{color:var(--ad-loot);margin-right:4px;}
+.da-tape-actions{grid-area:actions;display:flex;justify-content:flex-end;gap:8px;margin-top:8px;}
+.da-tape-actions button{width:auto;min-height:36px;padding:4px 18px;font-size:13px;}
+@media (max-width:560px){.da-tape{grid-template-columns:1fr;grid-template-areas:"head" "deck" "meter" "lines" "bit" "lead" "actions";}}
+@media (prefers-reduced-motion:reduce){.da-reel{animation:none;}}
+#overlay.da-tape-ov .inner{max-width:640px;text-align:left;}
+#overlay.da-tape-ov .pop-frame{max-width:640px;}
