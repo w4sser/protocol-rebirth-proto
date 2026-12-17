@@ -14,11 +14,17 @@ RAID_DEAD_AIR_ROOT.DATA.raidDeadAir = Object.freeze({
     workshop: Object.freeze({servo:4, scrap_alloy:4, hydraulic_component:2, fuse:2, polymer_plate:2, cable:1}),
     relay:    Object.freeze({power_cell:3, cable:3, fuse:2, circuit_board:1}),
     radio:    Object.freeze({circuit_board:4, cable:3, transmitter:2, memory_module:2, optical_sensor:1}),
+    // DEAD AIR 2 (Dec 2026): two optional side rooms. Ammunition storage leans to equipment, the barracks to
+    // common salvage. Still weights, never a promise.
+    ammo:     Object.freeze({salvage_crate:4, scrap_alloy:3, power_cell:2, scout_rig:1, smg_vector:1, shotgun_breach:1, rifle_marksman:.5}),
+    barracks: Object.freeze({scrap_alloy:4, polymer_plate:3, cable:3, fuse:2, salvage_crate:2, encrypted_drive:1}),
   }),
   // Encounter: shield turret guarding the Radio Room door, fed by the Workshop generator.
   turret: Object.freeze({health:3}),
   generator: Object.freeze({health:2}),
   patrol: Object.freeze({health:2}),
+  // The ammunition storage keeper: one patrol between the shelves.
+  storageGuard: Object.freeze({health:2}),
   // Environmental clue: walking within `radius` metres shows the note and BIT's line once per raid.
   clueRadius: 1.9,
   // How close the player must come to the recording for "objective seen" telemetry.

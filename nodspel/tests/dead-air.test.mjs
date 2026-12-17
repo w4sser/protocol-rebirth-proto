@@ -89,8 +89,19 @@ test('encounter: the turret has a reachable flank, and the fuel drums sit on bot
   const flank=reach.pts.filter(p=>{const d=Math.hypot(p.x-turret.x,p.z-turret.z);if(d<1.2||d>RULES.weapon.range)return false;
     let a=angleTo(turret,p)-turret.facing;a=Math.atan2(Math.sin(a),Math.cos(a));return Math.abs(a)>arc+.1;});
   assert.ok(flank.length>10,'walkable spots outside the shield arc within weapon range');
-  const patrols=level.enemies.filter(e=>e.encounter==='patrol');assert.equal(patrols.length,2);
+  const patrols=level.enemies.filter(e=>e.encounter==='patrol'&&e.deadAirRoom==='relay');assert.equal(patrols.length,2);
   for(const p of patrols)assert.ok(p.patrol.points.some(pt=>level.barrels.some(d=>Math.hypot(d.x-pt.x,d.z-pt.z)<=d.blastRadius)),`${p.id} walks into a drum's blast`);
+});
+test('DEAD AIR 2: Barracks and Ammo Storage are optional dead ends with their own loot and a keeper in storage',()=>{
+  const {level}=setup();
+  for(const id of ['barracks','ammo']){
+    const r=DA_ROOMS.find(x=>x.id===id);assert.ok(r&&!r.hero,`${id} exists and is not a Hero Room`);
+    assert.equal(Object.values(r.open).flat().length,1,`${id} has one doorway: never on the way`);
+    assert.ok(level.lootBoxes.some(b=>b.lootRoom===id),`${id} has room loot`);
+  }
+  const keeper=level.enemies.find(e=>e.id==='deadair-keeper'),ammo=DA_ROOMS.find(r=>r.id==='ammo');
+  assert.ok(keeper.patrol.points.every(p=>p.x>ammo.x0&&p.x<ammo.x1&&p.z>ammo.z0&&p.z<ammo.z1),'the keeper paces inside the storage');
+  assert.ok(!level.enemies.some(e=>e.deadAirRoom==='barracks'),'the Barracks are quiet in this PR');
 });
 test('no room-clear objective: killing everything pays nothing and opens nothing',()=>{
   const {round,level}=setup();

@@ -46,6 +46,12 @@ existing systems (brief §11), the conflicts found, the decisions taken and what
   damage are already logged.
 - Tests: `nodspel/tests/dead-air.test.mjs`. Captures: `node scripts/shot-dead-air.mjs`.
 
+## DEAD AIR 2 (Dec 2026)
+
+- **Rooms (2.39.0):** two optional dead-end side rooms. AMMO STORAGE south of the Relay Hall (shelving,
+  sealed crates, one keeper pacing the shelves; loot leans to equipment). BARRACKS west of the Exit (bunks,
+  lockers, a foot locker; common salvage). Each has its own weighted pool in `data/raid-dead-air.js`.
+
 ## Not in PR 1
 
 Optional Barracks / Ammunition Storage, the high-risk extra salvage on the way out, pre-raid BIT lead at home,
