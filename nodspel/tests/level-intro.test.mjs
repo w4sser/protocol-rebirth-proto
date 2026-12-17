@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {createRound,tickRound} from '../round.js?v=2.38.0';
-import {pausePick,resumePick,gameTime,inputPaused} from '../perks.js?v=2.38.0';
-import {levelIntroTitle,LEVEL_INTRO_MS} from '../level-intro.mjs?v=2.38.0';
+import {createRound,tickRound} from '../round.js?v=2.38.1';
+import {pausePick,resumePick,gameTime,inputPaused} from '../perks.js?v=2.38.1';
+import {levelIntroTitle,LEVEL_INTRO_MS} from '../level-intro.mjs?v=2.38.1';
 
 test('levelIntroTitle names only discrete bunker levels, not big/continuous areas',()=>{
   assert.equal(levelIntroTitle({number:1,big:false}),'BUNKER LEVEL 1');
@@ -38,12 +38,26 @@ function fn(name){
 }
 assert.match(source,/showLevelIntro\(\);\s*\n\}/,'loadLevelInner calls showLevelIntro() before returning');
 
-function harness(level,search=''){
+test('2.38.1: a Ready-to-raid card still up keeps the title card hidden until it is armed',async()=>{
+  // The card sits above the tutorial (z 60 over 25); shown under an open Ready card it hid Start and the raid looked stuck.
+  const h=harness({number:1,big:false,depth:true},'',{tutorialOpen:true});
+  h.ctx.showLevelIntro();
+  assert.equal(h.dom.introText,'BUNKER · DEPTH RAID');
+  assert.equal(h.dom.introHidden,true,'Ready card up: title card stays hidden so Start is visible');
+  assert.equal(h.round.pauseAt!=null,true);
+  const arm=h.ctx.levelIntroArmed;h.ctx.levelIntroArmed=null;arm();
+  assert.equal(h.dom.introHidden,false,'armed after Start: the card shows');
+  await new Promise(resolve=>setTimeout(resolve,40));
+  assert.equal(h.dom.introHidden,true);
+  assert.equal(h.round.pauseAt,null);
+});
+
+function harness(level,search='',extra={}){
   const round={level,pauseAt:null,pausedMs:0};
   const dom={introHidden:true,introText:''};
   const els={'#level-intro-text':{set textContent(v){dom.introText=v;}},'#level-intro':{get hidden(){return dom.introHidden;},set hidden(v){dom.introHidden=v;}}};
   const ctx=vm.createContext({raidWall:()=>Date.now(),round,levelIntroTitle,LEVEL_INTRO_MS:15,pausePick,resumePick,levelIntroTimer:null,levelIntroArmed:null,
-    $:sel=>els[sel],setTimeout,clearTimeout,Date,performance,URLSearchParams,location:{search}});
+    $:sel=>els[sel],setTimeout,clearTimeout,Date,performance,URLSearchParams,location:{search},...extra});
   vm.runInContext(fn('showLevelIntro'),ctx);
   return {round,dom,ctx};
 }
