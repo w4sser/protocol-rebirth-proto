@@ -6,7 +6,7 @@
 // launch URL back in the address bar so the launch, seed and mode are the recorded ones.
 // Otherwise (normal play): note the first value of every localStorage key the page touches, so a recording
 // can carry exactly the stored state its raid depended on.
-import {loadRecording,STORE_KEY} from './raid-replay.js?v=2.39.0';
+import {loadRecording,STORE_KEY} from './raid-replay.js?v=2.40.0';
 
 const params=new URLSearchParams(location.search);
 const key=params.get('replay');

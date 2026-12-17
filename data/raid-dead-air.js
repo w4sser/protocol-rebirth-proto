@@ -18,6 +18,8 @@ RAID_DEAD_AIR_ROOT.DATA.raidDeadAir = Object.freeze({
     // common salvage. Still weights, never a promise.
     ammo:     Object.freeze({salvage_crate:4, scrap_alloy:3, power_cell:2, scout_rig:1, smg_vector:1, shotgun_breach:1, rifle_marksman:.5}),
     barracks: Object.freeze({scrap_alloy:4, polymer_plate:3, cable:3, fuse:2, salvage_crate:2, encrypted_drive:1}),
+    // The high-risk salvage (prompt stage E): rarer than anything else on the floor, one roll per strongbox.
+    strongbox: Object.freeze({data_core:3, encrypted_drive:3, ai_fragment:2, neural_core:1, rebirth_shard:.5}),
   }),
   // Encounter: shield turret guarding the Radio Room door, fed by the Workshop generator.
   turret: Object.freeze({health:3}),
@@ -25,6 +27,9 @@ RAID_DEAD_AIR_ROOT.DATA.raidDeadAir = Object.freeze({
   patrol: Object.freeze({health:2}),
   // The ammunition storage keeper: one patrol between the shelves.
   storageGuard: Object.freeze({health:2}),
+  // Barracks: dormant drones on their racks. Taking the recording wakes them (and so does shooting one) and
+  // releases the strongbox. Extracting stays possible without ever entering.
+  barracks: Object.freeze({sleepers:2, health:3, strongboxes:2}),
   // Environmental clue: walking within `radius` metres shows the note and BIT's line once per raid.
   clueRadius: 1.9,
   // How close the player must come to the recording for "objective seen" telemetry.
