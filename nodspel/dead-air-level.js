@@ -8,11 +8,12 @@
 //            WORKSHOP (generator)                 RADIO ROOM (recording)
 //                 |                                      |
 //   APPROACH -- HALL -------------------- RELAY HALL (shield turret, patrols, fuel drums)
-//                 |
-//               EXIT (extract)
-import '../data/raid-dead-air.js?v=2.38.2';
-import {RULES,makeDrum,randomFromSeed,pickWeighted} from './levels.js?v=2.38.2';
-import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,HIGH} from './infiltrate-level.js?v=2.38.2';
+//                 |                                      |
+//   BARRACKS -- EXIT (extract)                   AMMO STORAGE (keeper)
+// DEAD AIR 2: the Barracks and Ammo Storage are optional side rooms (docs/dead-air.md).
+import '../data/raid-dead-air.js?v=2.39.0';
+import {RULES,makeDrum,randomFromSeed,pickWeighted} from './levels.js?v=2.39.0';
+import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,HIGH} from './infiltrate-level.js?v=2.39.0';
 
 export const DEAD_AIR=globalThis.DATA.raidDeadAir;
 export const DEAD_AIR_LEVEL='deadair';
@@ -22,22 +23,28 @@ export const DA_ROOMS=[
   {id:'approach',name:'APPROACH',x0:-14,x1:-3,z0:-5,z1:5,open:{e:[0]}},
   {id:'hall',name:'HALL',x0:2,x1:13,z0:-6,z1:6,open:{w:[0],n:[7.5],e:[0],s:[7.5]},hero:false},
   {id:'workshop',name:'WORKSHOP',x0:0,x1:15,z0:-22,z1:-11,open:{s:[7.5]},hero:true},
-  {id:'exit',name:'EXIT',x0:3,x1:12,z0:9,z1:17,open:{n:[7.5]}},
-  {id:'relay',name:'RELAY HALL',x0:18,x1:34,z0:-8,z1:8,open:{w:[0],n:[30]}},
+  {id:'exit',name:'EXIT',x0:3,x1:12,z0:9,z1:17,open:{n:[7.5],w:[11]}},
+  {id:'relay',name:'RELAY HALL',x0:18,x1:34,z0:-8,z1:8,open:{w:[0],n:[30],s:[26]}},
   {id:'radio',name:'RADIO ROOM',x0:22,x1:38,z0:-25,z1:-12,open:{s:[30]},hero:true},
+  {id:'barracks',name:'BARRACKS',x0:-15,x1:-3,z0:7,z1:17,open:{e:[11]}},
+  {id:'ammo',name:'AMMO STORAGE',x0:20,x1:32,z0:12,z1:22,open:{n:[26]}},
 ];
 const hor=(id,x0,x1,zc)=>({id,x0,x1,z0:zc-h,z1:zc+h,walls:[[x0,zc-h,x1,zc-h+t],[x0,zc+h-t,x1,zc+h]]});
 const ver=(id,xc,z0,z1)=>({id,x0:xc-h,x1:xc+h,z0,z1,walls:[[xc-h,z0,xc-h+t,z1],[xc+h-t,z0,xc+h,z1]]});
-export const DA_CORRIDORS=[hor('c-approach',-3,2,0),ver('c-workshop',7.5,-11,-6),ver('c-exit',7.5,6,9),hor('c-relay',13,18,0),ver('c-radio',30,-12,-8)];
+export const DA_CORRIDORS=[hor('c-approach',-3,2,0),ver('c-workshop',7.5,-11,-6),ver('c-exit',7.5,6,9),hor('c-relay',13,18,0),ver('c-radio',30,-12,-8),
+  hor('c-barracks',-3,3,11),ver('c-ammo',26,8,12)];
 export const DA_NODES={
   dApp:{x:-3,z:0},dHallW:{x:2,z:0},dHallN:{x:7.5,z:-6},dWs:{x:7.5,z:-11},dHallS:{x:7.5,z:6},dExit:{x:7.5,z:9},
   dHallE:{x:13,z:0},dRelayW:{x:18,z:0},dRelayN:{x:30,z:-8},dRadio:{x:30,z:-12},
+  dExitW:{x:3,z:11},dBarracks:{x:-3,z:11},dRelayS:{x:26,z:8},dAmmo:{x:26,z:12},
 };
 export const DA_AREAS=[
   {id:'approach',nodes:['dApp']},{id:'c-approach',nodes:['dApp','dHallW']},
   {id:'hall',nodes:['dHallW','dHallN','dHallS','dHallE']},{id:'c-workshop',nodes:['dHallN','dWs']},{id:'workshop',nodes:['dWs']},
-  {id:'c-exit',nodes:['dHallS','dExit']},{id:'exit',nodes:['dExit']},
-  {id:'c-relay',nodes:['dHallE','dRelayW']},{id:'relay',nodes:['dRelayW','dRelayN']},
+  {id:'c-exit',nodes:['dHallS','dExit']},{id:'exit',nodes:['dExit','dExitW']},
+  {id:'c-relay',nodes:['dHallE','dRelayW']},{id:'relay',nodes:['dRelayW','dRelayN','dRelayS']},
+  {id:'c-barracks',nodes:['dExitW','dBarracks']},{id:'barracks',nodes:['dBarracks']},
+  {id:'c-ammo',nodes:['dRelayS','dAmmo']},{id:'ammo',nodes:['dAmmo']},
   {id:'c-radio',nodes:['dRelayN','dRadio']},{id:'radio',nodes:['dRadio']},
 ];
 export const DA_START={x:-10,z:0};
@@ -62,6 +69,14 @@ export const DA_PROPS=Object.freeze([
   prop('recording_desk',30.0,-18.9,2.6,1.1,.86,[0,6,6]),
   prop('filing_cabinet',22.7,-19.6,.6,1.1,1.3,[3,6,6],-Math.PI/2),prop('filing_cabinet',22.7,-18.2,.6,1.1,1.3,[3,6,6],-Math.PI/2),
   prop('radio_rack',37.3,-17.4,.6,1.3,1.7,[2,6,6],Math.PI/2),
+  // BARRACKS (DEAD AIR 2): bunk frames along the far wall, lockers on the west wall, foot lockers.
+  prop('bunk',-12.6,8.0,2.2,.9,.75,[6,6,6],N),prop('bunk',-9.4,8.0,2.2,.9,.75,[6,6,6],N),prop('bunk',-6.2,8.0,2.2,.9,.75,[6,6,6],N),
+  prop('locker',-14.3,12.6,.6,1,1.8,[1,6,6],-Math.PI/2),prop('locker',-14.3,13.7,.6,1,1.8,[1,6,6],-Math.PI/2),prop('locker',-14.3,14.8,.6,1,1.8,[1,6,6],-Math.PI/2),
+  prop('foot_locker',-11.2,15.6,1.1,.6,.55,[4,4,4]),
+  // AMMO STORAGE (DEAD AIR 2): steel shelving on both side walls and sealed ammunition crates in the middle.
+  prop('shelf',20.8,16.0,.7,3,1.6,[4,6,6],-Math.PI/2),prop('shelf',20.8,19.6,.7,2.6,1.6,[4,6,6],-Math.PI/2),
+  prop('shelf',31.2,16.0,.7,3,1.6,[4,6,6],Math.PI/2),prop('shelf',31.2,19.6,.7,2.6,1.6,[4,6,6],Math.PI/2),
+  prop('ammo_crates',24.4,19.4,1.6,1.1,.9,[4,4,4]),prop('ammo_crates',27.8,17.2,1.6,1.1,.9,[4,4,4]),
 ]);
 const crate=(x,z)=>({x,z,w:1.1,d:1.1,h:1.1});
 // Relay Hall cover: two lines to hop along while the turret recovers, one crate near the radio door for the flank.
@@ -85,6 +100,8 @@ export const DA_LINES=Object.freeze({
   benchId:'deadair_clue_bench',bench:"Someone wanted to hear it better. They didn't finish.",
   logId:'deadair_clue_log',log:"Answered. By what, it doesn't say.",
   extractId:'deadair_extract',extract:"Got it. Exit is south of the hall. Or look around. Your bag, your risk.",
+  ammoId:'deadair_ammo',ammo:"Ammunition storage. Some of these crates were never opened. Someone left in a hurry, or didn't leave.",
+  barracksId:'deadair_barracks',barracks:"Bunks for twelve. Made up, every one of them.",
 });
 
 // Seeded room loot: one item per crate from the room's weighted pool (data/raid-dead-air.js). Never guaranteed.
@@ -110,7 +127,9 @@ function enemies(){
     encounter:'shield_turret',archetype:'shield_turret',frontShield:C.frontHalfAngleDeg,facing:Math.atan2(18-29.4,0+4.4),active:true,depthArea:1,deadAirRoom:'relay',deadAirTurret:true};
   const generator={id:'deadair-generator',kind:'enemy',type:'generator',x:12.4,z:-20.4,r:.48,health:DEAD_AIR.generator.health,speed:0,rangeMul:0,cooldownMul:1,standoff:0,
     encounter:'shield',active:true,depthArea:1,deadAirRoom:'workshop',deadAirGenerator:true,powers:[turret.id]};
-  return [turret,generator,patrol('deadair-patrol-a',{x:23.4,z:-5.8},{x:23.4,z:5.1}),patrol('deadair-patrol-b',{x:25.6,z:5.6},{x:31.6,z:5.6})];
+  // The ammunition storage keeper paces between the shelves (DEAD AIR 2).
+  const keeper={...patrol('deadair-keeper',{x:23,z:14.6},{x:29,z:14.6}),health:DEAD_AIR.storageGuard.health,deadAirRoom:'ammo'};
+  return [turret,generator,patrol('deadair-patrol-a',{x:23.4,z:-5.8},{x:23.4,z:5.1}),patrol('deadair-patrol-b',{x:25.6,z:5.6},{x:31.6,z:5.6}),keeper];
 }
 
 function build(seed='deadair'){
@@ -126,6 +145,9 @@ function build(seed='deadair'){
     roomLoot(rng,'relay',32.6,6.4),
     loot(30,-17.6,DEAD_AIR.missionItem,{missionItem:true,marked:true,revealed:true,source:'RECORDING · BRING IT HOME',lootRoom:'radio'}),
     roomLoot(rng,'radio',24.4,-22.8),roomLoot(rng,'radio',36.2,-22.8),roomLoot(rng,'radio',24,-13.6),
+    // DEAD AIR 2 side rooms: never on the way, always a choice.
+    roomLoot(rng,'barracks',-12.6,9.4),roomLoot(rng,'barracks',-6.2,9.4),loot(-13.4,15.6,'medkit'),
+    loot(29.6,20.8,'ammo_pack'),roomLoot(rng,'ammo',22.2,20.8),roomLoot(rng,'ammo',29.6,13.6),roomLoot(rng,'ammo',26,21),
   ];
   const exit={...DA_EXIT,r:1.45,depthArea:1};
   const rules={number:1,title:'Dead Air',enemyDamage:12,dmgMul:1,enemyCooldownMs:2000,enemyWindupMs:600,firstGraceMs:0};

@@ -69,6 +69,8 @@ try {
     await tp(page, 7.5, -13.2); await calm(page); await shot(page, "02-workshop", w, h);
     await tp(page, 19.8, 1.2); await calm(page); await shot(page, "03-relay-turret", w, h);
     await tp(page, 30, -13.6); await calm(page); await shot(page, "04-radio-room", w, h);
+    await tp(page, 26, 13.4); await calm(page); await shot(page, "07-ammo-storage", w, h);
+    await tp(page, -5, 11); await calm(page); await shot(page, "08-barracks", w, h);
     await tp(page, 30, -16.9); await settle(400); await calm(page); await shot(page, "05-recording-taken", w, h);
     await tp(page, 7.5, 12); await settle(300); await tp(page, 7.5, 14.2); await settle(1800);
     await page.waitForFunction(() => window.__NR.round().over, { timeout: 10000 }).catch(() => {});
