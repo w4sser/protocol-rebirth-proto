@@ -39,10 +39,27 @@ One cause changed: presence. No new art, $0 generation, gameplay rules untouched
 
 Same outcomes in both runs before and after, so the fix changes how the fight reads, not how it plays. Captures: [docs/captures/dead-air-turret/](captures/dead-air-turret/) (before left, after right), raw numbers in `before-log.json` / `after-log.json`.
 
+### Second pass (2.41.2): see it, and make it last
+
+Two defects found in the first pass, fixed together on Robert's go.
+
+- **It hid under the fire stick on entry.** Walking in through the west door, the turret's ground point sat under `#aim-stick` (844x390) or at the right edge behind it (667x375). Fix: `nodspel/boss-camera.js` leans the camera goal toward a living `menace` enemy within 11 m, 65 % of the distance, capped at 6.5 m (`data/raid-camera.js` `bossLead`). It eases in with the normal follow rate and lets go when the boss dies.
+- **One shot from behind killed it.** The unaware flank bonus did all 3 health in one hit. Fix: `turret.health: 10`.
+
+| Same seed, real mouse input | Before (2.41.1) | After (2.41.2) |
+| --- | --- | --- |
+| Entry, 844x390: turret on screen / covered by | x 728 / AIM stick | x 541 / nothing |
+| Entry, 667x375 | x 627, right edge behind AIM | x 445, edge of BIT button, fully visible |
+| Run A, wrong way (front, shield up) | blocked, player -12 % | blocked, player -12 % |
+| Run B, intended (generator, then back) | 1 shot | 7 shots (10, 7, 5, 4, 3, 2, 1, 0) |
+| Page errors | none | none |
+
+Captures: [docs/captures/dead-air-turret-2/](captures/dead-air-turret-2/).
+
 ### Next visible defect, cheapest fix
 
-- **The turret hides under the fire button on entry** (A2-windup): coming through the west door, its warning happens bottom-right behind the AIM/BIT/DASH cluster. Cheapest test: nudge the camera target toward an aggroed boss (or move the turret one metre north), then retake A2.
-- **Still only 3 health.** If it still feels weak once it reads as a boss, raise `turret.health` in the same data file and replay both runs.
+- On the narrowest phone (667x375) the BIT/DASH column sits mid-screen, so the turret still touches the BIT button edge. Cheapest test: nudge the BIT/DASH column right on narrow screens, or let the lead also pull a little along z.
+- The camera lead works through walls: standing at the Radio Room door it already leans toward the turret behind you. Fine for one boss; add a same-room check if a second boss arrives.
 
 ### Parked, after the playtest (Joakim Achrén via Robert, 18 Dec 2026)
 

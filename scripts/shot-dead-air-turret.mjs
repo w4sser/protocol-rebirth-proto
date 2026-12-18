@@ -34,7 +34,9 @@ const errors = [], log = {};
 const frames = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
 const shot = async (page, name) => { await frames(page); await page.screenshot({ path: `${outDir}/${name}-${W}x${H}.png` }); console.log("shot", name); };
 const turret = page => page.evaluate(() => { const r = window.__NR.round(), t = r.level.enemies.find(e => e.deadAirTurret), s = window.__NR.project(t.x, t.z);
-  return { health: t.health, phase: t.attackPhase ?? null, windup: t.windupAt != null, blockedAt: t.blockedAt ?? null, shieldDownUntil: t.shieldDownUntil ?? 0, powerCut: !!r.powerCut, screen: s, playerHealth: r.health }; });
+  // Which right-hand controls (fire stick, BIT, DASH, tool) sit over the turret's ground point right now.
+  const under = [...document.querySelectorAll("#aim-stick,#dash,#bit-distract,#tool-btn")].filter(el => { if (el.hidden || !el.offsetParent) return false; const b = el.getBoundingClientRect(); return s.x >= b.left && s.x <= b.right && s.y >= b.top - 20 && s.y <= b.bottom; }).map(el => el.id);
+  return { health: t.health, phase: t.attackPhase ?? null, windup: t.windupAt != null, blockedAt: t.blockedAt ?? null, shieldDownUntil: t.shieldDownUntil ?? 0, powerCut: !!r.powerCut, screen: { x: Math.round(s.x), y: Math.round(s.y) }, underControls: under, playerHealth: r.health }; });
 // The turret's and the operator's on-screen size (px): mesh bounds projected through the raid camera.
 const sizes = page => page.evaluate(() => {
   const scene = window.__NR.getScene(), cam = window.__NR.getCamera(), r = window.__NR.round(), t = r.level.enemies.find(e => e.deadAirTurret), op = window.__NR.operator?.();
@@ -90,8 +92,10 @@ try {
   await tp(page, 9.5, -17.5); await settle(300); await fire(page, 3, "generator"); await settle(600);
   log.generator = await turret(page);
   await tp(page, 32.4, -6.2); await settle(150); await shot(page, "B1-behind");
-  await fire(page, 4); await settle(500);
-  log.intended = await turret(page); await shot(page, "B2-turret-down");
+  let shots = 0; log.intendedMid = null;
+  while (shots < 14 && (await turret(page)).health > 0) { await fire(page, 1); shots++; (log.intendedHealth ??= []).push((await turret(page)).health); if (shots === 4) { log.intendedMid = await turret(page); await shot(page, "B2-after-4-shots"); } }
+  await settle(500);
+  log.intended = { ...(await turret(page)), shotsToKill: shots }; await shot(page, "B3-turret-down");
   await page.close();
 } finally { await browser.close(); server.close(); }
 await writeFile(join(outDir, "turret-log.json"), JSON.stringify({ size: `${W}x${H}`, ...log, errors }, null, 2));

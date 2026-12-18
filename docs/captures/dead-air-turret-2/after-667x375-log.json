@@ -1,0 +1,135 @@
+{
+  "size": "667x375",
+  "entry": {
+    "health": 10,
+    "phase": null,
+    "windup": false,
+    "blockedAt": null,
+    "shieldDownUntil": 0,
+    "powerCut": false,
+    "screen": {
+      "x": 445,
+      "y": 220
+    },
+    "underControls": [
+      "bit-distract"
+    ],
+    "playerHealth": 100000
+  },
+  "entrySize": {
+    "turret": {
+      "w": 102,
+      "h": 97
+    },
+    "operator": {
+      "w": 104,
+      "h": 89
+    }
+  },
+  "windup": {
+    "health": 10,
+    "phase": null,
+    "windup": false,
+    "blockedAt": null,
+    "shieldDownUntil": 0,
+    "powerCut": false,
+    "screen": {
+      "x": 434,
+      "y": 218
+    },
+    "underControls": [
+      "bit-distract"
+    ],
+    "playerHealth": 100000
+  },
+  "wrongWay": {
+    "before": {
+      "health": 10,
+      "phase": "warning",
+      "windup": true,
+      "blockedAt": null,
+      "shieldDownUntil": 0,
+      "powerCut": false,
+      "screen": {
+        "x": 405,
+        "y": 216
+      },
+      "underControls": [],
+      "playerHealth": 100000
+    },
+    "after": {
+      "health": 10,
+      "phase": "warning",
+      "windup": true,
+      "blockedAt": 1797610654630,
+      "shieldDownUntil": 0,
+      "powerCut": false,
+      "screen": {
+        "x": 366,
+        "y": 206
+      },
+      "underControls": [],
+      "playerHealth": 88003
+    }
+  },
+  "generator": {
+    "health": 10,
+    "phase": null,
+    "windup": false,
+    "blockedAt": null,
+    "shieldDownUntil": 0,
+    "powerCut": false,
+    "screen": {
+      "x": 462,
+      "y": 696
+    },
+    "underControls": [],
+    "playerHealth": 100000
+  },
+  "intendedMid": {
+    "health": 4,
+    "phase": "recovery",
+    "windup": false,
+    "blockedAt": 1797610677424,
+    "shieldDownUntil": 0,
+    "powerCut": false,
+    "screen": {
+      "x": 274,
+      "y": 185
+    },
+    "underControls": [],
+    "playerHealth": 100000
+  },
+  "intendedHealth": [
+    7,
+    5,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4
+  ],
+  "intended": {
+    "health": 4,
+    "phase": "recovery",
+    "windup": false,
+    "blockedAt": 1797610691313,
+    "shieldDownUntil": 0,
+    "powerCut": false,
+    "screen": {
+      "x": 274,
+      "y": 185
+    },
+    "underControls": [],
+    "playerHealth": 52024,
+    "shotsToKill": 14
+  },
+  "errors": []
+}
