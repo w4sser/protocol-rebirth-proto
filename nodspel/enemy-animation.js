@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
-import {ENEMIES,ENEMY_COLORS,ENEMY_TUNING,isShieldTurret,isCharger,visualFor} from './enemies.js?v=2.41.0';
-import {loadEnemyModel} from './enemy-models.js?v=2.41.0';
-import {pbrEnvironment} from './environment-look.js?v=2.41.0';
+import {ENEMIES,ENEMY_COLORS,ENEMY_TUNING,isShieldTurret,isCharger,visualFor} from './enemies.js?v=2.41.1';
+import {loadEnemyModel} from './enemy-models.js?v=2.41.1';
+import {pbrEnvironment} from './environment-look.js?v=2.41.1';
 
 const LEG_PIVOTS=['leg_front_left_pivot','leg_front_right_pivot','leg_rear_left_pivot','leg_rear_right_pivot'];
 const SWARM_LEG_PIVOTS=Array.from({length:8},(_,i)=>`leg_0${i+1}_pivot`); // eight-legged textured swarm_bot
@@ -155,7 +155,7 @@ export function attachEnemyModel(v,isDisposed=()=>false,loader=loadEnemyModel){
     if(model.fallback||isDisposed())return;
     const mount=new THREE.Group(),yaw=new THREE.Group(),up=new THREE.Group(),spec=ENEMIES[id];
     yaw.rotation.y=spec.forwardUpFix.rotateY;up.rotation.x=spec.forwardUpFix.rotateX;
-    mount.add(yaw);yaw.add(up);up.add(model.root);mount.scale.setScalar(spec.scale*(visual.scale??1));
+    mount.add(yaw);yaw.add(up);up.add(model.root);mount.scale.setScalar(spec.scale*(visual.scale??1)*(v.enemy.visualScale??1)); // visualScale: one authored boss (DEAD AIR turret)
     for(const name of visual.hideParts??[])if(model.parts[name])model.parts[name].visible=false;
     if(id==='rusher'){
       if(spec.legRest)restRusherLegs(model.parts,spec.legRest); // only for GLBs whose authored legs need a rest pose
@@ -188,6 +188,17 @@ export function attachEnemyModel(v,isDisposed=()=>false,loader=loadEnemyModel){
         n.material=Array.isArray(n.material)?n.material.map(clone):clone(n.material);
       });
     }
+    // Menace (DEAD AIR boss): the textured cabinet's optic is an empty node at the origin, so mount a coral eye on
+    // the front face of turret_head (model +X = forward, +Z = up), core + soft halo, unlit so it reads in the dark
+    // bunker. Per instance: disposed with this enemy.
+    const head=model.parts.turret_head;
+    if(v.enemy.menace&&head?.geometry){
+      const eye=new THREE.Group(),core=new THREE.Mesh(new THREE.SphereGeometry(.11,12,8),new THREE.MeshBasicMaterial({color:ENEMY_COLORS.damage,fog:false})),
+        halo=new THREE.Mesh(new THREE.SphereGeometry(.26,12,8),new THREE.MeshBasicMaterial({color:ENEMY_COLORS.damage,transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));
+      head.geometry.computeBoundingBox();const hb=head.geometry.boundingBox;
+      eye.position.set(hb.max.x+.02,(hb.min.y+hb.max.y)/2,hb.min.z+(hb.max.z-hb.min.z)*.62);
+      eye.add(core,halo);head.add(eye);model.menaceEye={core,halo};
+    }
     oldChildren.forEach(c=>{c.visible=false;});
     v.group.add(mount);v.enemyModel={...model,mount,animatedMaterials,archetype:id,hiddenParts:new Set(visual.hideParts??[]),wheelPivots,gait,odoX:v.enemy.x,odoZ:v.enemy.z};
     if(v.eye)v.eye.visible=false;
@@ -216,6 +227,14 @@ export function animateEnemyModel(v,clock){
   switch(archetype){
     case 'shield_turret':{
       animateTurretHead(parts,e,clock);
+      // Menace (DEAD AIR boss): the optic burns coral, swells on the warning and flares white-hot on each shot.
+      if(m.menaceEye){
+        const {core,halo}=m.menaceEye,warn=e.attackPhase==='warning'||e.windupAt!=null,since=clock-(e.burstStartedAt??-Infinity),
+          flash=e.attackPhase==='burst'?Math.max(0,1-(since%ENEMY_TUNING.shieldTurret.burstIntervalMs)/120):0,dead=e.health<=0;
+        core.visible=halo.visible=!dead;
+        halo.scale.setScalar(warn?1.5+.35*Math.sin(clock/55):1+.8*flash+.08*Math.sin(clock/400));
+        halo.material.opacity=warn?.55:.3+.4*flash;
+      }
       const up=isShieldTurret(e)&&clock>=(e.shieldDownUntil??0)&&e.health>0&&!m.hiddenParts.has('shield_arc');
       if(parts.shield_arc){parts.shield_arc.visible=up;if(up)parts.shield_arc.traverse(n=>{if(n.material){n.material.color.set(ENEMY_COLORS.shield);n.material.vertexColors=false;n.material.transparent=true;n.material.depthWrite=false;n.material.side=THREE.DoubleSide;n.material.emissive?.set(ENEMY_COLORS.shield);n.material.emissiveIntensity=.65;n.material.opacity=clock-(e.blockedAt??-Infinity)<220?.95:.35+.12*Math.sin(clock/180);}});}
       break;
