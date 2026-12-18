@@ -71,6 +71,8 @@ Originals live in `assets/reference/` (never overwrite); `tools/add-art.py` deri
 Image pipeline details: `docs/art-pipeline-and-legacy-guide.md`. Visual north star: `docs/visual-north-star-rev06.md` (Rev 06 original illustrated source, provenance and locked/direction distinction); current working art direction: `docs/art-direction.md` (enclosed Cold-War bunker hub, dark teal/navy, cyan UI accents, warm orange light,
 BIT = square CRT smiley, no national flags). Wire new art through `data/*.js` hooks, then bump the version.
 
+Feel references: when you touch HUD, loot, extraction or onboarding, use [docs/references/gamefeelings-referenser-protocol-rebirth.md](docs/references/gamefeelings-referenser-protocol-rebirth.md) (or the `.json`) as a visual reference. To view a clip, `curl -L` it (clipMedia links redirect) and pull frames with `ffmpeg -i clip.mp4 -vf fps=1 frame_%02d.png`. Borrow feel and layout principles only; never copy art, audio or assets from other games. Keep the zero-menu flow (into a raid within 30 s) and mobile/web performance. For finding and fixing what feels wrong in play, see [docs/GAME.md](docs/GAME.md); the paid-generation parts of it do not apply here (No paid services rule).
+
 ## Workflow
 - Claude Code (`claude -p`) does ALL implementation, debugging and small fixes. Codex (`codex exec`) reviews diffs
   read-only before merge — it does not edit code. The orchestrating assistant (Grok Bot) only plans scoped prompts,
