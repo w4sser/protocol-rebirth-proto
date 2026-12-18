@@ -1,0 +1,1196 @@
+{
+ "source": "https://www.gamefeelings.net/feed/library.json",
+ "sourcePage": "https://www.gamefeelings.net/",
+ "date": "2026-12-17",
+ "feedVersion": 1,
+ "note": "Gratis publik feed, ingen inloggning. Klippen är andra spels material och endast referens – kopiera inte assets.",
+ "sections": [
+  {
+   "id": "1",
+   "title": "Snabb start / onboarding / zero-menu",
+   "note": "Mål: ny spelare inne i raid inom 30 s. Titta på hur spelet visar mål och start utan menyer.",
+   "clips": [
+    {
+     "id": "144577f064a02c8acefc",
+     "game": "Apex Legends",
+     "title": "Craft wild cards objective banner",
+     "lookAt": "Målbanderoll som dyker upp under nedfärden (objective banner, location label) – ett tydligt mål direkt i spel.",
+     "durationSec": 5.6,
+     "mediaType": "video",
+     "platform": "console",
+     "orientation": "landscape",
+     "uiTags": [
+      "notification",
+      "hud",
+      "onboarding"
+     ],
+     "tags": [
+      "skydive",
+      "objective-banner",
+      "wild-cards",
+      "location-label"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/144577f064a02c8acefc",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/144577f064a02c8acefc?v=e5c630c8",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "04e6f740bf5d6e52f544",
+     "game": "Drive Mad",
+     "title": "Level start with level-name banner",
+     "lookAt": "Nivåstart med banderoll för nivånamn och kontroller – kort intro utan meny.",
+     "durationSec": 3.6,
+     "mediaType": "video",
+     "platform": "web",
+     "orientation": "landscape",
+     "uiTags": [
+      "hud",
+      "transition"
+     ],
+     "tags": [
+      "level-intro",
+      "banner",
+      "controls"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/04e6f740bf5d6e52f544",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/04e6f740bf5d6e52f544?v=2ed7f3e8",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "9a252cc0fd165d4654c9",
+     "game": "Squad Busters",
+     "title": "Versus lineup to match start",
+     "lookAt": "Versus-uppställning som går över till matchstart, med modifier-kort över arenan.",
+     "durationSec": 9.7,
+     "mediaType": "video",
+     "platform": "mobile",
+     "orientation": "landscape",
+     "uiTags": [
+      "transition",
+      "loading"
+     ],
+     "tags": [
+      "intro",
+      "versus",
+      "modifier",
+      "supercell",
+      "party",
+      "multiplayer",
+      "collection"
+     ],
+     "feedDescription": "Versus lineup of player squaddies, then a Big Squads modifier card over the arena.",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/9a252cc0fd165d4654c9",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/9a252cc0fd165d4654c9?v=2860f41d",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "3f96f2845270db4b8981",
+     "game": "Brawl Stars",
+     "title": "Solo Showdown intro and countdown",
+     "lookAt": "Solo Showdown-intro med nedräkning innan matchen börjar.",
+     "durationSec": 10.0,
+     "mediaType": "video",
+     "platform": "mobile",
+     "orientation": "landscape",
+     "uiTags": [
+      "loading",
+      "countdown",
+      "transition"
+     ],
+     "tags": [
+      "match-intro",
+      "versus",
+      "countdown"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/3f96f2845270db4b8981",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/3f96f2845270db4b8981?v=93418f1d",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "58d77d99482f7f2ce19c",
+     "game": "Retro Goal",
+     "title": "Shooting tutorial with SUCCESS banner",
+     "lookAt": "Skjuttutorial som avslutas med en SUCCESS-banderoll – direkt återkoppling på att spelaren gjort rätt.",
+     "durationSec": 7.7,
+     "mediaType": "video",
+     "platform": "mobile",
+     "orientation": "landscape",
+     "uiTags": [
+      "tutorial",
+      "notification"
+     ],
+     "tags": [
+      "tutorial",
+      "shooting",
+      "banner"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/58d77d99482f7f2ce19c",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/58d77d99482f7f2ce19c?v=aca3a479",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "55072c24827708e766ac",
+     "game": "Squad Busters",
+     "title": "Beginner challenge",
+     "lookAt": "Nybörjarutmaning (beginner challenge, new-player) med belöningskista – mål för nya spelare. Stillbild.",
+     "durationSec": null,
+     "mediaType": "image",
+     "platform": "mobile",
+     "orientation": "landscape",
+     "uiTags": [
+      "onboarding",
+      "progression"
+     ],
+     "tags": [
+      "quests",
+      "new-player",
+      "supercell",
+      "party",
+      "multiplayer",
+      "collection"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/55072c24827708e766ac",
+     "mediaUrl": "https://firebasestorage.googleapis.com/v0/b/gamefeelings.firebasestorage.app/o/clips%2FwAHigHlv2hPNRymfmt9m3yWiogC3%2F55072c24827708e766ac%2Fposter.jpg?alt=media&v=11a77a6c",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "9aa20d7db94007217ae9",
+     "game": "Survivor.io",
+     "title": "Run start and skill choice",
+     "lookAt": "Top-down-överlevnad från runstart: virtuell joystick, timer, kill count och XP-bar; vid level up pausas spelet för ett val av tre skills.",
+     "durationSec": 18.8,
+     "mediaType": "video",
+     "platform": "mobile",
+     "orientation": "portrait",
+     "uiTags": [
+      "hud",
+      "level-up"
+     ],
+     "tags": [
+      "horde",
+      "joystick",
+      "skill-pick",
+      "survivors-like",
+      "roguelite",
+      "habby",
+      "portrait"
+     ],
+     "feedDescription": "Top-down horde survival with virtual joystick, timer, kill count and XP bar; levelling up pauses into a three-card Skill Choice.",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/9aa20d7db94007217ae9",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/9aa20d7db94007217ae9?v=69d663c4",
+     "originalSourceUrl": null
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "title": "In-raid HUD",
+   "note": "Hälsa, timer, mål, karta och räknare under raid.",
+   "clips": [
+    {
+     "id": "314f2fdd10a4361b6fe3",
+     "game": "Squad Busters",
+     "title": "Squad brawl for gems",
+     "lookAt": "Squad-strid om gems, med kill feed-notiser och rangändringar i HUD.",
+     "durationSec": 25.1,
+     "mediaType": "video",
+     "platform": "mobile",
+     "orientation": "landscape",
+     "uiTags": [
+      "hud",
+      "damage-feedback"
+     ],
+     "tags": [
+      "combat",
+      "rank",
+      "supercell",
+      "party",
+      "multiplayer",
+      "collection"
+     ],
+     "feedDescription": "Squad brawls on gem bridges, kill feed notices and rank changes.",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/314f2fdd10a4361b6fe3",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/314f2fdd10a4361b6fe3?v=a94dfaad",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "2e052ff0dd874f92b775",
+     "game": "Untitled Survival - Armendev",
+     "title": "Rainy forest foraging",
+     "lookAt": "Top-down överlevnad/crafting i pixelstil, med HUD, notiser och karta.",
+     "durationSec": 13.3,
+     "mediaType": "video",
+     "platform": "pc",
+     "orientation": "landscape",
+     "uiTags": [
+      "hud",
+      "notification",
+      "map"
+     ],
+     "tags": [
+      "survival",
+      "crafting",
+      "pixel-art",
+      "godot",
+      "top-down",
+      "indie"
+     ],
+     "feedDescription": "This is  my new Upcoming Game assisted with Ai.\nYes Ai was used. Yes i still love it. Coming soon.\n\n#gamedev #indiegame #madewithgodot #pixelart #gamedevelopment",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/2e052ff0dd874f92b775",
+     "mediaUrl": "https://video.twimg.com/amplify_video/2128950752647282688/vid/avc1/1280x720/SsDsRYmFWSbMYibn.mp4?tag=14",
+     "originalSourceUrl": "https://x.com/Armendev/status/2128951267569373394"
+    },
+    {
+     "id": "5f8203866217542a2129",
+     "game": "Stumble Guys",
+     "title": "Eliminate Players: blaster mode HUD",
+     "lookAt": "Blaster-läge med mål (objective) och hälsobar i HUD. Stillbild.",
+     "durationSec": null,
+     "mediaType": "image",
+     "platform": "mobile",
+     "orientation": "landscape",
+     "uiTags": [
+      "hud",
+      "damage-feedback"
+     ],
+     "tags": [
+      "stumble-guys",
+      "party-royale",
+      "app-store",
+      "screenshot",
+      "scopely",
+      "objective",
+      "shooter",
+      "health-bar",
+      "party",
+      "battle-royale",
+      "multiplayer"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/5f8203866217542a2129",
+     "mediaUrl": "https://firebasestorage.googleapis.com/v0/b/gamefeelings.firebasestorage.app/o/clips%2FwAHigHlv2hPNRymfmt9m3yWiogC3%2F5f8203866217542a2129%2Fposter.jpg?alt=media&v=21ecaa3c",
+     "originalSourceUrl": "https://apps.apple.com/us/app/stumble-guys/id1541153375"
+    },
+    {
+     "id": "769350e925b51059c27b",
+     "game": "Rainbow Obby",
+     "title": "Skateboard mode HUD and checkpoint",
+     "lookAt": "HUD med checkpoint, förloppsindikator och callout.",
+     "durationSec": 6.1,
+     "mediaType": "video",
+     "platform": "web",
+     "orientation": "landscape",
+     "uiTags": [
+      "hud",
+      "notification"
+     ],
+     "tags": [
+      "checkpoint",
+      "progress-bar",
+      "callout"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/769350e925b51059c27b",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/769350e925b51059c27b?v=f3136c3f",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "357e974158d3ecac678b",
+     "game": "Fortnite",
+     "title": "Adventure quest map",
+     "lookAt": "Uppdragskarta (quest map) – referens för mål på karta.",
+     "durationSec": 6.1,
+     "mediaType": "video",
+     "platform": "mobile",
+     "orientation": "landscape",
+     "uiTags": [
+      "map"
+     ],
+     "tags": [
+      "map",
+      "quest",
+      "battle-royale",
+      "shooter",
+      "epic-games",
+      "live-service"
+     ],
+     "feedDescription": "Fortnite: quest map (UI state).",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/357e974158d3ecac678b",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/357e974158d3ecac678b?v=37f24d0f",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "2b55397299bc93ac81a4",
+     "game": "Apex Legends",
+     "title": "Dropship launch countdown",
+     "lookAt": "Nedräkning inför dropship-start med platsnamn – nedräkning i HUD.",
+     "durationSec": 9.6,
+     "mediaType": "video",
+     "platform": "console",
+     "orientation": "landscape",
+     "uiTags": [
+      "countdown",
+      "transition",
+      "hud"
+     ],
+     "tags": [
+      "dropship",
+      "drop-countdown",
+      "location-labels",
+      "battle-royale",
+      "launch"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/2b55397299bc93ac81a4",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/2b55397299bc93ac81a4?v=7988aeab",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "1c26bf9459749488b155",
+     "game": "Fortnite",
+     "title": "Battle bus doors countdown",
+     "lookAt": "Nedräkning till att battle bus-dörrarna öppnas, med kartetiketter.",
+     "durationSec": 8.6,
+     "mediaType": "video",
+     "platform": "console",
+     "orientation": "landscape",
+     "uiTags": [
+      "countdown",
+      "hud",
+      "notification"
+     ],
+     "tags": [
+      "battle-bus",
+      "drop-phase",
+      "banner-countdown",
+      "map-labels",
+      "battle-royale",
+      "shooter",
+      "epic-games",
+      "live-service"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/1c26bf9459749488b155",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/1c26bf9459749488b155?v=0d4781ed",
+     "originalSourceUrl": null
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "title": "Loot-känsla",
+   "note": "Pickups, kistor, rarity och väska/inventarie.",
+   "clips": [
+    {
+     "id": "1de47dd49421d7e66509",
+     "game": "Apex Legends",
+     "title": "Loot bin pickup card",
+     "lookAt": "Loot från supply bin visas som item-kort med tooltip och equip-prompt.",
+     "durationSec": 6.4,
+     "mediaType": "video",
+     "platform": "console",
+     "orientation": "landscape",
+     "uiTags": [
+      "popup",
+      "inventory",
+      "hud"
+     ],
+     "tags": [
+      "loot",
+      "tooltip",
+      "item-card",
+      "equip-prompt",
+      "supply-bin"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/1de47dd49421d7e66509",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/1de47dd49421d7e66509?v=94d60090",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "57af0bf2514c7390b6d1",
+     "game": "Fortnite",
+     "title": "Chest open loot burst",
+     "lookAt": "Kista öppnas och looten sprutar ut (loot spill) med item-tooltip.",
+     "durationSec": 6.3,
+     "mediaType": "video",
+     "platform": "console",
+     "orientation": "landscape",
+     "uiTags": [
+      "hud",
+      "reward",
+      "notification"
+     ],
+     "tags": [
+      "chest",
+      "container-opened",
+      "loot-spill",
+      "item-tooltip",
+      "first-person",
+      "battle-royale",
+      "shooter",
+      "epic-games",
+      "live-service"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/57af0bf2514c7390b6d1",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/57af0bf2514c7390b6d1?v=00f38984",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "3788123ce203154cfc76",
+     "game": "Fortnite",
+     "title": "Elimination and sprite pickup",
+     "lookAt": "Loot-pickup med item-tooltip och XP-popup efter eliminering.",
+     "durationSec": 4.9,
+     "mediaType": "video",
+     "platform": "console",
+     "orientation": "landscape",
+     "uiTags": [
+      "reward",
+      "notification",
+      "popup"
+     ],
+     "tags": [
+      "elimination",
+      "sprite",
+      "item-tooltip",
+      "loot-pickup",
+      "xp-popup",
+      "battle-royale",
+      "shooter",
+      "epic-games",
+      "live-service"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/3788123ce203154cfc76",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/3788123ce203154cfc76?v=0918ee44",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "1acdaf03d86b41ea9842",
+     "game": "Squad Busters",
+     "title": "Chest tap top-up and reveal",
+     "lookAt": "Kista öppnas och avslöjar innehållet (chest reveal). Obs: börjar med ett köp-upsell.",
+     "durationSec": 12.6,
+     "mediaType": "video",
+     "platform": "mobile",
+     "orientation": "landscape",
+     "uiTags": [
+      "popup",
+      "reward",
+      "currency"
+     ],
+     "tags": [
+      "chest",
+      "upsell",
+      "supercell",
+      "party",
+      "multiplayer",
+      "collection"
+     ],
+     "feedDescription": "Top-up chest taps upsell popup, then a chest open revealing Penny x11.",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/1acdaf03d86b41ea9842",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/1acdaf03d86b41ea9842?v=4fdd88cf",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "8f6eae3b41b0db50703b",
+     "game": "Survivor.io",
+     "title": "My Bag popup",
+     "lookAt": "\"My Bag\"-popup med items – enkel väska/inventarie. Stillbild.",
+     "durationSec": null,
+     "mediaType": "image",
+     "platform": "mobile",
+     "orientation": "portrait",
+     "uiTags": [
+      "inventory",
+      "popup"
+     ],
+     "tags": [
+      "bag",
+      "items",
+      "survivors-like",
+      "roguelite",
+      "habby",
+      "portrait"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/8f6eae3b41b0db50703b",
+     "mediaUrl": "https://firebasestorage.googleapis.com/v0/b/gamefeelings.firebasestorage.app/o/clips%2FwAHigHlv2hPNRymfmt9m3yWiogC3%2F8f6eae3b41b0db50703b%2Fposter.jpg?alt=media&v=f53f5ead",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "8a6a122073e559c8507c",
+     "game": "Apex Legends",
+     "title": "Apex pack drone opening and reveal",
+     "lookAt": "Pack-öppning med item-reveal och rarity.",
+     "durationSec": 8.8,
+     "mediaType": "video",
+     "platform": "console",
+     "orientation": "landscape",
+     "uiTags": [
+      "reward",
+      "transition"
+     ],
+     "tags": [
+      "loot-box",
+      "pack-opening",
+      "item-reveal",
+      "rarity",
+      "apex-legends"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/8a6a122073e559c8507c",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/8a6a122073e559c8507c?v=45f4c3a6",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "07d6a4adb21120f8e877",
+     "game": "Roblox game UI (RoDesigner)",
+     "title": "⟢ In-game UI from my Roblox game ⟢ Aim gauge, rarity reveal, buff icons ⟢ Built & animated by my AI agent with RoDesigne",
+     "lookAt": "Rarity reveal, buff-ikoner och siktesmätare i ett Roblox-UI.",
+     "durationSec": 15.9,
+     "mediaType": "video",
+     "platform": "roblox",
+     "orientation": "landscape",
+     "uiTags": [
+      "hud",
+      "notification",
+      "reward",
+      "transition"
+     ],
+     "tags": [
+      "buff",
+      "speed",
+      "banner",
+      "roblox",
+      "ai-ui",
+      "power-up",
+      "rarity",
+      "reveal",
+      "egg",
+      "odds",
+      "power-gauge",
+      "timing"
+     ],
+     "feedDescription": "⟢ In-game UI from my Roblox game\n⟢ Aim gauge, rarity reveal, buff icons\n⟢ Built & animated by my AI agent with RoDesigner\n\n#RobloxDev #RobloxStudio #RobloxUI",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/07d6a4adb21120f8e877",
+     "mediaUrl": "https://video.twimg.com/amplify_video/2128324766063013888/vid/avc1/1146x720/pFwBfVJu70sJmD2a.mp4?tag=14",
+     "originalSourceUrl": "https://x.com/rodesignerai/status/2128327747227549876"
+    },
+    {
+     "id": "66209e24c3794073a22e",
+     "game": "Stumble Guys",
+     "title": "Epic prize smash-open",
+     "lookAt": "Belöningsanimation där priset slås upp (unbox).",
+     "durationSec": 14.1,
+     "mediaType": "video",
+     "platform": "mobile",
+     "orientation": "landscape",
+     "uiTags": [
+      "reward"
+     ],
+     "tags": [
+      "animation",
+      "reward",
+      "unbox",
+      "party",
+      "battle-royale",
+      "multiplayer"
+     ],
+     "feedDescription": "Stumble Guys: reward unbox animation (UI state).",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/66209e24c3794073a22e",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/66209e24c3794073a22e?v=06e4ceed",
+     "originalSourceUrl": null
+    }
+   ]
+  },
+  {
+   "id": "4",
+   "title": "Extraction / evac / runda slut",
+   "note": "Evac, nedräkningar och hur rundan avslutas.",
+   "clips": [
+    {
+     "id": "64421c5cb62185697531",
+     "game": "Operation Z-Day",
+     "title": "First time playing a zombie survival game on Roblox: Operation Z-Day",
+     "lookAt": "Enda extraction-klippet i feeden: taggat extraction, evac, countdown, objective prompt, mission complete, scoreboard, loot crates och post-match. Långt (138 s).",
+     "durationSec": 137.9,
+     "mediaType": "video",
+     "platform": "roblox",
+     "orientation": "landscape",
+     "uiTags": [
+      "results",
+      "reward",
+      "leaderboard",
+      "level-up",
+      "notification",
+      "countdown",
+      "hud"
+     ],
+     "tags": [
+      "results",
+      "mission-complete",
+      "scoreboard",
+      "roblox",
+      "extraction",
+      "level-up",
+      "objective",
+      "prompt",
+      "evac",
+      "countdown",
+      "zombies",
+      "wave-defense"
+     ],
+     "feedDescription": "First time playing a zombie survival game on Roblox, and I'm actually enjoying it.\n\nThe game is called Operation Z-Day.\n\nThe objective is simple: defend your base and survive the waves of zombies.\n\nYou can:\n\n- Match with other players and survive together.\n- Invite your friends",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/64421c5cb62185697531",
+     "mediaUrl": "https://video.twimg.com/amplify_video/2128638641786507265/vid/avc1/1280x720/fKBcrawt7aeL0uV6.mp4",
+     "originalSourceUrl": "https://x.com/marv1nplays/status/2128670629159449003"
+    },
+    {
+     "id": "26e770351e07b82af842",
+     "game": "Stumble Guys",
+     "title": "Round over to results board",
+     "lookAt": "Rundan är slut och går över till resultattavlan.",
+     "durationSec": 10.1,
+     "mediaType": "video",
+     "platform": "mobile",
+     "orientation": "landscape",
+     "uiTags": [
+      "results"
+     ],
+     "tags": [
+      "over",
+      "results",
+      "round1",
+      "party",
+      "battle-royale",
+      "multiplayer"
+     ],
+     "feedDescription": "Stumble Guys: round1 over results (UI state).",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/26e770351e07b82af842",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/26e770351e07b82af842?v=e1068fcc",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "92ad6eb803d9ed382a7c",
+     "game": "Apex Legends",
+     "title": "Squad eliminated placement reveal",
+     "lookAt": "Matchslut: placering visas, bilden avmättas och stat-kort dyker upp.",
+     "durationSec": 7.9,
+     "mediaType": "video",
+     "platform": "console",
+     "orientation": "landscape",
+     "uiTags": [
+      "results",
+      "transition",
+      "notification"
+     ],
+     "tags": [
+      "squad-eliminated",
+      "placement",
+      "match-end",
+      "desaturate",
+      "stat-cards"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/92ad6eb803d9ed382a7c",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/92ad6eb803d9ed382a7c?v=32216a40",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "672f7b348d734d524e3d",
+     "game": "Fortnite",
+     "title": "Death screen placement and killer card",
+     "lookAt": "Dödsskärm med placering och vem som eliminerade, plus nedräkning till continue.",
+     "durationSec": 7.1,
+     "mediaType": "video",
+     "platform": "console",
+     "orientation": "landscape",
+     "uiTags": [
+      "results",
+      "damage-feedback",
+      "transition"
+     ],
+     "tags": [
+      "death-screen",
+      "placement",
+      "eliminated-by",
+      "spectate",
+      "continue-countdown",
+      "battle-royale",
+      "shooter",
+      "epic-games",
+      "live-service"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/672f7b348d734d524e3d",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/672f7b348d734d524e3d?v=f0cd177e",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "29c4c01d24aaedcf8be2",
+     "game": "Brawl Stars",
+     "title": "Defeated screen",
+     "lookAt": "Förlustskärm (defeat) med spectate.",
+     "durationSec": 8.7,
+     "mediaType": "video",
+     "platform": "mobile",
+     "orientation": "landscape",
+     "uiTags": [
+      "results",
+      "hud"
+     ],
+     "tags": [
+      "defeat",
+      "spectate"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/29c4c01d24aaedcf8be2",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/29c4c01d24aaedcf8be2?v=73b53715",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "6165340afd11fba50ec4",
+     "game": "Apex Legends",
+     "title": "Match summary XP and damage log tabs",
+     "lookAt": "Matchsammanfattning med XP-uppdelning och damage log i flikar.",
+     "durationSec": 6.3,
+     "mediaType": "video",
+     "platform": "console",
+     "orientation": "landscape",
+     "uiTags": [
+      "results",
+      "progression",
+      "battle-pass"
+     ],
+     "tags": [
+      "xp-breakdown",
+      "damage-log",
+      "killer-card",
+      "tab-switch"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/6165340afd11fba50ec4",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/6165340afd11fba50ec4?v=4e9e92d0",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "1fa5e7dc8c78559eda2d",
+     "game": "Apex Legends",
+     "title": "Downed to respawn countdown",
+     "lookAt": "Nere (knocked) till respawn-nedräkning med death cam.",
+     "durationSec": 7.1,
+     "mediaType": "video",
+     "platform": "console",
+     "orientation": "landscape",
+     "uiTags": [
+      "countdown",
+      "damage-feedback",
+      "transition"
+     ],
+     "tags": [
+      "respawn-timer",
+      "death-cam",
+      "spectate",
+      "knocked"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/1fa5e7dc8c78559eda2d",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/1fa5e7dc8c78559eda2d?v=e6595c1b",
+     "originalSourceUrl": null
+    }
+   ]
+  },
+  {
+   "id": "5",
+   "title": "Top-down combat feel",
+   "note": "Träfffeedback, skadesiffror och strid sett ovanifrån.",
+   "clips": [
+    {
+     "id": "34fc366b2c3a4ccc856b",
+     "game": "Fortnite",
+     "title": "Pickaxe weak point harvesting",
+     "lookAt": "Träff på svag punkt vid insamling med crit-markör – tydlig träffeedback.",
+     "durationSec": 6.1,
+     "mediaType": "video",
+     "platform": "console",
+     "orientation": "landscape",
+     "uiTags": [
+      "damage-feedback",
+      "hud"
+     ],
+     "tags": [
+      "harvesting",
+      "weak-point",
+      "pickaxe",
+      "crit-marker",
+      "destruction",
+      "battle-royale",
+      "shooter",
+      "epic-games",
+      "live-service"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/34fc366b2c3a4ccc856b",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/34fc366b2c3a4ccc856b?v=960d6bc8",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "5b3c22086e2cea882f57",
+     "game": "Summer Road",
+     "title": "Auto battle weapon callouts",
+     "lookAt": "Auto-battler/roguelite med skadesiffror (damage numbers) och vapen-callouts.",
+     "durationSec": 9.3,
+     "mediaType": "video",
+     "platform": "pc",
+     "orientation": "landscape",
+     "uiTags": [
+      "hud",
+      "notification"
+     ],
+     "tags": [
+      "roguelite",
+      "auto-battler",
+      "damage-numbers",
+      "indie"
+     ],
+     "feedDescription": "オートローグライトRPG「サマーロード」\n\nぶきやスキルがさらに増えた！\nそのとき手に入ったアイテムで、ちゃんとコンボを組み立てるゲームになりました。\n\n残る大きな実装はボス戦ですね。\n\n#gamedev #ゲーム制作",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/5b3c22086e2cea882f57",
+     "mediaUrl": "https://video.twimg.com/amplify_video/2128995985028452352/vid/avc1/1920x1080/v7ktjTTWZwj0bVh5.mp4",
+     "originalSourceUrl": "https://x.com/rebuildgames/status/2128996969171558591"
+    },
+    {
+     "id": "TBc6n8wHRmyE7oovwX6h",
+     "game": "Wild Cosmos",
+     "title": "Ouch: knockdown animation",
+     "lookAt": "Träffreaktion/knockdown på karaktär, 3 sekunder.",
+     "durationSec": 3,
+     "mediaType": "video",
+     "platform": "pc",
+     "orientation": "landscape",
+     "uiTags": [
+      "damage-feedback"
+     ],
+     "tags": [
+      "animation",
+      "character",
+      "hit-reaction",
+      "stylized",
+      "3d"
+     ],
+     "feedDescription": "Ouch",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/TBc6n8wHRmyE7oovwX6h",
+     "mediaUrl": "https://video.twimg.com/amplify_video/2125298958067027968/vid/avc1/1280x720/OFIOYGIFatG1t2UY.mp4?tag=14",
+     "originalSourceUrl": "https://x.com/heytibo/status/2125299018297131489"
+    },
+    {
+     "id": "1bc072cc0d8eaa8a6050",
+     "game": "Smash Karts",
+     "title": "Kart battle with rockets",
+     "lookAt": "Kart-strid med raketer i arena, webbläsarspel.",
+     "durationSec": 19.1,
+     "mediaType": "video",
+     "platform": "web",
+     "orientation": "landscape",
+     "uiTags": [
+      "hud"
+     ],
+     "tags": [
+      "kart",
+      "battle",
+      "weapons",
+      "arena"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/1bc072cc0d8eaa8a6050",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/1bc072cc0d8eaa8a6050?v=b7563b4c",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "LcazSWWuR9X3efcOa3Im",
+     "game": "Vampire Survivors",
+     "title": "Vampire Survivors UI",
+     "lookAt": "Vampire Survivors, level up/belöning – survivors-like sett ovanifrån.",
+     "durationSec": 29.8,
+     "mediaType": "video",
+     "platform": "pc",
+     "orientation": "landscape",
+     "uiTags": [
+      "level-up",
+      "reward"
+     ],
+     "tags": [],
+     "feedDescription": "Vampire Survivors\nドラキュラDLC最高かよ！\nBGMもちゃんとあるんやな。",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/LcazSWWuR9X3efcOa3Im",
+     "mediaUrl": "https://video.twimg.com/amplify_video/2006367272357842944/vid/avc1/1280x720/_F_2PAIsThJ9Rrh_.mp4",
+     "originalSourceUrl": "https://x.com/soleilgocrazy/status/2006367339705696707"
+    },
+    {
+     "id": "5acbf454bf93af66b8ee",
+     "game": "Untitled Shooter (Pixleygon)",
+     "title": "Cover shooting test",
+     "lookAt": "Skjutprototyp med damage feedback (tredje person, Roblox).",
+     "durationSec": 38.7,
+     "mediaType": "video",
+     "platform": "roblox",
+     "orientation": "landscape",
+     "uiTags": [
+      "damage-feedback"
+     ],
+     "tags": [
+      "roblox",
+      "shooter",
+      "prototype"
+     ],
+     "feedDescription": "Pew pew 🔫\n#RobloxDev #Roblox",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/5acbf454bf93af66b8ee",
+     "mediaUrl": "https://video.twimg.com/amplify_video/2117404220080939008/vid/avc1/1280x720/vHRQL7km8jjcujme.mp4?tag=14",
+     "originalSourceUrl": "https://x.com/Pixleygon/status/2117404280038756404"
+    }
+   ]
+  },
+  {
+   "id": "6",
+   "title": "\"Play again\" / reward loop",
+   "note": "Resultat, progression och krokar som får spelaren att starta raid 2.",
+   "clips": [
+    {
+     "id": "4cfe05b079265250fa1f",
+     "game": "Fortnite",
+     "title": "Match recap XP ring and play again",
+     "lookAt": "Matchrecap med XP-ring som räknar upp och play again efter matchen.",
+     "durationSec": 6.6,
+     "mediaType": "video",
+     "platform": "console",
+     "orientation": "landscape",
+     "uiTags": [
+      "progression",
+      "level-up",
+      "results"
+     ],
+     "tags": [
+      "xp-progress-ring",
+      "match-recap",
+      "count-up",
+      "play-again",
+      "post-match",
+      "battle-royale",
+      "shooter",
+      "epic-games",
+      "live-service"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/4cfe05b079265250fa1f",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/4cfe05b079265250fa1f?v=3a6cc127",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "95ac22c38a42b912074d",
+     "game": "Apex Legends",
+     "title": "Exit or requeue then squad summary",
+     "lookAt": "Avsluta eller köa igen (requeue, hold to confirm) efter matchen, sedan lagets statistik.",
+     "durationSec": 3.9,
+     "mediaType": "video",
+     "platform": "console",
+     "orientation": "landscape",
+     "uiTags": [
+      "popup",
+      "results",
+      "transition"
+     ],
+     "tags": [
+      "requeue",
+      "hold-to-confirm",
+      "post-match",
+      "squad-stats"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/95ac22c38a42b912074d",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/95ac22c38a42b912074d?v=a9287dc7",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "0caf28c3eb78ad67a984",
+     "game": "Squad Busters",
+     "title": "Results board and placement bonus",
+     "lookAt": "Slutlig topplista med gems per spelare, sedan XP-bar och placeringsbonus med Open Chest.",
+     "durationSec": 15.8,
+     "mediaType": "video",
+     "platform": "mobile",
+     "orientation": "landscape",
+     "uiTags": [
+      "results",
+      "leaderboard",
+      "reward"
+     ],
+     "tags": [
+      "results",
+      "leaderboard",
+      "supercell",
+      "party",
+      "multiplayer",
+      "collection"
+     ],
+     "feedDescription": "Final leaderboard with gems per player, then world-journey XP bar and placement bonus with Open Chest.",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/0caf28c3eb78ad67a984",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/0caf28c3eb78ad67a984?v=897f89fd",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "51643b40c16b25c5f009",
+     "game": "Geometry Dash",
+     "title": "Crash and instant restart",
+     "lookAt": "Krasch och omedelbar omstart (instant restart), 2 sekunder.",
+     "durationSec": 1.7,
+     "mediaType": "video",
+     "platform": "mobile",
+     "orientation": "landscape",
+     "uiTags": [
+      "transition",
+      "hud"
+     ],
+     "tags": [
+      "death",
+      "restart",
+      "attempt"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/51643b40c16b25c5f009",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/51643b40c16b25c5f009?v=a7a7e1ff",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "5ed11dd067292ea47aa3",
+     "game": "Drive Mad",
+     "title": "Crash and fail card",
+     "lookAt": "Krasch och fail-kort med retry.",
+     "durationSec": 7.1,
+     "mediaType": "video",
+     "platform": "web",
+     "orientation": "landscape",
+     "uiTags": [
+      "results"
+     ],
+     "tags": [
+      "fail",
+      "crash",
+      "retry",
+      "polaroid"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/5ed11dd067292ea47aa3",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/5ed11dd067292ea47aa3?v=6bbfd39a",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "3d95b65765ebed71e731",
+     "game": "Crossy Road",
+     "title": "Game over with new top score",
+     "lookAt": "Game over med nytt toppresultat.",
+     "durationSec": 9.6,
+     "mediaType": "video",
+     "platform": "mobile",
+     "orientation": "portrait",
+     "uiTags": [
+      "results",
+      "reward"
+     ],
+     "tags": [
+      "game-over",
+      "score",
+      "high-score"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/3d95b65765ebed71e731",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/3d95b65765ebed71e731?v=e14818f1",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "51ea35056b5d9c9a6c09",
+     "game": "Archero",
+     "title": "Level-up ability choice",
+     "lookAt": "Val av förmåga vid level up – belöning mitt i rundan.",
+     "durationSec": 2.9,
+     "mediaType": "video",
+     "platform": "mobile",
+     "orientation": "portrait",
+     "uiTags": [
+      "level-up"
+     ],
+     "tags": [
+      "ability",
+      "level",
+      "select",
+      "up",
+      "roguelite",
+      "action",
+      "habby",
+      "portrait"
+     ],
+     "feedDescription": "Archero: level up select ability (UI state).",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/51ea35056b5d9c9a6c09",
+     "mediaUrl": "https://firebasestorage.googleapis.com/v0/b/gamefeelings.firebasestorage.app/o/clips%2FwAHigHlv2hPNRymfmt9m3yWiogC3%2F51ea35056b5d9c9a6c09%2Fvideo.mp4?alt=media",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "560082cb31dde18492fa",
+     "game": "Township",
+     "title": "New level fireworks and rewards",
+     "lookAt": "Ny nivå med fyrverkerier, belöningar som flyger in och banderoll.",
+     "durationSec": 10.1,
+     "mediaType": "video",
+     "platform": "mobile",
+     "orientation": "landscape",
+     "uiTags": [
+      "level-up",
+      "reward"
+     ],
+     "tags": [
+      "level-up",
+      "fireworks",
+      "reward-fly",
+      "banner"
+     ],
+     "feedDescription": "",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/560082cb31dde18492fa",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/560082cb31dde18492fa?v=d52b00a9",
+     "originalSourceUrl": null
+    },
+    {
+     "id": "058bde3e326d0cc99b3b",
+     "game": "Survivor.io",
+     "title": "Chapter select",
+     "lookAt": "Kapitelval: låsta kapitel visar \"Clear Chapter N to unlock\" – progression som lockar tillbaka.",
+     "durationSec": 17.3,
+     "mediaType": "video",
+     "platform": "mobile",
+     "orientation": "portrait",
+     "uiTags": [
+      "map",
+      "progression"
+     ],
+     "tags": [
+      "chapters",
+      "carousel",
+      "locked",
+      "survivors-like",
+      "roguelite",
+      "habby",
+      "portrait"
+     ],
+     "feedDescription": "Horizontal chapter carousel; locked chapters show greyed dioramas with padlocks and 'Clear Chapter N to unlock', the unlocked one shows Select.",
+     "clipPageUrl": "https://www.gamefeelings.net/clip/058bde3e326d0cc99b3b",
+     "mediaUrl": "https://us-central1-gamefeelings.cloudfunctions.net/clipMedia/058bde3e326d0cc99b3b?v=a95f34de",
+     "originalSourceUrl": null
+    }
+   ]
+  }
+ ]
+}
