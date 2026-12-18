@@ -11,9 +11,9 @@
 //                 |                                      |
 //   BARRACKS -- EXIT (extract)                   AMMO STORAGE (keeper)
 // DEAD AIR 2: the Barracks and Ammo Storage are optional side rooms (docs/dead-air.md).
-import '../data/raid-dead-air.js?v=2.41.0';
-import {RULES,makeDrum,randomFromSeed,pickWeighted} from './levels.js?v=2.41.0';
-import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,HIGH} from './infiltrate-level.js?v=2.41.0';
+import '../data/raid-dead-air.js?v=2.41.1';
+import {RULES,makeDrum,randomFromSeed,pickWeighted} from './levels.js?v=2.41.1';
+import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,HIGH} from './infiltrate-level.js?v=2.41.1';
 
 export const DEAD_AIR=globalThis.DATA.raidDeadAir;
 export const DEAD_AIR_LEVEL='deadair';
@@ -127,7 +127,7 @@ function enemies(){
   const P=RULES.encounters.patrol,C=RULES.encounters.shield_turret,T=RULES.enemyTypes;
   const patrol=(id,a,b)=>({id,kind:'enemy',type:'grunt',x:a.x,z:a.z,r:.48,health:DEAD_AIR.patrol.health,speed:1,rangeMul:T.grunt.rangeMul,cooldownMul:T.grunt.cooldownMul,standoff:T.grunt.standoff,
     encounter:'patrol',patrol:{points:[{...a},{...b}],i:1,speed:P.walkSpeed,turn:P.turnRadPerSec},facing:Math.atan2(b.x-a.x,b.z-a.z),windupMs:P.windupMs,aggro:false,active:true,depthArea:1,deadAirRoom:'relay'});
-  const turret={id:'deadair-turret',kind:'enemy',type:'sentry',x:29.4,z:-4.4,r:.48,health:DEAD_AIR.turret.health,speed:0,rangeMul:T.sentry.rangeMul,cooldownMul:T.sentry.cooldownMul,standoff:0,
+  const turret={id:'deadair-turret',kind:'enemy',type:'sentry',x:29.4,z:-4.4,r:DEAD_AIR.turret.radius,visualScale:DEAD_AIR.turret.visualScale,menace:DEAD_AIR.turret.menace,health:DEAD_AIR.turret.health,speed:0,rangeMul:T.sentry.rangeMul,cooldownMul:T.sentry.cooldownMul,standoff:0,
     encounter:'shield_turret',archetype:'shield_turret',frontShield:C.frontHalfAngleDeg,facing:Math.atan2(18-29.4,0+4.4),active:true,depthArea:1,deadAirRoom:'relay',deadAirTurret:true};
   const generator={id:'deadair-generator',kind:'enemy',type:'generator',x:12.4,z:-20.4,r:.48,health:DEAD_AIR.generator.health,speed:0,rangeMul:0,cooldownMul:1,standoff:0,
     encounter:'shield',active:true,depthArea:1,deadAirRoom:'workshop',deadAirGenerator:true,powers:[turret.id]};

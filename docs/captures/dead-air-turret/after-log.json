@@ -1,0 +1,94 @@
+{
+  "size": "844x390",
+  "entry": {
+    "health": 3,
+    "phase": null,
+    "windup": false,
+    "blockedAt": null,
+    "shieldDownUntil": 0,
+    "powerCut": false,
+    "screen": {
+      "x": 727.646906167885,
+      "y": 270.63253758713853
+    },
+    "playerHealth": 100000
+  },
+  "entrySize": {
+    "turret": {
+      "w": 104,
+      "h": 101
+    },
+    "operator": {
+      "w": 108,
+      "h": 93
+    }
+  },
+  "windup": {
+    "health": 3,
+    "phase": null,
+    "windup": false,
+    "blockedAt": null,
+    "shieldDownUntil": 0,
+    "powerCut": false,
+    "screen": {
+      "x": 727.646906167885,
+      "y": 270.63253758713853
+    },
+    "playerHealth": 100000
+  },
+  "wrongWay": {
+    "before": {
+      "health": 3,
+      "phase": "warning",
+      "windup": true,
+      "blockedAt": null,
+      "shieldDownUntil": 0,
+      "powerCut": false,
+      "screen": {
+        "x": 562.1839193702328,
+        "y": 242.03722200624782
+      },
+      "playerHealth": 100000
+    },
+    "after": {
+      "health": 3,
+      "phase": "warning",
+      "windup": true,
+      "blockedAt": 1797607970023,
+      "shieldDownUntil": 0,
+      "powerCut": false,
+      "screen": {
+        "x": 562.1839193702328,
+        "y": 242.03722200624782
+      },
+      "playerHealth": 88002
+    }
+  },
+  "generator": {
+    "health": 3,
+    "phase": null,
+    "windup": false,
+    "blockedAt": null,
+    "shieldDownUntil": 9007199254740991,
+    "powerCut": true,
+    "screen": {
+      "x": 555.2896282536642,
+      "y": 723.3917009512414
+    },
+    "playerHealth": 100000
+  },
+  "intended": {
+    "health": 0,
+    "phase": null,
+    "windup": false,
+    "blockedAt": null,
+    "shieldDownUntil": 9007199254740991,
+    "powerCut": true,
+    "screen": {
+      "x": 288.71037174633585,
+      "y": 180.08070491431795
+    },
+    "playerHealth": 100000
+  },
+  "errors": []
+}

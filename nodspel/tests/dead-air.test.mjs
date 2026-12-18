@@ -74,6 +74,12 @@ test('objective: recover the recording (Workshop optional), then extract',()=>{
   assert.equal(Object.values(round.bag).reduce((a,b)=>a+b,0),0,'the recording never takes a bag slot');
   o=infilObjective(round,tape);assert.equal(o.id,'extract');assert.deepEqual(o.point,DA_EXIT);
 });
+test('boss presence (docs/GAME-notes.md): the turret reads bigger than the operator and its hit radius follows the model',()=>{
+  const {level}=setup(),turret=level.enemies.find(e=>e.deadAirTurret),others=level.enemies.filter(e=>!e.deadAirTurret&&!e.deadAirGenerator);
+  assert.ok(turret.visualScale>=1.5&&turret.menace===true,'only the DEAD AIR turret is scaled up and gets the coral eye');
+  assert.ok(Math.abs(turret.r-.48*turret.visualScale)<.06,'hit radius scales with the model');
+  assert.ok(others.every(e=>e.visualScale==null&&!e.menace),'patrols and sleepers keep their normal size');
+});
 test('encounter: the Workshop generator feeds the turret shield; breaking it drops the shield for good',()=>{
   const {round,level}=setup();
   const turret=level.enemies.find(e=>e.deadAirTurret),gen=level.enemies.find(e=>e.deadAirGenerator);
