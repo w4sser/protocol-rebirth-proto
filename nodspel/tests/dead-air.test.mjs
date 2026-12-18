@@ -10,6 +10,8 @@ import {DA_ROOMS,DA_START,DA_EXIT,DA_PROPS,DA_CORRIDORS,DEAD_AIR_LEVEL,DEAD_AIR}
 import {createRound,collectLoot,hitEnemy,doorSolids} from '../round.js';
 import {initDepthRound,stepDepthRaid,clearDepthArea,DEPTH} from '../depth-raid.js';
 import {shieldBlocks,angleTo} from '../encounters.js';
+import '../../data/raid-camera.js';
+import {bossCameraLead} from '../boss-camera.js';
 import {buildRaidResult} from '../raid-result.js';
 import {resolveInfiltrateArea,deadAirRequested} from '../infiltrate-launch.js';
 import {createDeadAirTrack,stepDeadAir} from '../dead-air.js';
@@ -79,6 +81,16 @@ test('boss presence (docs/GAME-notes.md): the turret reads bigger than the opera
   assert.ok(turret.visualScale>=1.5&&turret.menace===true,'only the DEAD AIR turret is scaled up and gets the coral eye');
   assert.ok(Math.abs(turret.r-.48*turret.visualScale)<.06,'hit radius scales with the model');
   assert.ok(others.every(e=>e.visualScale==null&&!e.menace),'patrols and sleepers keep their normal size');
+});
+test('boss camera lead: within range the camera leans toward the turret (capped); not out of range, not after it dies',()=>{
+  const {level}=setup(),turret=level.enemies.find(e=>e.deadAirTurret),rule=globalThis.DATA.raidCamera.bossLead,out={x:0,z:0,boss:null};
+  const door={x:20,z:.5};
+  bossCameraLead(door,level.enemies,rule,out);
+  assert.equal(out.boss,turret);assert.ok(out.x>0,'leans east toward the turret');
+  assert.ok(Math.hypot(out.x,out.z)<=rule.maxShift+1e-9,'capped');
+  bossCameraLead({x:-9,z:1.5},level.enemies,rule,out);assert.equal(out.boss,null,'out of range: no lead');
+  turret.health=0;bossCameraLead(door,level.enemies,rule,out);assert.equal(out.boss,null,'dead turret: no lead');
+  assert.ok(globalThis.DATA.raidDeadAir.turret.health>3,'the boss takes more than one flank window');
 });
 test('encounter: the Workshop generator feeds the turret shield; breaking it drops the shield for good',()=>{
   const {round,level}=setup();

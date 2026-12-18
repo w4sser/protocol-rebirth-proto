@@ -24,8 +24,8 @@ RAID_DEAD_AIR_ROOT.DATA.raidDeadAir = Object.freeze({
   // Encounter: shield turret guarding the Radio Room door, fed by the Workshop generator.
   // visualScale: the floor's boss reads bigger than the operator (it was half his size on screen, Robert: "vek");
   // radius grows with it so shots and bodies meet the model the player sees. menace: coral optic that flares on
-  // the warning and the burst (docs/GAME-notes.md).
-  turret: Object.freeze({health:3, visualScale:1.75, radius:.8, menace:true}),
+  // the warning and the burst. health 10 (was 3): it fell to one shot from behind; now the flank takes several shots (docs/GAME-notes.md).
+  turret: Object.freeze({health:10, visualScale:1.75, radius:.8, menace:true}),
   generator: Object.freeze({health:2}),
   patrol: Object.freeze({health:2}),
   // The ammunition storage keeper: one patrol between the shelves.
