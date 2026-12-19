@@ -85,7 +85,7 @@ import {ftueHintsEligible,hintsPreviouslyDone,markHintsDone,createFtueHintState,
 import {FTUE_HINT_MOVE_BIT_LINE,FTUE_HINT_AIM_BIT_LINE} from './hint-bit-lines.js?v=2.42.0';
 import {isGameKey,isTypingTarget,releaseButtonFocus} from './input.js?v=2.42.0';
 import {PALETTE,pickQuality,qualitySettings,fogTuning,fpsMonitorStep,initialFpsMonitorState} from './art.js?v=2.42.0';
-import {applyEnvironmentLight,applyEnvironmentMap} from './environment-look.js?v=2.42.0';
+import {applyEnvironmentLight,applyEnvironmentMap,bakeEnvironmentNow} from './environment-look.js?v=2.42.0';
 import {createRaidProfiler} from './raid-profiler.js?v=2.42.0';
 import {createPostFX,tagBloom} from './postfx.js?v=2.42.0';
 import {createDustField} from './dust.js?v=2.42.0';
@@ -346,6 +346,7 @@ function setGraphicsQuality(next){
 function prewarmShaders(){
   perfLog.note('shader prewarm','',performance.now());
   try{if(!world)return;}catch{return;} // may run before `world` is initialised during module start-up
+  bakeEnvironmentNow();
   const hidden=[],extra=[new THREE.Mesh(bulletGeometry,bulletMaterial),new THREE.Mesh(bulletGeometry,enemyBulletMaterial)];
   scene.traverse(o=>{if(!o.visible&&!o.isLight){hidden.push(o);o.visible=true;}});for(const m of extra)scene.add(m);
   inShaderWarmUp=true;
@@ -363,6 +364,7 @@ function prewarmShaders(){
 // Debounced: several enemy GLBs land within moments of each other; warm them in one render, not one each.
 addEventListener('pr:materials-changed',()=>{shaderWarmAt=performance.now()+250;});
 function warmRender(){
+  bakeEnvironmentNow(); // PBR materials get their env map before they compile, not after (environment-look.js)
   const shown=[],unculled=[],extra=[new THREE.Mesh(bulletGeometry,bulletMaterial),new THREE.Mesh(bulletGeometry,enemyBulletMaterial)];
   const started=performance.now(),programsBefore=renderer.info.programs?.length??0;
   // Lights keep their state: the light count is part of every shader's key, so switching a hidden light on
