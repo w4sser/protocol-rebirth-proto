@@ -20,9 +20,36 @@ export function buildDeviceInfo({width=0,height=0,dpr=1,coarsePointer=false,user
   return {w:Math.round(width)||0,h:Math.round(height)||0,dpr:Math.round((dpr||1)*100)/100,touch:!!coarsePointer,ua:classifyUserAgent(userAgent)};
 }
 
-// One raid's record. mode: 'depth'|'node'. area: e.g. 'bunker'. device: buildDeviceInfo() output.
-export function createRunLog({v,raidId,seed,mode,ftue=false,area='bunker',device={}}={}){
-  return {v,raidId,seed,mode,ftue:!!ftue,area,device,events:[],idleGaps:0,totals:null,_lastActivityMs:0,_firsts:{}};
+// Local play-session id for the One More Raid Rate (docs/run-log.md, "Sessions"). Anonymous, random,
+// stored only in this device's localStorage next to the run log; nothing is sent anywhere. A session
+// ends after SESSION_GAP_MS without raid activity (start, end, result seen, return to base). newId is
+// passed in (game.mjs uses crypto.randomUUID) so this module never touches the seeded game RNG.
+export const SESSION_KEY='pr_session_v1';
+export const SESSION_GAP_MS=30*60*1000;
+function readSession(storage){
+  try{const s=JSON.parse(storage?.getItem(SESSION_KEY)||'null');return s&&typeof s.sid==='string'?s:null;}catch{return null;}
+}
+// Returns {sid,prevSid} for activity at wall time `now` (ms), rotating the id after a long gap.
+export function touchSession(now,storage=globalThis.localStorage,newId=()=>String(now)){
+  const cur=readSession(storage),t=Math.round(now)||0;
+  let next;
+  if(cur&&t-(Number(cur.lastAt)||0)<=SESSION_GAP_MS&&t>=(Number(cur.lastAt)||0)-SESSION_GAP_MS)next={sid:cur.sid,prevSid:cur.prevSid??null,lastAt:Math.max(t,Number(cur.lastAt)||0)};
+  else next={sid:String(newId()),prevSid:cur?.sid??null,lastAt:t};
+  try{storage?.setItem(SESSION_KEY,JSON.stringify(next));}catch{}
+  return {sid:next.sid,prevSid:next.prevSid};
+}
+
+// One raid's record. mode: 'depth'|'node'|'deadair'|'infiltrate'. area: e.g. 'bunker'. device:
+// buildDeviceInfo() output. session (optional, v2.41.3+): {rid,sid,prevSid,start,startedAt} where rid is
+// a random id unique to this raid (raidId is the seed, which FTUE retries reuse), start is 'voluntary'
+// or 'auto_retry' and startedAt is wall-clock ms. Records without it stay valid (older builds).
+export function createRunLog({v,raidId,seed,mode,ftue=false,area='bunker',device={},session=null}={}){
+  const log={v,raidId,seed,mode,ftue:!!ftue,area,device,events:[],idleGaps:0,totals:null,_lastActivityMs:0,_firsts:{}};
+  if(session&&session.rid&&session.sid){
+    log.session={rid:String(session.rid),sid:String(session.sid),prevSid:session.prevSid??null,start:session.start==='auto_retry'?'auto_retry':'voluntary',
+      startedAt:Math.round(session.startedAt)||0,endedAt:null,resultSeenAt:null,returnedAt:null};
+  }
+  return log;
 }
 
 function pushCapped(log,entry){
@@ -65,8 +92,10 @@ export function noteActivity(log,ms){
 }
 
 // outcome: 'extracted'|'died'|'timeout'|'abandoned'. Call exactly once, when the raid is actually over.
-export function finishRunLog(log,{outcome,durationMs=0,zonesReached=0,enemiesKilled=0,shotsFired=0,shotsHit=0,damageTaken=0,lootValue=0}={}){
+// endedAt: wall-clock ms when the raid ended (stored in the session block only, when there is one).
+export function finishRunLog(log,{outcome,durationMs=0,zonesReached=0,enemiesKilled=0,shotsFired=0,shotsHit=0,damageTaken=0,lootValue=0,endedAt=null}={}){
   if(!log)return log;
+  if(log.session&&endedAt!=null)log.session.endedAt=Math.round(endedAt)||0;
   const dur=Math.max(0,Math.round(durationMs)||0);
   if(log._lastActivityMs!=null&&dur-log._lastActivityMs>IDLE_GAP_MS)log.idleGaps++;
   log.totals={outcome,durationMs:dur,zonesReached,enemiesKilled,shotsFired,shotsHit,damageTaken:Math.round(damageTaken)||0,lootValue:Math.round(lootValue)||0,idleGaps:log.idleGaps};
@@ -90,6 +119,23 @@ export function saveRunLog(log,storage=globalThis.localStorage){
   const list=[...loadRunLogs(storage),stripInternal(log)].slice(-MAX_RAIDS);
   try{storage?.setItem(RUN_LOG_KEY,JSON.stringify(list));}catch{}
   return list;
+}
+// Fills session timestamps on an already-saved raid, found by its session rid: resultSeenAt when the
+// result screen is shown, returnedAt when the player goes back to base. A field already set is never
+// overwritten. Also counts as session activity. Returns true when a record was updated.
+export function markRunLogSession(rid,patch={},storage=globalThis.localStorage){
+  if(!rid)return false;
+  const list=loadRunLogs(storage);
+  const rec=list.findLast?.(r=>r?.session?.rid===rid)??[...list].reverse().find(r=>r?.session?.rid===rid);
+  if(!rec)return false;
+  let changed=false;
+  for(const k of ['resultSeenAt','returnedAt'])if(patch[k]!=null&&rec.session[k]==null){rec.session[k]=Math.round(patch[k])||0;changed=true;}
+  if(!changed)return false;
+  try{storage?.setItem(RUN_LOG_KEY,JSON.stringify(list));}catch{}
+  const at=Math.max(...['resultSeenAt','returnedAt'].map(k=>Number(patch[k])||0));
+  const cur=readSession(storage);
+  if(cur&&cur.sid===rec.session.sid&&at>(Number(cur.lastAt)||0)){try{storage?.setItem(SESSION_KEY,JSON.stringify({...cur,lastAt:at}));}catch{}}
+  return true;
 }
 export function clearRunLogs(storage=globalThis.localStorage){
   try{storage?.removeItem(RUN_LOG_KEY);}catch{}
