@@ -1,6 +1,6 @@
 // Co-op lobby page (nodspel/coop.html): create or join a squad by code, wait for the leader to
 // start, then hand the room over to the raid page. docs/multiplayer-plan.md.
-import {COOP,connect,serverUrl,cleanCode,loadName,saveName,saveSession,clearSession} from './net-client.mjs?v=2.41.4';
+import {COOP,connect,serverUrl,cleanCode,loadName,saveName,saveSession,clearSession} from './net-client.mjs?v=2.42.0';
 
 const $=selector=>document.querySelector(selector);
 const params=new URLSearchParams(location.search),url=serverUrl(location.search);

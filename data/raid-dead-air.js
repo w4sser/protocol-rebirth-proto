@@ -9,15 +9,19 @@ RAID_DEAD_AIR_ROOT.DATA.raidDeadAir = Object.freeze({
   missionItem: 'dead_air_tape',
   // Room identity steers loot probabilities, never a guaranteed material (core-meta-commerce.md).
   // Each crate rolls one item from its room's weights, seeded by the raid seed.
+  // Less loot, worth more (Graff playtest, Robert 19 Dec 2026: "so much loot that you stop caring"): 13 room
+  // crates became 5, one guarded cache per room that has a threat in it, and their pools lean to uncommon and
+  // rare parts. The approach (no threat) has none. The strongboxes and the turret's drop stay the jackpots.
+  crates: Object.freeze({approach:0, workshop:1, relay:1, radio:1, barracks:1, ammo:1}),
   lootPools: Object.freeze({
     approach: Object.freeze({scrap_alloy:4, cable:3, fuse:2, polymer_plate:1}),
-    workshop: Object.freeze({servo:4, scrap_alloy:4, hydraulic_component:2, fuse:2, polymer_plate:2, cable:1}),
-    relay:    Object.freeze({power_cell:3, cable:3, fuse:2, circuit_board:1}),
-    radio:    Object.freeze({circuit_board:4, cable:3, transmitter:2, memory_module:2, optical_sensor:1}),
+    workshop: Object.freeze({hydraulic_component:4, power_relay:2, servo:2, polymer_plate:1}),
+    relay:    Object.freeze({power_cell:4, power_relay:2, circuit_board:1}),
+    radio:    Object.freeze({transmitter:3, memory_module:3, optical_sensor:2, circuit_board:1}),
     // DEAD AIR 2 (Dec 2026): two optional side rooms. Ammunition storage leans to equipment, the barracks to
-    // common salvage. Still weights, never a promise.
-    ammo:     Object.freeze({salvage_crate:4, scrap_alloy:3, power_cell:2, scout_rig:1, smg_vector:1, shotgun_breach:1, rifle_marksman:.5}),
-    barracks: Object.freeze({scrap_alloy:4, polymer_plate:3, cable:3, fuse:2, salvage_crate:2, encrypted_drive:1}),
+    // salvage (its strongboxes are the real prize). Still weights, never a promise.
+    ammo:     Object.freeze({salvage_crate:2, power_cell:2, scout_rig:1, smg_vector:1, shotgun_breach:1, rifle_marksman:.5}),
+    barracks: Object.freeze({salvage_crate:3, polymer_plate:2, power_cell:2, encrypted_drive:1}),
     // The high-risk salvage (prompt stage E): rarer than anything else on the floor, one roll per strongbox.
     strongbox: Object.freeze({data_core:3, encrypted_drive:3, ai_fragment:2, neural_core:1, rebirth_shard:.5}),
   }),
