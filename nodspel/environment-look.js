@@ -41,7 +41,7 @@ export function createEnvironmentMap(renderer){
 let pbrEnvMap=null,pbrRenderer=null,pbrFailed=false;
 // Register the renderer at start-up. The PMREM bake runs the first time a PBR material asks for it (OP01, BIT and
 // the enemy GLBs ask while they load), before that material is ever drawn.
-// Perf log 19 Dec 2026 (iPhone, v2.42.0): the bake used to be deferred until the browser was idle (2 s+ after
+// Perf log 19 Dec 2026 (iPhone, v2.43.0): the bake used to be deferred until the browser was idle (2 s+ after
 // boot). Every PBR material had then already compiled without an env map, so the bake swapped their shaders and
 // everything (OP01, BIT, turret, drums) compiled a second time: a 991 ms frame and a 1835 ms second warm-up.
 // On a phone GPU the bake is a few tens of milliseconds, behind the boot loader.
