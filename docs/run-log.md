@@ -46,6 +46,16 @@ Debug-only, `?debug=1`: `window.PR_RUNLOG.get()` returns the same array in the c
     "damageTaken": 76,
     "lootValue": 120,
     "idleGaps": 3
+  },
+  "session": {                 // 2.41.3+ only; older records have no session block
+    "rid": "<random uuid>",    // unique per raid (raidId is the seed, which FTUE retries reuse)
+    "sid": "<random uuid>",    // local play session, see "Sessions" below
+    "prevSid": "<uuid>" | null,// the session this device had before, if any
+    "start": "voluntary" | "auto_retry",
+    "startedAt": 1766160000000, // wall-clock ms (Date.now), unlike the event `t` game clock
+    "endedAt": 1766160182340,
+    "resultSeenAt": 1766160182400 | null, // result screen shown (or base handoff after an extract)
+    "returnedAt": 1766160190000 | null    // player went back to base
   }
 }
 ```
@@ -92,6 +102,30 @@ are unaffected -- they come from separate counters, not from counting events).
 - **Idle/confusion** -- `idleGaps`: how many times the player went more than 8 seconds without moving
   or shooting, including a trailing gap if the raid ends on one. High idle counts in the FTUE usually
   mean the player got stuck or didn't understand what to do next.
+
+## Sessions (One More Raid Rate, 2.41.3)
+
+The question: after a raid ends and the player has seen the result, do they choose to start another
+one soon? To answer it locally, each raid record carries a `session` block (above). No network is
+involved and nothing new leaves the device; the data travels only when Robert copies the run log.
+
+- **Session id:** a random id kept under `pr_session_v1` in `localStorage` with the time of the last raid
+  activity (raid start, raid end, result seen, return to base). After 30 minutes without activity the
+  next raid gets a new id; `prevSid` links it to the previous one on the same device. Ids come from
+  `crypto.randomUUID()`, never from the seeded game RNG, so gameplay, determinism and replays are
+  unchanged.
+- **Voluntary start:** every raid start is `voluntary` except the FTUE's automatic retry after a failed
+  first raid, which is `auto_retry`.
+- **Result seen / returned:** `resultSeenAt` is set when the round-over screen opens, or at the base
+  handoff after a successful extract (the base presents that result). `returnedAt` is set by Return to
+  base and by the handoff. They are written into the saved record by `markRunLogSession`, which never
+  overwrites a value already set.
+
+The insights tool (`tools/insights/`) computes, per device chain: **One More Raid Rate** = finished raids
+whose result was seen and whose next raid on the device started voluntarily within 10 minutes of the
+end / finished raids whose result was seen and that have a next raid in the log. The device's latest raid
+is excluded (censored: we cannot yet know if another follows), as are records without a session block.
+**Next Raid Start Rate** counts any next start within 10 minutes, voluntary or not.
 
 ## Persistence
 

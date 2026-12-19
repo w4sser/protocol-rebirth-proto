@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createRunLog,recordEvent,recordFirst,recordAreaEntered,recordAreaCleared,recordDoorPassed,recordChoice,recordExtract,recordDeath,recordTimeout,recordLootCollected,recordPauseOpen,noteActivity,finishRunLog,saveRunLog,loadRunLogs,clearRunLogs,classifyUserAgent,buildDeviceInfo,RUN_LOG_KEY} from '../run-log.js';
+import {createRunLog,recordEvent,recordFirst,recordAreaEntered,recordAreaCleared,recordDoorPassed,recordChoice,recordExtract,recordDeath,recordTimeout,recordLootCollected,recordPauseOpen,noteActivity,finishRunLog,saveRunLog,loadRunLogs,clearRunLogs,classifyUserAgent,buildDeviceInfo,RUN_LOG_KEY,touchSession,markRunLogSession,SESSION_KEY,SESSION_GAP_MS} from '../run-log.js';
 import {createRound,tickRound,takeDamage,collectLoot,stepDoors} from '../round.js';
 import {initDepthRound,stepDepthRaid} from '../depth-raid.js';
 
@@ -198,4 +198,40 @@ test('depth death preserves zone and cause for terminal run-log event',()=>{
  takeDamage(r,10000,500);assert.equal(r.over,true);assert.equal(r.reason,'death');
  const log=createRunLog({mode:'depth'});recordDeath(log,'Sentry projectile',r.depth.zone,500);
  assert.deepEqual(log.events,[{t:500,type:'death',cause:'Sentry projectile',zone:1}]);
+});
+
+test('sessions (2.41.3): records without a session stay exactly as before', () => {
+  const log=createRunLog({v:'2.41.3',raidId:1,seed:1,mode:'depth'});
+  assert.equal('session' in log,false);
+  finishRunLog(log,{outcome:'died',durationMs:1000,endedAt:5});
+  assert.equal('session' in log,false);
+});
+
+test('sessions: id survives activity within 30 minutes and rotates after, linking prevSid', () => {
+  const st=fakeStorage();let n=0;const id=()=>`s${++n}`;
+  const a=touchSession(0,st,id);
+  assert.deepEqual(a,{sid:'s1',prevSid:null});
+  assert.equal(touchSession(29*60_000,st,id).sid,'s1');
+  assert.equal(touchSession(58*60_000,st,id).sid,'s1');
+  const b=touchSession(58*60_000+SESSION_GAP_MS+1,st,id);
+  assert.deepEqual(b,{sid:'s2',prevSid:'s1'});
+  assert.ok(st.getItem(SESSION_KEY));
+});
+
+test('sessions: session block, endedAt and late resultSeenAt/returnedAt marks', () => {
+  const st=fakeStorage();
+  const log=createRunLog({v:'2.41.3',raidId:7,seed:7,mode:'depth',session:{rid:'r1',sid:'s1',prevSid:null,start:'auto_retry',startedAt:1000}});
+  assert.deepEqual(log.session,{rid:'r1',sid:'s1',prevSid:null,start:'auto_retry',startedAt:1000,endedAt:null,resultSeenAt:null,returnedAt:null});
+  finishRunLog(log,{outcome:'extracted',durationMs:500,endedAt:1500});
+  assert.equal(log.session.endedAt,1500);
+  saveRunLog(log,st);
+  assert.equal(markRunLogSession('r1',{resultSeenAt:1600},st),true);
+  assert.equal(markRunLogSession('r1',{resultSeenAt:9999},st),false);
+  assert.equal(markRunLogSession('missing',{resultSeenAt:1},st),false);
+  markRunLogSession('r1',{returnedAt:1700},st);
+  const saved=loadRunLogs(st)[0];
+  assert.equal(saved.session.resultSeenAt,1600);
+  assert.equal(saved.session.returnedAt,1700);
+  assert.equal(saved.totals.outcome,'extracted');
+  assert.equal(createRunLog({session:{rid:'x',sid:'y',start:'weird'}}).session.start,'voluntary');
 });
