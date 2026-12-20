@@ -15,8 +15,8 @@
 //    corner column. clipMismatchedOverlaps() removes the shared area by always keeping the taller
 //    box intact and trimming shorter ones to butt against its face. Equal-height overlaps are left
 //    alone -- shellFaces already unions those into one clean surface.
-import {RULES} from './levels.js?v=2.41.3';
-import {DEPTH_CLEAR_WIDTH,LINK_WIDTH} from './depth-level.js?v=2.41.3';
+import {RULES} from './levels.js?v=2.41.4';
+import {DEPTH_CLEAR_WIDTH,LINK_WIDTH} from './depth-level.js?v=2.41.4';
 
 const EPS=1e-3;
 

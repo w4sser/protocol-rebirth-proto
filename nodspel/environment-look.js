@@ -48,6 +48,11 @@ export function applyEnvironmentMap(renderer,search=''){
   pbrRenderer=environmentMapEnabled(search)?renderer:null;
   return pbrRenderer!=null;
 }
+// Perf log 19 Dec 2026 (iPhone, v2.41.3): the idle bake landed after the boot warm-up, so every PBR material
+// (OP01, BIT, turret, drums) compiled once without the map and again with it: a 991 ms frame and a 1835 ms second
+// warm-up. The game now calls this at the start of every shader warm-up (game.mjs warmRender), so the map exists
+// before anything PBR compiles; the idle schedule below stays as the fallback and is then a no-op.
+export function bakeEnvironmentNow(){bakeNow();}
 function bakeNow(){
   if(pbrEnvMap||pbrFailed||!pbrRenderer)return;
   try{pbrEnvMap=createEnvironmentMap(pbrRenderer);}catch(e){console.warn('Environment map skipped',e);pbrFailed=true;}
