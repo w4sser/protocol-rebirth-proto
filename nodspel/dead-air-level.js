@@ -11,9 +11,9 @@
 //                 |                                      |
 //   BARRACKS -- EXIT (extract)                   AMMO STORAGE (keeper)
 // DEAD AIR 2: the Barracks and Ammo Storage are optional side rooms (docs/dead-air.md).
-import '../data/raid-dead-air.js?v=2.44.0';
-import {RULES,makeDrum,randomFromSeed,pickWeighted} from './levels.js?v=2.44.0';
-import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,HIGH} from './infiltrate-level.js?v=2.44.0';
+import '../data/raid-dead-air.js?v=2.45.0';
+import {RULES,makeDrum,randomFromSeed,pickWeighted} from './levels.js?v=2.45.0';
+import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,HIGH} from './infiltrate-level.js?v=2.45.0';
 
 export const DEAD_AIR=globalThis.DATA.raidDeadAir;
 export const DEAD_AIR_LEVEL='deadair';
@@ -49,6 +49,8 @@ export const DA_AREAS=[
 ];
 export const DA_START={x:-10,z:0};
 export const DA_EXIT={x:7.5,z:14.2};
+// Final stand spawns: just out of sight in the barracks link (west) and the hall corridor (north) of the exit room.
+export const DA_STAND_SPAWNS=Object.freeze([{x:-.6,z:11},{x:7.5,z:6.6}]);
 export const DA_TURRET_DROP={x:27.6,z:-3}; // just in front of the turret, clear of its cover crates
 export const DA_HERO_ROOMS=Object.freeze(DA_ROOMS.filter(r=>r.hero).map(r=>r.id));
 
@@ -102,6 +104,7 @@ export const DA_LINES=Object.freeze({
   logId:'deadair_clue_log',log:"Answered. By what, it doesn't say.",
   overloadId:'deadair_overload',overload:"It's overloading. Those are shells now. Watch the floor.",
   turretDropId:'deadair_turret_drop',turretDrop:"Something rattled loose in that wreck. Worth a look.",
+  standId:'deadair_stand',stand:"They heard the beam. Hold it. Don't let them push you off.",
   extractId:'deadair_extract',extract:"Got it. Exit is south of the hall. Or look around. Your bag, your risk.",
   ammoId:'deadair_ammo',ammo:"Ammunition storage. Some of these crates were never opened. Someone left in a hurry, or didn't leave.",
   barracksId:'deadair_barracks',barracks:"Bunks for twelve. Made up, every one of them.",
@@ -126,6 +129,13 @@ export function deadAirObjective(round,position){
     optional:box?{text:'STRONGBOX · BARRACKS · RISK',short:'STRONGBOX'}:null};
 }
 
+// The final stand, as plain data for depth-raid.js (no functions: the level is plain state).
+function finalStandOf(){
+  const F=DEAD_AIR.finalStand,T=RULES.enemyTypes.grunt;
+  return {holdMs:F.holdMs,decayPerSec:F.decayPerSec,waves:F.waves.map(w=>({...w})),spawns:DA_STAND_SPAWNS.map(p=>({...p})),
+    template:{kind:'enemy',type:'grunt',r:.48,health:F.health,maxHealth:F.health,speed:1,rangeMul:T.rangeMul,cooldownMul:T.cooldownMul,standoff:T.standoff,
+      active:true,aggro:true,depthArea:1,deadAirRoom:'exit',deadAirStand:true}};
+}
 function enemies(){
   const P=RULES.encounters.patrol,C=RULES.encounters.shield_turret,T=RULES.enemyTypes;
   const patrol=(id,a,b)=>({id,kind:'enemy',type:'grunt',x:a.x,z:a.z,r:.48,health:DEAD_AIR.patrol.health,speed:1,rangeMul:T.grunt.rangeMul,cooldownMul:T.grunt.cooldownMul,standoff:T.grunt.standoff,
@@ -180,6 +190,7 @@ function build(seed='deadair'){
     depthLinks:[],extracts:[{...exit}],depthAreaRules:[rules],depthTerminals:[],infilProtected:[],
     mission:{id:DEAD_AIR.missionId,item:DEAD_AIR.missionItem,clues:DA_CLUES.map(c=>({...c})),heroRooms:[...DA_HERO_ROOMS]},
     deadAirStrongboxes:strongboxes,deadAirTurretDrop:turretDrop,
+    finalStand:DEAD_AIR.finalStand?finalStandOf():null,
     infil:{no:DEAD_AIR_LEVEL,style:'combat',name:'DEAD AIR',sleeper:null,signs:[],spawns:[],cameras:[],lasers:[],lockdown:false,
       extractText:'EXTRACT · EXIT SOUTH OF THE HALL',objective:deadAirObjective,lines:DA_LINES},
   };

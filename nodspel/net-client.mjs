@@ -1,8 +1,8 @@
 // Co-op client connection (docs/multiplayer-plan.md). Used by the lobby page (coop.html) and the
 // raid (game.mjs). Thin on purpose: one WebSocket, JSON messages, automatic reconnect with the
 // player's token so a dropped phone connection returns to the same operator.
-import '../data/raid-coop.js?v=2.44.0';
-import {encode,decode} from './net-sync.mjs?v=2.44.0';
+import '../data/raid-coop.js?v=2.45.0';
+import {encode,decode} from './net-sync.mjs?v=2.45.0';
 
 export const COOP=globalThis.DATA.raidCoop;
 const SESSION_KEY='pr_coop_session',NAME_KEY='pr_coop_name';

@@ -159,7 +159,7 @@ test('no room-clear objective: killing everything pays nothing and opens nothing
 test('extraction brings the recording home; death reports it lost; the protected-slot rules never see it',()=>{
   const ext=setup('da-ext'),tape=ext.level.lootBoxes.find(b=>b.missionItem);
   walkTo(ext.round,tape,10);
-  stepDepthRaid(ext.round,20,DA_EXIT);stepDepthRaid(ext.round,20+DEPTH.extractCountdownMs+5,DA_EXIT);
+  for(let t=20;t<=40+DEAD_AIR.finalStand.holdMs&&!ext.round.over;t+=100)stepDepthRaid(ext.round,t,DA_EXIT); // the final stand
   assert.equal(ext.round.reason,'extract');assert.equal(ext.round.depth.earlyExtract,false,'no "early extraction" copy on DEAD AIR');
   let r=buildRaidResult(ext.round,{endedAt:1});
   assert.deepEqual(r.missionItems,[DEAD_AIR.missionItem]);assert.equal(r.mission.recovered,true);assert.ok(!r.extracted.includes(DEAD_AIR.missionItem));
@@ -256,4 +256,25 @@ test('tempo: a hall patrol, from data, walks the hall clear of cover and is reac
     assert.ok(DA_COVER.every(c=>Math.abs(c.x-p.x)>c.w/2+.6||Math.abs(c.z-p.z)>c.d/2+.6),'clear of cover');
     assert.ok(reachSet(level,DA_START).within(p,1),'reachable');
   }
+});
+
+// Final stand (Graff / Robert 20 Dec 2026): the extract is held while waves come in.
+test('final stand: holding the beam brings waves at their thresholds; stepping out drains, never resets; full hold extracts',()=>{
+  const {round,level}=setup('stand'),F=DEAD_AIR.finalStand,tape=level.lootBoxes.find(b=>b.missionItem);
+  walkTo(round,tape,10);
+  const away={x:DA_EXIT.x,z:DA_EXIT.z-4},before=level.enemies.length,events=[];
+  let t=20;const step=(ms,p)=>{for(const end=t+ms;t<end&&!round.over;t+=100){const r=stepDepthRaid(round,t,p);if(r)events.push(r);}};
+  step(400,DA_EXIT);
+  assert.equal(events[0],'stand-started');
+  assert.equal(level.enemies.length-before,F.waves[0].count,'first wave arrives with the call to hold');
+  const stand=level.enemies.filter(e=>e.deadAirStand);
+  assert.ok(stand.every(e=>e.aggro&&e.active&&e.health===F.health));
+  for(const e of stand)assert.ok(reachSet(level,DA_START).within(e,1.2),'stand spawns are reachable');
+  step(F.holdMs*.3,DA_EXIT);const held=round.depth.extracting.progress;
+  step(2000,away);
+  assert.ok(round.depth.extracting&&round.depth.extracting.progress<held&&round.depth.extracting.progress>0,'stepping out drains, does not reset');
+  step(F.holdMs*1.2,DA_EXIT);
+  assert.equal(round.reason,'extract');
+  assert.equal(level.enemies.filter(e=>e.deadAirStand).length,F.waves.reduce((a,w)=>a+w.count,0),'every wave came, once');
+  assert.ok(events.filter(e=>e==='stand-wave').length===F.waves.length-1);
 });
