@@ -40,6 +40,9 @@ RAID_DEAD_AIR_ROOT.DATA.raidDeadAir = Object.freeze({
   generator: Object.freeze({health:2}),
   patrol: Object.freeze({health:2}),
   // The ammunition storage keeper: one patrol between the shelves.
+  // Tempo (Robert 20 Dec 2026, vs Magnus' prototype: first fight 7 s in, ours 15 s). One grunt walks the hall,
+  // the first room past the approach corridor, so the first fight lands within ~5 s of control. 0 turns it off.
+  hallPatrol: Object.freeze({count:1}),
   storageGuard: Object.freeze({health:2}),
   // Barracks: dormant drones on their racks. Taking the recording wakes them (and so does shooting one) and
   // releases the strongbox. Extracting stays possible without ever entering.

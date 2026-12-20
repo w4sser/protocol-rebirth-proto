@@ -1,6 +1,6 @@
 {
   "name": "protocol-rebirth-proto",
-  "version": "2.43.1",
+  "version": "2.44.0",
   "private": true,
   "scripts": {
     "test:ftue-one-path": "node test/ftue-one-path.test.js",

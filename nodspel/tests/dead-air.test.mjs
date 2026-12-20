@@ -6,7 +6,7 @@ import '../../data/items.js';
 import '../../data/raid-dead-air.js';
 import {RULES} from '../levels.js';
 import {infilAreaAt,infilObjective,hasInfilLevel,infilLevelNumbers} from '../infiltrate-level.js';
-import {DA_ROOMS,DA_START,DA_EXIT,DA_PROPS,DA_CORRIDORS,DEAD_AIR_LEVEL,DEAD_AIR} from '../dead-air-level.js';
+import {DA_ROOMS,DA_START,DA_EXIT,DA_PROPS,DA_CORRIDORS,DEAD_AIR_LEVEL,DEAD_AIR,DA_COVER} from '../dead-air-level.js';
 import {createRound,collectLoot,hitEnemy,doorSolids} from '../round.js';
 import {initDepthRound,stepDepthRaid,clearDepthArea,DEPTH} from '../depth-raid.js';
 import {shieldBlocks,angleTo} from '../encounters.js';
@@ -244,4 +244,16 @@ test('boss telemetry and reward: overload once, the wreck cache drops on the kil
   turret.health=0;ev.push(...stepDeadAir(round,track,DA_START,30),...stepDeadAir(round,track,DA_START,40));
   assert.equal(ev.filter(e=>e.type==='turret-drop').length,1);
   assert.ok(level.lootBoxes.includes(drop));
+});
+
+// Tempo (Robert 20 Dec 2026): one grunt walks the hall so the first fight lands within seconds of control.
+test('tempo: a hall patrol, from data, walks the hall clear of cover and is reachable from the start',()=>{
+  const {level}=setup('hall'),hall=level.enemies.filter(e=>e.deadAirRoom==='hall');
+  assert.equal(hall.length,DEAD_AIR.hallPatrol.count);
+  const room=DA_ROOMS.find(r=>r.id==='hall');
+  for(const e of hall)for(const p of e.patrol.points){
+    assert.ok(p.x>room.x0+.5&&p.x<room.x1-.5&&p.z>room.z0+.5&&p.z<room.z1-.5,'inside the hall');
+    assert.ok(DA_COVER.every(c=>Math.abs(c.x-p.x)>c.w/2+.6||Math.abs(c.z-p.z)>c.d/2+.6),'clear of cover');
+    assert.ok(reachSet(level,DA_START).within(p,1),'reachable');
+  }
 });

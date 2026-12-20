@@ -1,6 +1,6 @@
 // Render ownership only. Reuse every source geometry, material and instance transform.
 import * as THREE from './vendor/three.module.js';
-import {graphRoomAt} from './zone-graph.js?v=2.43.1';
+import {graphRoomAt} from './zone-graph.js?v=2.44.0';
 
 export function createRoomVisibility(level,world){
   let initial=true;const temporary=[];
