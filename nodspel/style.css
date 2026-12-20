@@ -257,6 +257,9 @@ html[data-infiltrate] #weapon-name{display:none}
 #pickup-toasts{position:absolute;z-index:6;display:flex;flex-direction:column;gap:3px;pointer-events:none;width:150px}
 .pickup-toast{display:flex;flex-direction:column;gap:1px;max-width:100%;padding:3px 7px 3px 5px;border-left:3px solid var(--rc,var(--ad-bone));border-radius:4px;background:color-mix(in srgb,var(--ad-ink) 90%,transparent);color:var(--rc,var(--ad-bone));font:600 10px 'IBM Plex Mono',ui-monospace,monospace;animation:pickupToast 1.8s ease-out forwards}
 .pickup-toast .pt-head{display:flex;align-items:center;gap:5px}
+/* Loot feel (20 Dec 2026): quiet (common) pickups are a dim one-liner; finds glow in their rarity colour. */
+.pickup-toast.pt-quiet{opacity:.72;padding-block:1px;font-size:.9em;border-left-width:2px}
+.pickup-toast.pt-find{box-shadow:0 0 0 1px color-mix(in srgb,var(--rc) 55%,transparent),0 0 12px color-mix(in srgb,var(--rc) 35%,transparent)}
 .pickup-toast .pr-ic{width:15px;height:15px;flex:none}.pickup-toast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pickup-toast .pt-value{color:var(--ad-loot);font-size:9px}
 .pickup-toast .pt-needed{color:var(--ad-bit);font-size:9px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

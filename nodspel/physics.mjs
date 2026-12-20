@@ -1,4 +1,4 @@
-import {isPointOnFloor} from './archipelago-playable.mjs?v=2.45.0-organic-v2';
+import {isPointOnFloor} from './archipelago-playable.mjs?v=2.46.0-organic-v2';
 // @hot boxHit nodeHit traceTargets aimEndpoint aimConePoints
 export function movePlayer(position, delta, boxes, floors, radius) {
   const p = {...position};
