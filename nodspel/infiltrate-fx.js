@@ -5,11 +5,11 @@
 //  - a suspicion arc at each guard's feet + yellow "?" / red "!" glyphs; a radio ring while an alerted guard calls it in
 //  - smoke clouds (toolkit) as a grey disc + slow puffs
 //  - a takedown ring, the powered-down sleeper's charging dock, a hangar-seal countdown on the door itself
-import {infilObjective,infilGuidePath,samplePath,doorRequirement,DOOR_COLORS,INFIL_SLEEPER,hangarPhase} from './infiltrate-level.js?v=2.43.0';
-import {aimConePoints} from './physics.mjs?v=2.43.0';
-import {STEALTH,coneRangeOf} from './stealth.js?v=2.43.0';
-import {GADGETS,laserOn,laserWarn} from './infiltrate-gadgets.js?v=2.43.0';
-import {INFIL_SIGNS} from './infiltrate-level.js?v=2.43.0';
+import {infilObjective,infilGuidePath,samplePathAnchored,doorRequirement,DOOR_COLORS,INFIL_SLEEPER,hangarPhase} from './infiltrate-level.js?v=2.43.1';
+import {aimConePoints} from './physics.mjs?v=2.43.1';
+import {STEALTH,coneRangeOf} from './stealth.js?v=2.43.1';
+import {GADGETS,laserOn,laserWarn} from './infiltrate-gadgets.js?v=2.43.1';
+import {INFIL_SIGNS} from './infiltrate-level.js?v=2.43.1';
 
 const GUIDE='#3FE0D0',DANGER='#E4705F',BONE='#F2E6C8',JAM='#3FE0D0',GOLD='#F2C14E',SMOKE='#9aa6ad';
 const CHEVRONS=4,CONE_CAP=220,RING_SEG=48;
@@ -117,8 +117,8 @@ export function createInfiltrateFx(THREE,scene,infil=null){
   }
   const signMeshes=SIGNS.map(sg=>sg.mesh);
   const zapGeo=new THREE.BufferGeometry();zapGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));keep(zapGeo);
-  const zap=new THREE.Line(zapGeo,keep(new THREE.LineBasicMaterial({color:GUIDE,transparent:true,opacity:1,toneMapped:false,fog:false})));zap.frustumCulled=false;zap.renderOrder=8;group.add(zap);
-  const hackRing=new THREE.Mesh(keep(arcGeometry(THREE,1.0,1.18)),keep(basic(THREE,DANGER,.95)));hackRing.renderOrder=6;group.add(hackRing);
+  const zap=new THREE.Line(zapGeo,keep(new THREE.LineBasicMaterial({color:GUIDE,transparent:true,opacity:1,toneMapped:false,fog:false})));zap.frustumCulled=false;zap.renderOrder=8;zap.visible=false;group.add(zap);
+  const hackRing=new THREE.Mesh(keep(arcGeometry(THREE,1.0,1.18)),keep(basic(THREE,DANGER,.95)));hackRing.renderOrder=6;hackRing.visible=false;group.add(hackRing);
   const hackTag=sprite(tex.hacking,2.1,.52);
 
   // ---- onboarding (PR5): door frames by requirement, keycard highlight, incoming-reinforcement marker, Warden shield wedge ----
@@ -131,9 +131,9 @@ export function createInfiltrateFx(THREE,scene,infil=null){
     const posts=[-1,1].map(sgn=>{const m=new THREE.Mesh(postGeo2,keep(basic(THREE,GOLD,.9)));m.position.set(horiz?sgn*half:0,.95,horiz?0:sgn*half);g.add(m);return m;});
     f={g,bar,posts};doorFx.set(d.id,f);return f;
   }
-  const cardRing=new THREE.Mesh(keep(arcGeometry(THREE,.8,1.05)),keep(basic(THREE,GOLD,.95)));cardRing.renderOrder=6;group.add(cardRing);
+  const cardRing=new THREE.Mesh(keep(arcGeometry(THREE,.8,1.05)),keep(basic(THREE,GOLD,.95)));cardRing.renderOrder=6;cardRing.visible=false;group.add(cardRing);
   const cardTag=sprite(tex.keycard,1.7,.42);
-  const incRing=new THREE.Mesh(keep(arcGeometry(THREE,1.3,1.6)),keep(basic(THREE,DANGER,.9)));incRing.renderOrder=6;group.add(incRing);
+  const incRing=new THREE.Mesh(keep(arcGeometry(THREE,1.3,1.6)),keep(basic(THREE,DANGER,.9)));incRing.renderOrder=6;incRing.visible=false;group.add(incRing);
   const incTag=sprite(tex.incoming,1.8,.45);
   const wedgeGeo=new THREE.BufferGeometry();wedgeGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(24*9),3));keep(wedgeGeo);
   const wedge=new THREE.Mesh(wedgeGeo,keep(basic(THREE,GUIDE,.32)));wedge.renderOrder=3;wedge.frustumCulled=false;wedge.visible=false;group.add(wedge);
@@ -167,13 +167,19 @@ export function createInfiltrateFx(THREE,scene,infil=null){
     const st=round.stealth,over=!!round.over;
     // chevrons
     const obj=infilObjective(round,position),near=Math.hypot(obj.point.x-position.x,obj.point.z-position.z)<2.6;
+    // The route between doorways is recomputed on a 0.25 m grid; its first point always follows the player exactly
+    // (copied, not referenced), so nothing on the floor steps in 0.25 m jumps.
     const key=`${obj.id}:${Math.round(position.x*4)}:${Math.round(position.z*4)}`;
-    if(key!==cachedKey){cachedKey=key;cachedPath=infilGuidePath(position,obj.point);}
+    if(key!==cachedKey){cachedKey=key;cachedPath=infilGuidePath({x:position.x,z:position.z},obj.point);}
+    cachedPath[0].x=position.x;cachedPath[0].z=position.z;
     {const m=markers.obj;m.on=!over;m.label=obj.short;m.x=obj.point.x;m.z=obj.point.z;
       for(let i=1;i<cachedPath.length;i++){const q=cachedPath[i];if(Math.hypot(q.x-position.x,q.z-position.z)>3){m.x=q.x;m.z=q.z;break;}}}
-    const pts=near||over?[]:samplePath(cachedPath,1.3,1.4,CHEVRONS),wave=(clock/650)%1;
+    const FROM=1.3,STEP=1.4,pts=near||over?[]:samplePathAnchored(cachedPath,FROM,STEP,CHEVRONS),wave=(clock/650)%1;
     for(let i=0;i<CHEVRONS;i++){const m=chevrons[i],p=pts[i];m.visible=!!p;if(!p)continue;m.position.set(p.x,.05,p.z);m.rotation.y=p.angle;
-      const phase=(i/CHEVRONS-wave+1)%1;m.material.opacity=(.4+.55*(1-phase))*(1-i*.1);}
+      // fade in as a chevron enters ahead of the player and out as it leaves the far end; the travelling wave keys
+      // on the chevron's own index from the end, so it never flips when the nearest one is passed
+      const d=p.along,edge=Math.min(1,Math.max(0,(d-FROM)/.7),Math.max(0,(FROM+CHEVRONS*STEP-d)/.9));
+      const phase=(((-p.m/CHEVRONS-wave)%1)+1)%1;m.material.opacity=(.4+.55*(1-phase))*(1-Math.min(.3,(d-FROM)/STEP*.1))*edge;}
     // guards
     const combatStyle=round.level.infil?.style==='combat',live=new Set();
     for(const e of round.level.enemies){
@@ -218,7 +224,11 @@ export function createInfiltrateFx(THREE,scene,infil=null){
     }
     for(const [id,g] of guards)if(!live.has(id)){for(const o of [g.fill,g.edge,g.arc,g.radio,g.glyph,g.tag])o.visible=false;}
     // gadgets
+    // Robert 20 Dec 2026: a coral ring "jittered" in DEAD AIR's first corridor. It was the vault-hack ring: created
+    // visible, only ever updated on floors with gadgets, so on DEAD AIR it sat at the world origin at floor height
+    // and z-fought with the floor. All rings now start hidden and are hidden whenever their floor lacks the system.
     const gd=round.gadgets;
+    if(!gd){hackRing.visible=hackTag.visible=zap.visible=false;}
     if(gd){
       const keyOut=!!round.keys?.length||!round.level.lootBoxes.some(b=>b.infilCard&&!b.collected);
       for(const m of signMeshes)m.visible=keyOut&&!over;

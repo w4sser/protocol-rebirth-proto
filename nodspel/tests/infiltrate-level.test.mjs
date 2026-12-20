@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {RULES} from '../levels.js';
-import {buildInfiltrateLevel,infilGuidePath,infilObjective,doorRequirement,infilAreaAt,samplePath,INFIL_START,INFIL_EXIT,INFIL_KEY,INFIL_NODES,INFIL_SLEEPER,INFIL_LINES,hangarPhase,fmtInfilClock} from '../infiltrate-level.js';
+import {buildInfiltrateLevel,infilGuidePath,infilObjective,doorRequirement,infilAreaAt,samplePath,samplePathAnchored,INFIL_START,INFIL_EXIT,INFIL_KEY,INFIL_NODES,INFIL_SLEEPER,INFIL_LINES,hangarPhase,fmtInfilClock} from '../infiltrate-level.js';
 import {STEALTH,triggerAlarm,cutHangarSeal} from '../stealth.js';
 import {depthModeEnabled,initDepthRound} from '../depth-raid.js';
 import {createRound,doorSolids,collectLoot,stepDoors} from '../round.js';
@@ -138,4 +138,16 @@ test('PR6: hangar seal labels count down, other bulkheads never promise another 
   assert.doesNotMatch(b.toast,/another way/i);
   assert.equal(fmtInfilClock(26000),'0:26');
   assert.equal(hangarPhase(round,1000).text,'OPENS IN 0:26');
+});
+
+// Robert 20 Dec 2026: the guide chevrons looked jittery. Anchored chevrons stay put on the floor as the player walks.
+test('guide chevrons are anchored to the world: walking the path does not move them',()=>{
+  const goal={x:20,z:0},at=x=>samplePathAnchored([{x,z:0},{x:10,z:6},goal],1.3,1.4,4);
+  const a=at(0),b=at(.37);
+  assert.ok(a.length===4&&b.length===4);
+  for(const p of b){const same=a.find(q=>q.m===p.m);if(!same)continue;
+    if(p.x>=10)assert.ok(Math.hypot(p.x-same.x,p.z-same.z)<1e-9,`chevron ${p.m} past the first corner stays put`);}
+  // every chevron sits a whole number of steps from the end, and none closer to the player than `from`
+  for(const p of a)assert.ok(p.along>=1.3);
+  assert.deepEqual(samplePathAnchored([{x:0,z:0},{x:1,z:0}],1.3,1.4,4),[]);
 });

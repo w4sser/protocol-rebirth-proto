@@ -5,7 +5,7 @@
 //
 // Plan view (x right, z toward the camera). Routes: Dock -> Hall -> Barracks (keycard) -> Hall ->
 // QUIET duct or LOUD Control -> Airlock gate -> Hangar extract. Vault (greedy) is off Control.
-import {RULES} from './levels.js?v=2.43.0';
+import {RULES} from './levels.js?v=2.43.1';
 
 export const INFIL_T=RULES.wallThickness; // 0.4
 export const INFIL_CLEAR=2.4;              // corridor clear width (= Depth clear width)
@@ -285,6 +285,24 @@ export function infilGuidePath(p,goal){
   return [p,...chain,goal];
 }
 // Points every `step` metres along a path, starting `from` metres in, for at most `count` points.
+// Chevrons anchored to the world, not to the player (Robert 20 Dec 2026: the guide arrows looked jittery, like bad
+// frame rate). Points sit at whole multiples of `step` from the path's END, so as the player walks they stay put on
+// the floor and simply fade in/out at the ends, instead of being re-laid every time the path is recomputed.
+// Each point carries `m`, its index counted from the end: stable while it exists, for per-chevron animation.
+export function samplePathAnchored(path,from=1.2,step=1.5,count=4){
+  let total=0;for(let i=1;i<path.length;i++)total+=Math.hypot(path[i].x-path[i-1].x,path[i].z-path[i-1].z);
+  const out=[];if(total<from)return out;
+  let mMax=Math.floor((total-from)/step);
+  for(let m=mMax;m>=1&&out.length<count;m--){
+    let target=total-m*step,walked=0;
+    for(let i=1;i<path.length;i++){
+      const a=path[i-1],b=path[i],len=Math.hypot(b.x-a.x,b.z-a.z);if(len<1e-6)continue;
+      if(target<=walked+len){const f=(target-walked)/len;out.push({x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,angle:Math.atan2(b.x-a.x,b.z-a.z),m,along:target});break;}
+      walked+=len;
+    }
+  }
+  return out;
+}
 export function samplePath(path,from=1.2,step=1.5,count=4){
   const out=[];let walked=0,next=from;
   for(let i=1;i<path.length&&out.length<count;i++){
