@@ -1,10 +1,10 @@
 // @hot stepWeapon assistAim playerShotObstacles steerShot
-import {audioEvent} from './audio.js?v=2.46.0';
-import {nextRandom} from './raid-rng.js?v=2.46.0';
-import {PERKS,perkState,hasPerk,logCombat,reloadInterval} from './perks.js?v=2.46.0';
-import {RULES} from './levels.js?v=2.46.0';
-import {traceTargets,movePlayer,aimConePoints,shotContact} from './physics.mjs?v=2.46.0';
-import {activateNode,hitEnemy,tickRound,alertEnemy,detonateDrum,shootJunction,shootShelf} from './round.js?v=2.46.0-ftue-opening-v1';
+import {audioEvent} from './audio.js?v=2.47.0';
+import {nextRandom} from './raid-rng.js?v=2.47.0';
+import {PERKS,perkState,hasPerk,logCombat,reloadInterval} from './perks.js?v=2.47.0';
+import {RULES} from './levels.js?v=2.47.0';
+import {traceTargets,movePlayer,aimConePoints,shotContact} from './physics.mjs?v=2.47.0';
+import {activateNode,hitEnemy,tickRound,alertEnemy,detonateDrum,shootJunction,shootShelf} from './round.js?v=2.47.0-ftue-opening-v1';
 
 // Lean over only the low cover beside the original shooter, never cover near a flying bullet.
 export function playerShotObstacles(origin,obstacles){
@@ -124,23 +124,27 @@ export function steerShot(b,enemies,obstacles,rule,dt){
   let diff=Math.atan2(Math.sin(want-cur),Math.cos(want-cur));const max=homing*Math.PI/180*dt;
   diff=Math.max(-max,Math.min(max,diff));b.dx=Math.cos(cur+diff);b.dz=Math.sin(cur+diff);
 }
-export function fireAimedWeapon(weapon,round,position,direction,now,obstacles,moving=false,tap=false){
+// focus (Focus cone aim mode, nodspel/aim-mode.js): {halfDeg,crit,critMul}. A focused drag shot gets no aim
+// assist: it leaves inside the player's own cone, and a full-focus shot deals critMul damage.
+export function fireAimedWeapon(weapon,round,position,direction,now,obstacles,moving=false,tap=false,focus=null){
   tickRound(round,now);if(round.over||round.pauseAt!=null)return null;
   const rule=weaponRule(weapon),targets=[...(round.level.shelves??[]).filter(s=>!s.active&&s.tipAt==null),...(round.level.junctions??[]),...round.level.enemies,...round.level.nodes,...(round.level.barrels??[]).filter(b=>!b.active)],assisted=tap
     ?{direction:tapDirection(position,direction,[...(round.level.shelves??[]).filter(s=>!s.active&&s.tipAt==null),...(round.level.junctions??[]),...round.level.enemies,...(round.level.barrels??[]).filter(b=>!b.active)],obstacles,rule),target:null,rejections:[]}
     :assistAim(position,direction,targets,obstacles,rule,moving);
   // Tap chooses only a launch direction; spread always applies, even with a target.
-  let dir=assisted.direction;
-  const spread=tap?Math.max(rule.spreadDegrees??0,RULES.shooting.tapMinSpreadDegrees)*RULES.shooting.tapSpreadMul:rule.spreadDegrees;
-  if(!assisted.target&&spread>0){const a=(weapon.rand?weapon.rand():nextRandom(round))*2-1,t=a*spread*Math.PI/180,c=Math.cos(t),s=Math.sin(t);dir={x:dir.x*c-dir.z*s,z:dir.x*s+dir.z*c};}
+  const focused=!!focus&&!tap,hip=!!focus&&tap; // Focus mode tap = hip fire: auto-picked direction, widest cone
+  let dir=focused?(()=>{const l=Math.hypot(direction.x,direction.z)||1;return {x:direction.x/l,z:direction.z/l};})():assisted.direction;
+  const spread=focused||hip?focus.halfDeg:tap?Math.max(rule.spreadDegrees??0,RULES.shooting.tapMinSpreadDegrees)*RULES.shooting.tapSpreadMul:rule.spreadDegrees;
+  if((focused||hip||!assisted.target)&&spread>0){const a=(weapon.rand?weapon.rand():nextRandom(round))*2-1,t=a*spread*Math.PI/180,c=Math.cos(t),s=Math.sin(t);dir={x:dir.x*c-dir.z*s,z:dir.x*s+dir.z*c};}
   const shot=fireWeapon(weapon,position,dir,now,round);if(!shot)return null;
   shot.logId=round.nextCombatShotId=(round.nextCombatShotId??0)+1;shot.movingAtFire=!!moving;shot.bonus=hasPerk(round,'chain')&&perkState(round).chain;if(shot.bonus)perkState(round).chain=false;
+  if(focused&&focus.crit){shot.focusCrit=true;shot.damageScale=focus.critMul*(shot.bonus?1+PERKS.chainBonus:1);}
   logCombat(round,{kind:'shot',at:now,shotId:shot.logId??shot.id,moving:!!moving,rejections:assisted.rejections,target:assisted.target?.id??null});
   // Aim assist chooses the launch direction, never a promised hit. Collision is
   // swept only over each frame's travelled segment against current positions.
   shot.tap=!!tap;
   if(tap)shot.remaining*=RULES.shooting.tapRangeMul;
-  shot.aimAssisted=!!assisted.target;
+  shot.aimAssisted=!focused&&!!assisted.target;
   if(rule.pellets>1)fanPellets(weapon,shot,rule,assisted.target?Math.hypot(assisted.target.x-position.x,assisted.target.z-position.z):shot.remaining);
   return shot;
 }

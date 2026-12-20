@@ -21,5 +21,11 @@ RAID_COMBAT_ROOT.DATA.raidCombat = Object.freeze({
   // instead of being dropped.
   shotBufferMs: 200,
   movementEpsilon: 0.000001,
+  // Shooting test 1, the focus cone (Robert / Magnus, 20 Dec 2026: drag-aim "feels like a rail shooter", the aim
+  // assist picks the target for you). In Focus mode, holding the aim stick narrows a cone from maxSpreadDeg to
+  // minSpreadDeg over focusMs (slower while walking: moveFocusMul). Release fires inside the cone with NO aim
+  // assist. At critAt or more of full focus the shot is a focused hit: damage x critDamageMul. A tap (no drag)
+  // does not fire in Focus mode (Robert: tap hit too well). Switch in Paused / Settings > Aim.
+  focus: Object.freeze({maxSpreadDeg:14, minSpreadDeg:1.2, focusMs:650, moveFocusMul:.35, critAt:.95, critDamageMul:2}),
   turretFanDegrees: [-15, 0, 15]
 });
