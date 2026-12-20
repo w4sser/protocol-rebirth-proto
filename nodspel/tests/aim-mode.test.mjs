@@ -50,3 +50,12 @@ test('a focused hit shoves the enemy back and staggers it; a plain hit does not'
   assert.ok(hit.e.stunnedUntil>0&&!plain.e.stunnedUntil,'focused hit staggers');
   assert.equal(hit.feel.focus,true);assert.ok(!plain.feel.focus);
 });
+
+// Shooting test 2, Auto: the nearest awake enemy in range with a clear line; sleepers and generators are left alone.
+import {pickAutoTarget} from '../aim-mode.js';
+test('auto mode picks the nearest awake enemy in range and line of sight',()=>{
+  const p={x:0,z:0},E=(id,x,extra={})=>({id,kind:'enemy',x,z:0,health:2,active:true,...extra});
+  const enemies=[E('far',6),E('near-asleep',2,{sleeping:true}),E('gen',1,{type:'generator'}),E('behind-wall',3),E('ok',4),E('dead',1.5,{health:0})];
+  assert.equal(pickAutoTarget(p,enemies,7,e=>e.id!=='behind-wall')?.id,'ok');
+  assert.equal(pickAutoTarget(p,enemies,3.5,e=>e.id!=='behind-wall'),null,'nothing awake in range');
+});
