@@ -132,7 +132,7 @@ test('guard and intro retain parallel bursts; ordinary sentry retains a single s
 
 test('game wiring shares movement for preview and release, draws all warning lanes and preserves BIT condition',()=>{
   const source=fs.readFileSync(new URL('../game.mjs',import.meta.url),'utf8');
-  assert.match(source,/fireAimedWeapon\(weapon,round,position,direction,clock,playerSolids,playerMoving,tap\)/);
+  assert.match(source,/fireAimedWeapon\(weapon,round,position,direction,clock,playerSolids,playerMoving,tap(,focus)?\)/);
   // v2.24.0: the target list is a reused scratch array filled with enemies + nodes each aiming frame
   assert.match(source,/hotAimTargets\.length=0;for\(const e of round\.level\.enemies\)hotAimTargets\.push\(e\);for\(const n of round\.level\.nodes\)hotAimTargets\.push\(n\);/);
   assert.match(source,/assistAim\(position,aim,hotAimTargets,playerSolids,weapon.rule,playerMoving\)/);
