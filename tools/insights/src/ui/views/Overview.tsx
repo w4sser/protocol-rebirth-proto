@@ -113,7 +113,7 @@ function GrowthTrends() {
   const m = ds.marketing;
   const tt = snapshotSeries(m, 'tiktok', 'views', 'rolling_7d');
   const yt = snapshotSeries(m, 'youtube', 'views', 'rolling_28d');
-  const fol = (['tiktok', 'youtube', 'instagram'] as Platform[]).map((p) => ({ p, s: snapshotSeries(m, p, p === 'youtube' ? 'subscribers' : 'followers', 'lifetime') })).filter((x) => x.s.length);
+  const fol = (['tiktok', 'youtube', 'instagram', 'facebook'] as Platform[]).map((p) => ({ p, s: snapshotSeries(m, p, p === 'youtube' ? 'subscribers' : 'followers', 'lifetime') })).filter((x) => x.s.length);
   const folData = new Map<number, Record<string, number | null>>();
   for (const { p, s } of fol) for (const x of s) { const t = Date.parse(x.observedAt); folData.set(t, { ...(folData.get(t) ?? { t }), [p]: x.value }); }
   const discord = snapshotSeries(m, 'discord', 'members', 'lifetime');

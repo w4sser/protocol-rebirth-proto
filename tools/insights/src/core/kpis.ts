@@ -17,7 +17,7 @@ export function audienceKpis(ds: Dataset, range: Range, prev: Range) {
   const views = measured.length ? measured.reduce((s, r) => s + (r.observation!.metrics.views ?? 0), 0) : null;
   const viewsPrev = measuredPrev.length ? measuredPrev.reduce((s, r) => s + (r.observation!.metrics.views ?? 0), 0) : null;
   const published = cur.filter((r) => r.publication.publishedAt && Date.parse(r.publication.publishedAt) <= Date.now());
-  const followerMetrics: [Platform, string][] = [['tiktok', 'followers'], ['youtube', 'subscribers'], ['instagram', 'followers']];
+  const followerMetrics: [Platform, string][] = [['tiktok', 'followers'], ['youtube', 'subscribers'], ['instagram', 'followers'], ['facebook', 'followers']];
   const changes = followerMetrics.map(([p, metric]) => lifetimeChange(m, p, metric, range)).filter((c): c is NonNullable<typeof c> => !!c && c.delta != null);
   const changesPrev = followerMetrics.map(([p, metric]) => lifetimeChange(m, p, metric, prev)).filter((c): c is NonNullable<typeof c> => !!c && c.delta != null);
   const comparable = views != null && !!viewsPrev && measured.length >= MIN_POSTS && measuredPrev.length >= MIN_POSTS;

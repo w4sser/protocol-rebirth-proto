@@ -133,7 +133,7 @@ export function audienceInsights(ds: Dataset, ctx: InsightContext): Insight[] {
     }
   }
   // Views without follower growth.
-  for (const platform of ['tiktok', 'youtube', 'instagram'] as Platform[]) {
+  for (const platform of ['tiktok', 'youtube', 'instagram', 'facebook'] as Platform[]) {
     const fol = lifetimeChange(m, platform, platform === 'youtube' ? 'subscribers' : 'followers', ctx.range);
     const views = postRows(m, { ...EMPTY_MARKETING_FILTER, platforms: [platform] }, 'latest', ctx.range).reduce((s, r) => s + (r.observation?.metrics.views ?? 0), 0);
     if (fol && fol.delta != null && views >= 300 && fol.delta <= 0) {
