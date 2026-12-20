@@ -11,9 +11,9 @@
 //                 |                                      |
 //   BARRACKS -- EXIT (extract)                   AMMO STORAGE (keeper)
 // DEAD AIR 2: the Barracks and Ammo Storage are optional side rooms (docs/dead-air.md).
-import '../data/raid-dead-air.js?v=2.42.0';
-import {RULES,makeDrum,randomFromSeed,pickWeighted} from './levels.js?v=2.42.0';
-import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,HIGH} from './infiltrate-level.js?v=2.42.0';
+import '../data/raid-dead-air.js?v=2.43.0';
+import {RULES,makeDrum,randomFromSeed,pickWeighted} from './levels.js?v=2.43.0';
+import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,HIGH} from './infiltrate-level.js?v=2.43.0';
 
 export const DEAD_AIR=globalThis.DATA.raidDeadAir;
 export const DEAD_AIR_LEVEL='deadair';
@@ -49,6 +49,7 @@ export const DA_AREAS=[
 ];
 export const DA_START={x:-10,z:0};
 export const DA_EXIT={x:7.5,z:14.2};
+export const DA_TURRET_DROP={x:27.6,z:-3}; // just in front of the turret, clear of its cover crates
 export const DA_HERO_ROOMS=Object.freeze(DA_ROOMS.filter(r=>r.hero).map(r=>r.id));
 
 // Authored props: each is a solid (collision = what you see) drawn as a painted box in the bunker style
@@ -99,6 +100,8 @@ export const DA_LINES=Object.freeze({
   tapeId:'deadair_tape',tape:"That's the reel. Still on the spindle. Don't play it here. Take it home.",
   benchId:'deadair_clue_bench',bench:"Someone wanted to hear it better. They didn't finish.",
   logId:'deadair_clue_log',log:"Answered. By what, it doesn't say.",
+  overloadId:'deadair_overload',overload:"It's overloading. Those are shells now. Watch the floor.",
+  turretDropId:'deadair_turret_drop',turretDrop:"Something rattled loose in that wreck. Worth a look.",
   extractId:'deadair_extract',extract:"Got it. Exit is south of the hall. Or look around. Your bag, your risk.",
   ammoId:'deadair_ammo',ammo:"Ammunition storage. Some of these crates were never opened. Someone left in a hurry, or didn't leave.",
   barracksId:'deadair_barracks',barracks:"Bunks for twelve. Made up, every one of them.",
@@ -127,7 +130,7 @@ function enemies(){
   const P=RULES.encounters.patrol,C=RULES.encounters.shield_turret,T=RULES.enemyTypes;
   const patrol=(id,a,b)=>({id,kind:'enemy',type:'grunt',x:a.x,z:a.z,r:.48,health:DEAD_AIR.patrol.health,speed:1,rangeMul:T.grunt.rangeMul,cooldownMul:T.grunt.cooldownMul,standoff:T.grunt.standoff,
     encounter:'patrol',patrol:{points:[{...a},{...b}],i:1,speed:P.walkSpeed,turn:P.turnRadPerSec},facing:Math.atan2(b.x-a.x,b.z-a.z),windupMs:P.windupMs,aggro:false,active:true,depthArea:1,deadAirRoom:'relay'});
-  const turret={id:'deadair-turret',kind:'enemy',type:'sentry',x:29.4,z:-4.4,r:DEAD_AIR.turret.radius,visualScale:DEAD_AIR.turret.visualScale,menace:DEAD_AIR.turret.menace,health:DEAD_AIR.turret.health,speed:0,rangeMul:T.sentry.rangeMul,cooldownMul:T.sentry.cooldownMul,standoff:0,
+  const turret={id:'deadair-turret',kind:'enemy',type:'sentry',x:29.4,z:-4.4,r:DEAD_AIR.turret.radius,visualScale:DEAD_AIR.turret.visualScale,menace:DEAD_AIR.turret.menace,health:DEAD_AIR.turret.health,maxHealth:DEAD_AIR.turret.health,overload:DEAD_AIR.turret.overload,speed:0,rangeMul:T.sentry.rangeMul,cooldownMul:T.sentry.cooldownMul,standoff:0,
     encounter:'shield_turret',archetype:'shield_turret',frontShield:C.frontHalfAngleDeg,facing:Math.atan2(18-29.4,0+4.4),active:true,depthArea:1,deadAirRoom:'relay',deadAirTurret:true};
   const generator={id:'deadair-generator',kind:'enemy',type:'generator',x:12.4,z:-20.4,r:.48,health:DEAD_AIR.generator.health,speed:0,rangeMul:0,cooldownMul:1,standoff:0,
     encounter:'shield',active:true,depthArea:1,deadAirRoom:'workshop',deadAirGenerator:true,powers:[turret.id]};
@@ -161,6 +164,8 @@ function build(seed='deadair'){
   // Rolled now (seeded), released into lootBoxes only when the barracks wake (dead-air.js).
   const strongboxes=[[-11.2,16.3],[-4.6,15.8]].slice(0,DEAD_AIR.barracks.strongboxes).map(([x,z])=>roomLoot(rng,'strongbox',x,z));
   for(const b of strongboxes)Object.assign(b,{marked:true,revealed:true,source:'STRONGBOX · BARRACKS'});
+  // The turret's wreck: rolled now (seeded), dropped where it stood when it goes down (dead-air.js).
+  const turretDrop=DEAD_AIR.turret.dropPool?Object.assign(roomLoot(rng,DEAD_AIR.turret.dropPool,DA_TURRET_DROP.x,DA_TURRET_DROP.z),{marked:true,revealed:true,source:'TURRET WRECK'}):null;
   const exit={...DA_EXIT,r:1.45,depthArea:1};
   const rules={number:1,title:'Dead Air',enemyDamage:12,dmgMul:1,enemyCooldownMs:2000,enemyWindupMs:600,firstGraceMs:0};
   const boxes=[...DA_COVER.map(b=>({...b})),...DA_PROPS.map(p=>({...p}))];
@@ -172,7 +177,7 @@ function build(seed='deadair'){
     start:{...DA_START},exit,depthExits:[{...exit,cacheSpot:{x:exit.x-2,z:exit.z}}],depthStarts:[{...DA_START,depthArea:1}],
     depthLinks:[],extracts:[{...exit}],depthAreaRules:[rules],depthTerminals:[],infilProtected:[],
     mission:{id:DEAD_AIR.missionId,item:DEAD_AIR.missionItem,clues:DA_CLUES.map(c=>({...c})),heroRooms:[...DA_HERO_ROOMS]},
-    deadAirStrongboxes:strongboxes,
+    deadAirStrongboxes:strongboxes,deadAirTurretDrop:turretDrop,
     infil:{no:DEAD_AIR_LEVEL,style:'combat',name:'DEAD AIR',sleeper:null,signs:[],spawns:[],cameras:[],lasers:[],lockdown:false,
       extractText:'EXTRACT · EXIT SOUTH OF THE HALL',objective:deadAirObjective,lines:DA_LINES},
   };

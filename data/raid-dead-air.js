@@ -29,7 +29,14 @@ RAID_DEAD_AIR_ROOT.DATA.raidDeadAir = Object.freeze({
   // visualScale: the floor's boss reads bigger than the operator (it was half his size on screen, Robert: "vek");
   // radius grows with it so shots and bodies meet the model the player sees. menace: coral optic that flares on
   // the warning and the burst. health 10 (was 3): it fell to one shot from behind; now the flank takes several shots (docs/GAME-notes.md).
-  turret: Object.freeze({health:10, visualScale:1.75, radius:.8, menace:true}),
+  turret: Object.freeze({health:10, visualScale:1.75, radius:.8, menace:true,
+    // Boss phase 2 (Robert 19 Dec 2026: "the boss was a bit more fun but still easy"). At or below `atFraction` of
+    // its health the turret overloads: longer salvos, a shorter recovery, a faster turn, and after every salvo it
+    // lobs a shell at where the player stands (coral ring, `fuseMs` to leave it). The recovery window, the moment
+    // to flank, now has a ring in it. Its own shells never hurt it.
+    overload: Object.freeze({atFraction:.5, burstShots:5, recoveryMs:1800, turnRadPerSec:2.4, lob:true, fuseMs:1400, radius:2}),
+    // Reward: its wreck always leaves one cache rolled from the strongbox pool (still a roll, never a fixed material).
+    dropPool:'strongbox'}),
   generator: Object.freeze({health:2}),
   patrol: Object.freeze({health:2}),
   // The ammunition storage keeper: one patrol between the shelves.

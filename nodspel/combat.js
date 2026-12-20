@@ -1,15 +1,15 @@
 // @hot stepCombat stepHazards
-import {ENEMY_TUNING,isShieldTurret,rusherLungeSpeed} from './enemies.js?v=2.42.0';
-import {audioEvent} from './audio.js?v=2.42.0';
-import {ownRooms} from './perks.js?v=2.42.0';
-import {RULES,hazardState} from './levels.js?v=2.42.0';
-import {traceTargets,movePlayer,moveWithActors,aimEndpoint,shotContact} from './physics.mjs?v=2.42.0';
-import {takeDamage,tickRound,hitEnemy,detonateDrum,igniteDrums,stepShelves} from './round.js?v=2.42.0-ftue-opening-v1';
-import {houseWaypoint} from './house.js?v=2.42.0';
-import {angleDiff,angleTo,turnToward,encounterDamage,inSightCone,sightRange} from './encounters.js?v=2.42.0';
-import {detectionMultiplier} from './stakes.js?v=2.42.0';
-import {dashInvulnerable} from './dash.js?v=2.42.0';
-import {bridgeWaypoint} from './bridge-flow.mjs?v=2.42.0-bridge1';
+import {ENEMY_TUNING,isShieldTurret,rusherLungeSpeed} from './enemies.js?v=2.43.0';
+import {audioEvent} from './audio.js?v=2.43.0';
+import {ownRooms} from './perks.js?v=2.43.0';
+import {RULES,hazardState} from './levels.js?v=2.43.0';
+import {traceTargets,movePlayer,moveWithActors,aimEndpoint,shotContact} from './physics.mjs?v=2.43.0';
+import {takeDamage,tickRound,hitEnemy,detonateDrum,igniteDrums,stepShelves} from './round.js?v=2.43.0-ftue-opening-v1';
+import {houseWaypoint} from './house.js?v=2.43.0';
+import {angleDiff,angleTo,turnToward,encounterDamage,inSightCone,sightRange} from './encounters.js?v=2.43.0';
+import {detectionMultiplier} from './stakes.js?v=2.43.0';
+import {dashInvulnerable} from './dash.js?v=2.43.0';
+import {bridgeWaypoint} from './bridge-flow.mjs?v=2.43.0-bridge1';
 
 export function createCombat(level,now){
   ownRooms(level);
@@ -218,8 +218,13 @@ function stepCharger(round,e,combat,player,now,dt,obstacles,dash){
 // A thrower killed during the warning never lobs; a blast already in the air still lands (leave the ring).
 function lobGrenade(round,combat,enemy,now){
   const G=RULES.encounters.grenadier,at=enemy.attackTarget;enemy.attackTarget=null;
-  if(at){combat.blasts.push({id:++combat.nextId,x:at.x,z:at.z,fromX:enemy.x,fromZ:enemy.z,radius:G.radius,at:now,detonateAt:now+G.fuseMs,source:enemy.encounter??enemy.type??'thrower',enemyId:enemy.id});audioEvent('mortar-launch');}
+  if(at)commitShell(combat,enemy,at,now,G.radius,G.fuseMs,enemy.encounter??enemy.type??'thrower');
   combat.nextFire.set(enemy.id,now+G.cooldownMs);
+}
+const SPARES_SOURCE=Object.freeze({sparesSource:true});
+// A committed shell (grenadier lob, overloaded boss): lands on `at` after fuseMs, ring shown until then.
+function commitShell(combat,enemy,at,now,radius,fuseMs,source,extra=null){
+  combat.blasts.push({id:++combat.nextId,x:at.x,z:at.z,fromX:enemy.x,fromZ:enemy.z,radius,at:now,detonateAt:now+fuseMs,source,enemyId:enemy.id,...extra});audioEvent('mortar-launch');
 }
 // Modest radial impulse using existing swept collision and floor restrictions.
 // At the exact blast centre the incoming shell direction is a stable fallback.
@@ -239,7 +244,7 @@ function stepBlasts(round,combat,player,now,dash=null,obstacles=[]){
     round.feedback?.explosion(b.x,b.z,b.radius);audioEvent('explosion');
     const G=RULES.encounters.grenadier,actors=round.level.enemies;
     // Snapshot eligibility before pushing anyone: the original ring defines all hits.
-    const targets=actors.filter(e=>e.health>0&&e.active!==false&&!e.sleeping&&e.type!=='generator'&&Math.hypot(e.x-b.x,e.z-b.z)<=b.radius);
+    const targets=actors.filter(e=>e.health>0&&e.active!==false&&!e.sleeping&&e.type!=='generator'&&!(b.sparesSource&&e.id===b.enemyId)&&Math.hypot(e.x-b.x,e.z-b.z)<=b.radius);
     const playerHit=Math.hypot(player.x-b.x,player.z-b.z)<=b.radius;
     for(const enemy of targets){
       const blockers=[...obstacles,{x:player.x,z:player.z,r:RULES.playerRadius},
@@ -333,7 +338,12 @@ export function guardShotDirections(enemy){
 }
 function stepGuard(round,enemy,combat,player,now,dt,obstacles,target){
   if(enemy.health<=0){enemy.attackPhase=null;enemy.windupAt=null;return;}
-  const intro=!!enemy.introGuard,cfg=intro?RULES.intro:RULES.encounters[enemy.encounter];
+  const intro=!!enemy.introGuard,base=intro?RULES.intro:RULES.encounters[enemy.encounter];
+  // Boss phase 2 (DEAD AIR turret, data/raid-dead-air.js overload): once at or below its threshold it stays overloaded.
+  const O=enemy.overload;
+  if(O&&!enemy.overloaded&&enemy.maxHealth&&enemy.health<=enemy.maxHealth*O.atFraction){enemy.overloaded=true;enemy.overloadedAt=now;}
+  // hot-ok: built once, on the frame the boss overloads
+  const cfg=enemy.overloaded?(enemy.overloadCfg??={...base,burstShots:O.burstShots??base.burstShots,recoveryMs:O.recoveryMs??base.recoveryMs,turnRadPerSec:O.turnRadPerSec??base.turnRadPerSec}):base;
   if(!intro)enemy.facing=turnToward(enemy.facing??angleTo(enemy,player),angleTo(enemy,player),cfg.turnRadPerSec*dt);
   if(enemy.attackPhase==='recovery'&&now<enemy.recoverUntil)return;
   if(enemy.attackPhase==='recovery'){enemy.attackPhase=null;enemy.attackTarget=null;}
@@ -360,7 +370,13 @@ function stepGuard(round,enemy,combat,player,now,dt,obstacles,target){
       combat.projectiles.push({id:++combat.nextId,x:enemy.x,z:enemy.z,dx:dir.x,dz:dir.z,releaseAt:now+i*cfg.burstIntervalMs,life:RULES.combat.range*(enemy.rangeMul??1)/RULES.combat.bulletSpeed,...info});
     }
   }
-  if(enemy.attackPhase==='burst'&&now>=enemy.burstEndsAt){enemy.attackPhase='recovery';enemy.recoverUntil=now+cfg.recoveryMs;combat.nextFire.set(enemy.id,enemy.recoverUntil);}
+  if(enemy.attackPhase==='burst'&&now>=enemy.burstEndsAt){
+    enemy.attackPhase='recovery';enemy.recoverUntil=now+cfg.recoveryMs;combat.nextFire.set(enemy.id,enemy.recoverUntil);
+    // Overloaded: the salvo ends with a shell on the player's spot, landing inside the recovery window.
+    if(enemy.overloaded&&O.lob){
+      commitShell(combat,enemy,player,now,O.radius??RULES.encounters.grenadier.radius,O.fuseMs??RULES.encounters.grenadier.fuseMs,enemy.encounter??enemy.type,SPARES_SOURCE);
+    }
+  }
 }
 
 // ---- patrol: fixed loop, visible sight cone ----

@@ -194,3 +194,54 @@ test('telemetry: hero-room visits, clue once, recording seen and taken, power cu
   assert.ok(ev.some(e=>e.type==='room-exit'&&e.room==='workshop'&&e.hero&&e.ms>0),'hero-room visit duration');
   assert.equal(ev.find(e=>e.type==='pickup').room,'radio');
 });
+
+// Less loot, worth more (Graff playtest, 19 Dec 2026): one guarded cache per threatened room, none in the approach.
+test('loot: one marked cache per room that has a threat, from data; none in the approach',()=>{
+  for(const seed of ['l1','l2','l3']){
+    const {level}=setup(seed),crates=level.lootBoxes.filter(b=>b.lootRoom&&!b.missionItem);
+    const total=Object.values(DEAD_AIR.crates).reduce((a,n)=>a+n,0);
+    assert.equal(crates.length,total);
+    for(const [room,n] of Object.entries(DEAD_AIR.crates))assert.equal(crates.filter(b=>b.lootRoom===room).length,n,room);
+    assert.ok(crates.every(b=>b.marked&&b.source.startsWith('CACHE · ')));
+    assert.ok(total<=6,'no more than six room caches');
+  }
+});
+
+import {createCombat,stepCombat} from '../combat.js';
+test('boss phase 2: at half health the turret overloads, fires longer salvos and lobs a shell that spares itself',()=>{
+  const {round,level}=setup('boss');
+  const turret=level.enemies.find(e=>e.deadAirTurret);
+  for(const e of level.enemies)if(e!==turret)e.health=0;
+  assert.equal(turret.maxHealth,DEAD_AIR.turret.health);
+  const combat=createCombat(level,0),player={x:turret.x-6,z:turret.z};
+  turret.facing=angleTo(turret,player);
+  let t=0;const run=ms=>{for(const end=t+ms;t<end;t+=50)stepCombat(round,combat,player,t,.05,level.walls);};
+  run(6000);
+  assert.ok(!turret.overloaded,'full health: no overload');
+  assert.equal(combat.blasts.length,0,'no shells before the overload');
+  turret.health=Math.floor(DEAD_AIR.turret.health*DEAD_AIR.turret.overload.atFraction);
+  const shots=combat.nextId;let lobbed=false;
+  for(const end=t+6000;t<end&&!lobbed;t+=50){stepCombat(round,combat,player,t,.05,level.walls);lobbed=combat.blasts.some(b=>b.sparesSource&&b.enemyId===turret.id);}
+  assert.ok(turret.overloaded,'overloaded at the threshold');
+  assert.ok(lobbed,'a shell was lobbed at the player');
+  assert.ok(combat.blasts.every(b=>Math.hypot(b.x-player.x,b.z-player.z)<.01),'on the player\'s spot');
+  // a shell landing on the turret itself never hurts it
+  const before=turret.health;
+  combat.blasts.length=0;combat.blasts.push({id:999,x:turret.x,z:turret.z,radius:2,at:t,detonateAt:t+1,source:'shield_turret',enemyId:turret.id,sparesSource:true});
+  player.x=turret.x-12;run(200);
+  assert.equal(turret.health,before);
+  assert.ok(combat.nextId>shots);
+});
+test('boss telemetry and reward: overload once, the wreck cache drops on the kill and is reachable',()=>{
+  const {round,level}=setup('boss-drop'),track=createDeadAirTrack(),ev=[];
+  const turret=level.enemies.find(e=>e.deadAirTurret);
+  const drop=level.deadAirTurretDrop;
+  assert.ok(drop&&DEAD_AIR.lootPools.strongbox[drop.item]&&RULES.loot.types.includes(drop.item));
+  assert.ok(!level.lootBoxes.includes(drop),'not on the floor before the kill');
+  assert.ok(reachSet(level,DA_START).within(drop,RULES.loot.pickupRadius*.9),'wreck cache reachable');
+  turret.overloaded=true;ev.push(...stepDeadAir(round,track,DA_START,10),...stepDeadAir(round,track,DA_START,20));
+  assert.equal(ev.filter(e=>e.type==='turret-overload').length,1);
+  turret.health=0;ev.push(...stepDeadAir(round,track,DA_START,30),...stepDeadAir(round,track,DA_START,40));
+  assert.equal(ev.filter(e=>e.type==='turret-drop').length,1);
+  assert.ok(level.lootBoxes.includes(drop));
+});
