@@ -2,8 +2,8 @@
 // game.mjs to show (notices, BIT lines) and to log (run-log telemetry, docs/dead-air.md section 10).
 // It never changes combat, with one exception: the barracks wake (DEAD AIR 2). It also drops the turret's wreck cache. The generator -> turret shield
 // link lives in round.js (enemy.powers), drums in combat/round, extraction in depth-raid.js.
-import '../data/raid-dead-air.js?v=2.44.0';
-import {infilAreaAt} from './infiltrate-level.js?v=2.44.0';
+import '../data/raid-dead-air.js?v=2.45.0';
+import {infilAreaAt} from './infiltrate-level.js?v=2.45.0';
 
 const DA=globalThis.DATA.raidDeadAir;
 const NEAR_TURRET=9,NEAR_GENERATOR=6;

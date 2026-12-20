@@ -43,6 +43,12 @@ RAID_DEAD_AIR_ROOT.DATA.raidDeadAir = Object.freeze({
   // Tempo (Robert 20 Dec 2026, vs Magnus' prototype: first fight 7 s in, ours 15 s). One grunt walks the hall,
   // the first room past the approach corridor, so the first fight lands within ~5 s of control. 0 turns it off.
   hallPatrol: Object.freeze({count:1}),
+  // Final stand (Graff's idea, Robert 20 Dec 2026): the raid used to end with a quiet walk to the beam. Now the
+  // extract is held: stand in the beam for `holdMs` while grunts pour in from the barracks link and the hall
+  // corridor, one wave at each `at` fraction of the hold. Stepping out does not reset it; the fill drains at
+  // `decayPerSec` (fraction per second) until you step back in. One-shot grunts: pressure, not a wall.
+  finalStand: Object.freeze({holdMs:18000, decayPerSec:.08, health:1,
+    waves:Object.freeze([Object.freeze({at:0,count:2}),Object.freeze({at:.35,count:2}),Object.freeze({at:.7,count:3})])}),
   storageGuard: Object.freeze({health:2}),
   // Barracks: dormant drones on their racks. Taking the recording wakes them (and so does shooting one) and
   // releases the strongbox. Extracting stays possible without ever entering.

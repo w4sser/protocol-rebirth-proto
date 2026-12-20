@@ -1,14 +1,14 @@
 // Walking choices, always-live current beam and loud hold-to-hack terminals.
-import '../data/raid-depth.js?v=2.44.0';
-import {generateDepthLevel,areaAt,depthDoor,applyAreaCombat,wakeArea,scaleDepthRules,placeDepthCover,combatRoomsWithCover,depthConnectorPaths,LINK_WIDTH,DEPTH_CLEAR_WIDTH,DEPTH_COVER_LANE_HALF,DEPTH_EXTRACT_COVER_CLEAR,ARCH_LINK_WIDTH} from './depth-level.js?v=2.44.0';
-import {timeoutRound,extractDepthZone} from './round.js?v=2.44.0';
-import {rarityOf} from './rarity.js?v=2.44.0';
-import {buildInfiltrateLevel} from './infiltrate-level.js?v=2.44.0';
-import './infiltrate-level2.js?v=2.44.0';
-import './infiltrate-level3.js?v=2.44.0';
-import {DEAD_AIR_LEVEL} from './dead-air-level.js?v=2.44.0';
-import {createStealth} from './stealth.js?v=2.44.0';
-import {createGadgets} from './infiltrate-gadgets.js?v=2.44.0';
+import '../data/raid-depth.js?v=2.45.0';
+import {generateDepthLevel,areaAt,depthDoor,applyAreaCombat,wakeArea,scaleDepthRules,placeDepthCover,combatRoomsWithCover,depthConnectorPaths,LINK_WIDTH,DEPTH_CLEAR_WIDTH,DEPTH_COVER_LANE_HALF,DEPTH_EXTRACT_COVER_CLEAR,ARCH_LINK_WIDTH} from './depth-level.js?v=2.45.0';
+import {timeoutRound,extractDepthZone} from './round.js?v=2.45.0';
+import {rarityOf} from './rarity.js?v=2.45.0';
+import {buildInfiltrateLevel} from './infiltrate-level.js?v=2.45.0';
+import './infiltrate-level2.js?v=2.45.0';
+import './infiltrate-level3.js?v=2.45.0';
+import {DEAD_AIR_LEVEL} from './dead-air-level.js?v=2.45.0';
+import {createStealth} from './stealth.js?v=2.45.0';
+import {createGadgets} from './infiltrate-gadgets.js?v=2.45.0';
 
 export const DEPTH=globalThis.DATA.raidDepth;
 export {generateDepthLevel,areaAt,depthDoor,applyAreaCombat,wakeArea,scaleDepthRules,placeDepthCover,combatRoomsWithCover,depthConnectorPaths,LINK_WIDTH,DEPTH_CLEAR_WIDTH,DEPTH_COVER_LANE_HALF,DEPTH_EXTRACT_COVER_CLEAR,ARCH_LINK_WIDTH};
@@ -148,6 +148,11 @@ export function enterArea(round,now,area){
 export function extractRadiusOf(round){
   return round?.level?.exit?.r??DEPTH.extractRadius;
 }
+// Extract hold fill, 0..1: the final stand's own progress, else the short walk-in countdown.
+export function depthExtractProgress(round,now){
+  const x=round?.depth?.extracting;if(!x)return 0;
+  return x.progress??Math.min(1,Math.max(0,(now-x.startedAt)/DEPTH.extractCountdownMs));
+}
 export function inDepthExtract(round,position){
   const beam=round?.level?.exit;
   if(!round?.depth?.extractOpen||!beam||!position)return false;
@@ -170,6 +175,31 @@ export function stepDepthRaid(round,now,position){
   const hack=stepDepthHack(round,now,position,dt);
   if(cleared)return 'area-cleared';
   if(hack)return hack;
+  const stand=round.level?.finalStand;
+  if(stand){
+    // Final stand (DEAD AIR): hold the beam; leaving drains the fill instead of cancelling it.
+    const inside=inDepthExtract(round,position);
+    if(!d.extracting&&!inside)return d.zoneRemainingMs<=0&&!d.clearedZones.includes(d.zone)?(timeoutRound(round,now),'timeout'):null;
+    let started=false;
+    if(!d.extracting){d.extracting={startedAt:now,progress:0};started=true;}
+    const x=d.extracting;
+    x.progress=Math.max(0,Math.min(1,x.progress+(inside?dt/stand.holdMs:-dt/1000*stand.decayPerSec)));
+    d.standWave??=0;
+    if(d.standWave<stand.waves.length&&x.progress>=stand.waves[d.standWave].at){
+      const w=stand.waves[d.standWave++];d.standNew=[];
+      for(let i=0;i<w.count;i++){const p=stand.spawns[i%stand.spawns.length],o=(i/stand.spawns.length|0)*.9;
+        d.standNew.push({...stand.template,id:`deadair-stand-${d.standWave}-${i}`,x:p.x+(p.x<3?-o:0),z:p.z-(p.x<3?0:o),spawnedAt:now});}
+      round.level.enemies.push(...d.standNew);
+      return started?'stand-started':'stand-wave';
+    }
+    if(x.progress>=1){
+      d.extractCleared=false;d.earlyExtract=false;d.extracting=null;
+      extractDepthZone(round,now,0,false);
+      return 'zone-extracted';
+    }
+    if(x.progress<=0&&!inside){d.extracting=null;return 'extract-canceled';}
+    return started?'extract-started':null;
+  }
   if(inDepthExtract(round,position)){
     if(!d.extracting){d.extracting={startedAt:now};return 'extract-started';}
     if(now-d.extracting.startedAt>=DEPTH.extractCountdownMs){
