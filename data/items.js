@@ -2,6 +2,10 @@
 var ITEM_DATA_ROOT = typeof window !== 'undefined' ? window : globalThis;
 ITEM_DATA_ROOT.DATA = ITEM_DATA_ROOT.DATA || {};
 ITEM_DATA_ROOT.DATA.currencies = {scrap:{name:'Scrap',icon:'cur-scrap'},dataCores:{name:'Data Cores',icon:'cur-datacore'},chips:{name:'Contract Chips',icon:'cur-chip'}};
+// Loot feel (Graff playtest / Robert 20 Dec 2026, "so much loot you stop caring"): quiet rarities are picked up
+// as a one-line note (no value line, no New find card at home unless the item is needed for the next goal or the
+// tracked quest). Louder finds keep the full toast and their card. They stay real materials either way.
+ITEM_DATA_ROOT.DATA.lootFeel = Object.freeze({quietRarities:Object.freeze(['common'])});
 ITEM_DATA_ROOT.DATA.items = [
   // POWER
   { id:"power_cell", icon:"item-powercell", name:"Power Cell", family:"power", rarity:"uncommon", sellValue:90, stackSize:5,

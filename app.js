@@ -12,7 +12,7 @@ const MODS  = {}; D.modules.forEach(m => MODS[m.id] = m);
 const ZONES = {}; D.raidZones.forEach(z => ZONES[z.id] = z);
 const PROG  = D.progression;
 const TAL   = D.bitTalents;
-const APP_VERSION = "2.45.0"; // keep in sync with ?v= in index.html and nodspel/
+const APP_VERSION = "2.46.0"; // keep in sync with ?v= in index.html and nodspel/
 const SAVE_KEY = "pr_meta_save";
 // Read-only, in-memory test state for sharing a live Deploy preview from a PR.
 // Normal save files and the first-time user experience are never touched.
@@ -3699,7 +3699,7 @@ function warmRaidPrep3D(){
   if(deployPreloadPromise || typeof window === "undefined" || !window.WebGLRenderingContext ||
      /jsdom/i.test(navigator.userAgent || "") ||
      new URLSearchParams(location.search).get("q")==="low")return;
-  deployPreloadPromise=import("./ui/raid-prep-op01.mjs?v=2.45.0-hero-stage")
+  deployPreloadPromise=import("./ui/raid-prep-op01.mjs?v=2.46.0-hero-stage")
     .then(mod=>mod.preloadOP01Menu())
     .catch(error=>{deployPreloadPromise=null;console.warn("OP01 menu preload unavailable:",error?.message||error);});
 }
@@ -3713,7 +3713,7 @@ function mountRaidPrep3D(){
   // morph into the authored operator. Keep art only for genuine fallbacks.
   hero?.classList.add("awaiting-3d");
   host.dataset.presentation="loading";
-  import("./ui/raid-prep-scene.mjs?v=2.45.0-hero-stage")
+  import("./ui/raid-prep-scene.mjs?v=2.46.0-hero-stage")
     .then(async mod=>{
       if(session.screen!=="prep" || !host.isConnected)return;
       const view=await mod.mountRaidPrepScene(host);
@@ -4107,7 +4107,9 @@ function markSeenItems(ids){
   if(!S.seenItems){ S.seenItems = {}; [...Object.keys(S.stash || {}), ...Object.keys(S.armory || {})].forEach(k => S.seenItems[k] = 1); }
   const fresh = [];
   ids.forEach(id => { if(isInfoItem(id) && !S.seenItems[id]){ S.seenItems[id] = 1; fresh.push(id); } });
-  if(fresh.length && ftueOver()){ S.itemInfoQueue = (S.itemInfoQueue || []).concat(fresh).slice(-6); }
+  // Loot feel (20 Dec 2026): quiet rarities get no New find card unless the next goal or tracked quest needs them.
+  const quiet = D.lootFeel?.quietRarities || [], card = fresh.filter(id => !quiet.includes(ITEMS[id]?.rarity) || /\((next goal|tracked quest)\)$/.test(newFindUses(id).first?.label || ""));
+  if(card.length && ftueOver()){ S.itemInfoQueue = (S.itemInfoQueue || []).concat(card).slice(-6); }
   return fresh;
 }
 // DEAD AIR 2: the recording plays at home once after it is first brought back (before any New find card),

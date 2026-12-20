@@ -266,7 +266,7 @@ function boot(seedSave, calls, artMode = "success", requests = []){
   w.eval(fs.readFileSync(path + "/save-slots.js", "utf8"));
   for(const s of FILES) w.eval(fs.readFileSync(path + "/" + s, "utf8"));
   w.eval(fs.readFileSync(path + "/app.js", "utf8") +
-    ";window.T={state:()=>S,ingestRaidResult,migrateBitCardsSeen,maybeShowFirstDeathCard,freshState,fabricatorCutsceneBeat,showHomecomingSummary,closeAllPopups,fabCraftHtml,craftConfirmHtml,vestGuaranteeNeed,BIT_CUTSCENES,MODS,D,ITEMS,trackedGoalHtml,maybeShowItemInfo,newFindUses,newFindUsesHtml,pendingSystemIntros};");
+    ";window.T={state:()=>S,ingestRaidResult,migrateBitCardsSeen,maybeShowFirstDeathCard,freshState,fabricatorCutsceneBeat,showHomecomingSummary,closeAllPopups,fabCraftHtml,craftConfirmHtml,vestGuaranteeNeed,BIT_CUTSCENES,MODS,D,ITEMS,trackedGoalHtml,maybeShowItemInfo,newFindUses,newFindUsesHtml,pendingSystemIntros,markSeenItems};");
   // Historical flow remains supported for profiles already introduced to quests.
   w.T.state().ftuePath = false;
   return w;
@@ -719,6 +719,20 @@ for(const mode of ["success", "error", "stall"]){
   w.T.migrateBitCardsSeen(raw);assert.equal(raw.bitCardsSeen.new_find,true,"past finds suppress the new explanation");
   const pending={modules:{},bitCardsSeen:{},seenItems:{polymer_plate:1},itemInfoQueue:["polymer_plate"]};
   w.T.migrateBitCardsSeen(pending);assert.equal(pending.bitCardsSeen.new_find,undefined,"queued but unseen item still gets explanation");
+  w.close();
+}
+
+// Loot feel (20 Dec 2026): quiet (common) finds get no New find card unless the next goal or tracked quest needs them.
+{
+  const w=boot(null,[]),st=w.T.state();
+  st.ftueComplete=true;st.introSeen=true;st.tracked=null;st.seenItems={};st.itemInfoQueue=[];st.beat=99;
+  const quiet=w.T.D.lootFeel.quietRarities;
+  const commonIds=w.T.D.items.filter(i=>quiet.includes(i.rarity)).map(i=>i.id),loud=w.T.D.items.find(i=>i.id==="power_relay");
+  w.T.markSeenItems([...commonIds,loud.id]);
+  assert(st.itemInfoQueue.includes(loud.id),"a rare find still gets its card");
+  for(const id of st.itemInfoQueue)if(quiet.includes(w.T.ITEMS[id].rarity))
+    assert.match(w.T.newFindUses(id).first?.label||"",/\((next goal|tracked quest)\)$/,id+" only queued because the goal needs it");
+  assert(commonIds.filter(id=>st.seenItems[id]&&!st.itemInfoQueue.includes(id)).length>0,"quiet finds are marked seen without a card");
   w.close();
 }
 
