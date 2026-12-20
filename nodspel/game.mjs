@@ -2107,10 +2107,10 @@ function flushHitstopActions(){
   if(tool&&!toolBlocked())throwToolAt(tool);
   if(kit)useKit();
 }
-function fire(tap=false,focus=focusShot(tap)){
+function fire(tap=false,focus=typeof focusShot==='function'?focusShot(tap):null){ // typeof: tests run fire() standalone
   // Robert, 20 Dec 2026: "skip tap to shoot, it hits too well". In Focus mode a tap does not fire: every shot is
   // aimed by a drag. Classic keeps tap-to-auto-aim as the baseline to compare against.
-  if(tap&&aimMode==='focus'){if(!focusTapHinted){focusTapHinted=true;notice('DRAG TO AIM · HOLD TO FOCUS',1600);}return;}
+  if(tap&&typeof aimMode!=='undefined'&&aimMode==='focus'){if(!focusTapHinted){focusTapHinted=true;notice('DRAG TO AIM · HOLD TO FOCUS',1600);}return;}
   if(typeof replayGate==='function'&&replayGate('fire',!!tap))return;
   if(typeof NET!=='undefined'&&NET){coopFire(tap);return;} // co-op: the server fires (typeof keeps this function usable standalone in tests)
   if(round?.hitstopUntil!=null&&!tutorialOpen&&!round.over&&!resultPending&&$('#inventory').hidden){pendingShot={direction:{...aim},tap,focus};return;}
