@@ -2,14 +2,14 @@
 // through a fixed-size pool, so the shader light count is small and never changes during a raid.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createRound} from '../round.js?v=2.49.0';
-import {qualitySettings} from '../art.js?v=2.49.0';
+import {createRound} from '../round.js?v=2.50.0';
+import {qualitySettings} from '../art.js?v=2.50.0';
 
 const visiblePointLights=root=>{const out=[];root.traverse(o=>{if(!o.isPointLight)return;for(let p=o;p;p=p.parent)if(!p.visible)return;out.push(o);});return out;};
 
 test('a level with more lamps than the budget shades a fixed pool instead of every lamp',async()=>{
   const THREE=await import('../vendor/three.module.js');
-  const {buildWorld}=await import('../world.js?v=2.49.0');
+  const {buildWorld}=await import('../world.js?v=2.50.0');
   const round=createRound('light-budget',0),budget=3;
   const scene=new THREE.Scene(),world=buildWorld(round.level,scene,{quality:'high',lightBudget:budget});
   try{
