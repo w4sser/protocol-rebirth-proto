@@ -11,9 +11,9 @@
 //                 |                                      |
 //   BARRACKS -- EXIT (extract)                   AMMO STORAGE (keeper)
 // DEAD AIR 2: the Barracks and Ammo Storage are optional side rooms (docs/dead-air.md).
-import '../data/raid-dead-air.js?v=2.43.1';
-import {RULES,makeDrum,randomFromSeed,pickWeighted} from './levels.js?v=2.43.1';
-import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,HIGH} from './infiltrate-level.js?v=2.43.1';
+import '../data/raid-dead-air.js?v=2.44.0';
+import {RULES,makeDrum,randomFromSeed,pickWeighted} from './levels.js?v=2.44.0';
+import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,HIGH} from './infiltrate-level.js?v=2.44.0';
 
 export const DEAD_AIR=globalThis.DATA.raidDeadAir;
 export const DEAD_AIR_LEVEL='deadair';
@@ -140,7 +140,9 @@ function enemies(){
   // spindle (dead-air.js wakes them). Then they pace the barracks; the corridor to the exit stays clear.
   const B=DEAD_AIR.barracks,lanes=[[{x:-12.8,z:11},{x:-6.4,z:11}],[{x:-6.4,z:13.8},{x:-12.8,z:13.8}]];
   const sleepers=lanes.slice(0,B.sleepers).map((l,i)=>({...patrol(`deadair-sleeper-${i+1}`,l[0],l[1]),health:B.health,maxHealth:B.health,deadAirRoom:'barracks',deadAirDormant:true}));
-  return [turret,generator,patrol('deadair-patrol-a',{x:23.4,z:-5.8},{x:23.4,z:5.1}),patrol('deadair-patrol-b',{x:25.6,z:5.6},{x:31.6,z:5.6}),keeper,...sleepers];
+  // The hall patrol (data: DEAD_AIR.hallPatrol): crosses the hall north of the cover crate, facing the approach door.
+  const hall=(DEAD_AIR.hallPatrol?.count??0)>0?[{...patrol('deadair-hall',{x:10.6,z:-3.2},{x:4.2,z:-3.2}),deadAirRoom:'hall'}]:[];
+  return [...hall,turret,generator,patrol('deadair-patrol-a',{x:23.4,z:-5.8},{x:23.4,z:5.1}),patrol('deadair-patrol-b',{x:25.6,z:5.6},{x:31.6,z:5.6}),keeper,...sleepers];
 }
 
 function build(seed='deadair'){

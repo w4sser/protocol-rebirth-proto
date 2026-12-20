@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createFtuePopups,tickFtuePopups,popupView,FTUE_POPUP_TIMED_MS,FTUE_POPUP_DELAY_MS} from '../ftue-popups.js?v=2.43.1';
+import {createFtuePopups,tickFtuePopups,popupView,FTUE_POPUP_TIMED_MS,FTUE_POPUP_DELAY_MS} from '../ftue-popups.js?v=2.44.0';
 
 const step=s=>popupView(s)?.step??null;
 
