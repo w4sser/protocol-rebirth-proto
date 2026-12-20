@@ -145,6 +145,7 @@ export function fireAimedWeapon(weapon,round,position,direction,now,obstacles,mo
   shot.tap=!!tap;
   if(tap)shot.remaining*=RULES.shooting.tapRangeMul;
   shot.aimAssisted=!focused&&!!assisted.target;
+  shot.focused=focused; // no homing either: a focus shot goes exactly where the cone put it
   if(rule.pellets>1)fanPellets(weapon,shot,rule,assisted.target?Math.hypot(assisted.target.x-position.x,assisted.target.z-position.z):shot.remaining);
   return shot;
 }
@@ -219,7 +220,7 @@ export function stepWeapon(weapon,round,now,dt,obstacles){
   for(let i=weapon.projectiles.length-1;i>=0;i--){
     const b=weapon.projectiles[i];
     const shotObstacles=playerShotObstacles(b.origin??b,obstacles);
-    if(!b.resolved&&!b.aimAssisted&&!b.tap)steerShot(b,round.level.enemies,shotObstacles,weaponRule(weapon),dt);
+    if(!b.resolved&&!b.aimAssisted&&!b.tap&&!b.focused)steerShot(b,round.level.enemies,shotObstacles,weaponRule(weapon),dt);
     const distance=Math.min(b.remaining,weaponRule(weapon).bulletSpeed*dt);
     const end=hotShotEnd;end.x=b.x+b.dx*distance;end.z=b.z+b.dz*distance;
     const hit=b.resolved?null:weaponHit(b,end,shotObstacles,shotTargets(round.level,b.sourceId),weaponRule(weapon));

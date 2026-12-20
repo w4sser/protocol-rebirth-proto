@@ -25,7 +25,7 @@ test('a focused shot ignores aim assist, stays inside its cone, and full focus d
   const ang=s=>Math.abs(Math.atan2(s.dz,s.dx))*180/Math.PI;
   assert.ok(assistAim(pos,dir,round.level.enemies,[],RULES.weapon,false).target,'classic assist would snap to it');
   assert.ok(!focused.aimAssisted&&ang(focused)<=F.minSpreadDeg+1e-6,'focus leaves inside its own cone');
-  assert.equal(focused.focusCrit,true);assert.equal(focused.damageScale,F.critDamageMul);
+  assert.equal(focused.focusCrit,true);assert.equal(focused.focused,true,'no homing on a focus shot');assert.equal(focused.damageScale,F.critDamageMul);
   const wide=fireAimedWeapon(createWeapon(),round,pos,dir,10,[],false,false,{halfDeg:F.maxSpreadDeg,crit:false,critMul:2});
   assert.ok(!wide.focusCrit&&wide.damageScale==null&&ang(wide)<=F.maxSpreadDeg+1e-6);
 });
