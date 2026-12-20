@@ -57,7 +57,7 @@ export const RULES=[
    check(c={}){const game=c.gameSrc??read('nodspel/game.mjs'),audio=c.raidAudioSrc??read('nodspel/audio.js'),ready=c.readySrc??read('nodspel/audio-ready.js');const out=[];
      const wait=game.indexOf('await waitForRaidAudio();'),start=game.indexOf("reset(new URLSearchParams(location.search).get('seed'));camera");
      if(wait<0||start<wait||!game.includes('event.stopImmediatePropagation()'))out.push('raid must block input and wait for combat decoding before initial reset');
-     // 2.46.0 tempo: a raid held by the Ready card may be built while audio decodes, but the boot loader (which
+     // 2.47.0 tempo: a raid held by the Ready card may be built while audio decodes, but the boot loader (which
      // covers the card) must then wait for the audio, so the first fight still cannot race the decode.
      if(game.includes('earlyRaid')&&!/bootLoadsSettled\(now\)&&raidAudioSettled&&/.test(game))out.push('an early-built raid must keep the boot loader up until combat audio is decoded');
      if(!audio.includes('prepareCombatAudio(audio)')||!audio.includes('audio.sfxWaitMs=config.raidSfxWaitMs')||!ready.includes('Promise.race([ready,')||!ready.includes('while(!audio.decodedFiles.has(file))'))out.push('combat readiness needs a cap, continuing retries and a bounded pending SFX queue');return out;}},
@@ -656,7 +656,7 @@ export const RULES=[
   {id:'depth-nodes-no-collider',pr:'v2.28.66 depth-nav-aim',why:"Robert 22 Nov 2026 playtest (CONTROL ROOM screenshot): a leftover Node Raid node pad blocked the player and bullets in a Depth Area. setCollisions() in game.mjs built a 1.4x1.4 collider for every round.level.nodes entry unconditionally, with no depth-aware guard, even though the same obstacle list also gates the player's shots.",
    check(ctx={}){const game=ctx.gameSrc??read('nodspel/game.mjs');const out=[];
      if(!/playerSolids=\[\.\.\.solids,\.\.\.\(round\.level\.depth\?\[\]:round\.level\.nodes\.map\(n=>\(\{x:n\.x,z:n\.z,w:1\.4,d:1\.4\}\)\)\)/.test(game))out.push('nodspel/game.mjs: setCollisions must skip node colliders entirely while round.level.depth is set');
-     if(!/fireAimedWeapon\(weapon,round,position,direction,clock,playerSolids,playerMoving,tap\)/.test(game))out.push('nodspel/game.mjs: fire() must still trace shots against the same playerSolids list (one source of truth for movement and bullets)');
+     if(!/fireAimedWeapon\(weapon,round,position,direction,clock,playerSolids,playerMoving,tap(,focus)?\)/.test(game))out.push('nodspel/game.mjs: fire() must still trace shots against the same playerSolids list (one source of truth for movement and bullets)');
      return out;}},
   {id:'depth-extract-no-collider',pr:'v2.28.75 depth-collision-sfx (t451u item 4)',why:"Robert 24 Nov 2026 Depth Raid playtest: setCollisions() still pushed a 2x0.22 solid onto every unopened Depth extract/exit pad -- a walk-blocker. Depth extract points must always be walk-through, open or closed; the beam/extract interaction is a radius check elsewhere (depthExtractOpen in world.js, inDepthExtract), never a physical collider.",
    check(ctx={}){const game=ctx.gameSrc??read('nodspel/game.mjs');const out=[];

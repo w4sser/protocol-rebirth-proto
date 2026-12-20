@@ -534,3 +534,5 @@ body.raid-paused :is(.hud,.bag-panel,.controls,.level-corner,#dash,#bit-distract
 /* Co-op (docs/multiplayer-plan.md): squad status banner over the raid. */
 .area-notice.coop-banner{top:50%;transform:translate(-50%,-50%);background:var(--ad-ink);border-color:var(--ad-bit);color:var(--ad-bone);padding:12px 18px;font-size:14px;letter-spacing:.08em;z-index:60}
 .area-notice.coop-banner.fatal{border-color:var(--ad-danger);pointer-events:auto;cursor:pointer}
+/* Focus cone aim mode (20 Dec 2026): the aim thumb lights bone-white at full focus, the moment a release is a focused hit. */
+.stick.focused .thumb{box-shadow:0 0 0 2px var(--ad-bone),0 0 14px color-mix(in srgb,var(--ad-bone) 70%,transparent)}
