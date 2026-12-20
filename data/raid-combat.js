@@ -26,6 +26,9 @@ RAID_COMBAT_ROOT.DATA.raidCombat = Object.freeze({
   // minSpreadDeg over focusMs (slower while walking: moveFocusMul). Release fires inside the cone with NO aim
   // assist. At critAt or more of full focus the shot is a focused hit: damage x critDamageMul. A tap (no drag)
   // does not fire in Focus mode (Robert: tap hit too well). Switch in Paused / Settings > Aim.
-  focus: Object.freeze({maxSpreadDeg:14, minSpreadDeg:1.2, focusMs:650, moveFocusMul:.35, critAt:.95, critDamageMul:2}),
+  focus: Object.freeze({maxSpreadDeg:14, minSpreadDeg:1.2, focusMs:650, moveFocusMul:.35, critAt:.95, critDamageMul:2,
+    // Shooting test 3, impact (20 Dec 2026): a focused hit that does not kill shoves the enemy harder and staggers
+    // it back critKnockback metres (its windup is broken, it cannot fire for staggerMs), with a longer hitstop and a heavier shake.
+    critKnockback:.6, staggerMs:450, hitstopMs:90, shake:Object.freeze({distance:.2, ms:160})}),
   turretFanDegrees: [-15, 0, 15]
 });

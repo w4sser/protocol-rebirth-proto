@@ -4,7 +4,7 @@
 // Input file (v1): {v, seed, area, ticks, inputs:[{tick, action, data}]}
 //   move {x,z} and aim {x,z} hold until the next move/aim; fire, tap, dash, heal act on their tick only.
 // Result: {ticks, over, reason, hash, hashes:[[tick,hash]...]} with a state hash every HASH_TICKS ticks.
-import {createRaidSim,stepRaidSim,emptyInput,simDigest,TICK_HZ} from './raid-sim.mjs?v=2.47.0';
+import {createRaidSim,stepRaidSim,emptyInput,simDigest,TICK_HZ} from './raid-sim.mjs?v=2.48.0';
 
 export const SIM_REPLAY_VERSION=1;
 export const HASH_TICKS=60;
