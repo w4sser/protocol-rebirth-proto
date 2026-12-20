@@ -1,10 +1,10 @@
 // @hot stepWeapon assistAim playerShotObstacles steerShot
-import {audioEvent} from './audio.js?v=2.47.0';
-import {nextRandom} from './raid-rng.js?v=2.47.0';
-import {PERKS,perkState,hasPerk,logCombat,reloadInterval} from './perks.js?v=2.47.0';
-import {RULES} from './levels.js?v=2.47.0';
-import {traceTargets,movePlayer,aimConePoints,shotContact} from './physics.mjs?v=2.47.0';
-import {activateNode,hitEnemy,tickRound,alertEnemy,detonateDrum,shootJunction,shootShelf} from './round.js?v=2.47.0-ftue-opening-v1';
+import {audioEvent} from './audio.js?v=2.48.0';
+import {nextRandom} from './raid-rng.js?v=2.48.0';
+import {PERKS,perkState,hasPerk,logCombat,reloadInterval} from './perks.js?v=2.48.0';
+import {RULES} from './levels.js?v=2.48.0';
+import {traceTargets,movePlayer,aimConePoints,shotContact} from './physics.mjs?v=2.48.0';
+import {activateNode,hitEnemy,tickRound,alertEnemy,detonateDrum,shootJunction,shootShelf} from './round.js?v=2.48.0-ftue-opening-v1';
 
 // Lean over only the low cover beside the original shooter, never cover near a flying bullet.
 export function playerShotObstacles(origin,obstacles){
@@ -81,7 +81,11 @@ function applyWeaponHit(weapon,round,hit,now,dir=null,obstacles=[],shot=null){
   if(changed&&shot?.ricochet)logCombat(round,{kind:'perk',perk:'ricochet',at:now,shotId:shot.logId,text:`Ricochet: ${Math.max(0,before-enemy.health)} damage (${enemy.id}).`});
   if(changed&&!shot?.ricochet&&hasPerk(round,'ricochet'))bounceRicochet(weapon,round,enemy,rule,now,shot,obstacles);
   if(round.enemiesDefeated>kills){if(hasPerk(round,'chain'))perkState(round).chain=true;const refill=Math.min(rule.capacity-weapon.ammo,weapon.reserve,RULES.killReward.ammo);weapon.ammo+=refill;weapon.reserve-=refill;if(weapon.ammo===rule.capacity||weapon.reserve===0)weapon.reloadAt=null;}
-  if(changed&&dir)knockEnemy(round,round.level.enemies.find(e=>e.id===hit.target.id),dir,rule,obstacles,now);
+  const focusHit=changed&&!!shot?.focusCrit,F=RULES.shooting.focus;
+  if(focusHit&&round.hitFeel)round.hitFeel.focus=true; // game.mjs: heavier hitstop + shake for this hit
+  if(changed&&dir)knockEnemy(round,round.level.enemies.find(e=>e.id===hit.target.id),dir,focusHit?{...rule,knockback:Math.max(rule.knockback??0,F.critKnockback)}:rule,obstacles,now);
+  // A focused hit that does not kill staggers: the windup is broken and it holds fire (combat.js honours stunnedUntil).
+  if(focusHit&&enemy&&enemy.health>0&&enemy.type!=='generator'){enemy.stunnedUntil=Math.max(enemy.stunnedUntil??0,now+F.staggerMs);enemy.staggeredAt=now;}
   return changed;
 }
 // Launch once from the struck enemy. Collision uses current positions on later frames.

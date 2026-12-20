@@ -29,3 +29,24 @@ test('a focused shot ignores aim assist, stays inside its cone, and full focus d
   const wide=fireAimedWeapon(createWeapon(),round,pos,dir,10,[],false,false,{halfDeg:F.maxSpreadDeg,crit:false,critMul:2});
   assert.ok(!wide.focusCrit&&wide.damageScale==null&&ang(wide)<=F.maxSpreadDeg+1e-6);
 });
+
+// Shooting test 3, impact: a focused hit that does not kill shoves and staggers; a plain hit does neither.
+import '../../data/items.js';import '../../data/raid-dead-air.js';
+import {stepWeapon} from '../weapon.js';
+import {initDepthRound} from '../depth-raid.js';
+test('a focused hit shoves the enemy back and staggers it; a plain hit does not',()=>{
+  const run=crit=>{
+    const round=createRound('impact',0);initDepthRound(round,true,0,{deadAir:true});
+    const w=createWeapon(),e=round.level.enemies.find(x=>x.id==='deadair-hall');
+    round.level.enemies=[e];Object.assign(e,{x:11,z:0,patrol:null,health:10,aggro:true,facing:-Math.PI/2});
+    fireAimedWeapon(w,round,{x:7,z:0},{x:1,z:0},10,round.level.walls,false,false,{halfDeg:0,crit,critMul:F.critDamageMul});
+    for(let t=26;t<600;t+=16)stepWeapon(w,round,t,.016,round.level.walls);
+    return {e,feel:round.hitFeel};
+  };
+  const hit=run(true),plain=run(false);
+  assert.ok(hit.e.health<10&&plain.e.health<10,'both hit');
+  assert.ok(10-hit.e.health>10-plain.e.health,'focused hit does more damage');
+  assert.ok(hit.e.x>11+F.critKnockback*.9,'focused hit shoves');assert.ok(Math.abs(plain.e.x-11)<1e-6,'plain hit does not');
+  assert.ok(hit.e.stunnedUntil>0&&!plain.e.stunnedUntil,'focused hit staggers');
+  assert.equal(hit.feel.focus,true);assert.ok(!plain.feel.focus);
+});
