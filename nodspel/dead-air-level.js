@@ -11,9 +11,9 @@
 //                 |                                      |
 //   BARRACKS -- EXIT (extract)                   AMMO STORAGE (keeper)
 // DEAD AIR 2: the Barracks and Ammo Storage are optional side rooms (docs/dead-air.md).
-import '../data/raid-dead-air.js?v=2.41.4';
-import {RULES,makeDrum,randomFromSeed,pickWeighted} from './levels.js?v=2.41.4';
-import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,HIGH} from './infiltrate-level.js?v=2.41.4';
+import '../data/raid-dead-air.js?v=2.42.0';
+import {RULES,makeDrum,randomFromSeed,pickWeighted} from './levels.js?v=2.42.0';
+import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,HIGH} from './infiltrate-level.js?v=2.42.0';
 
 export const DEAD_AIR=globalThis.DATA.raidDeadAir;
 export const DEAD_AIR_LEVEL='deadair';
@@ -147,15 +147,16 @@ function build(seed='deadair'){
   const floors=[...DA_ROOMS.map(r=>({...rect(r),name:r.name,depthArea:1})),...DA_CORRIDORS.map(c=>({...rect(c),name:'CORRIDOR',depthArea:1}))];
   const walls=[...DA_ROOMS.flatMap(roomWalls),...DA_CORRIDORS.flatMap(c=>c.walls.map(([a,b,c2,d])=>box(a,b,c2,d,HIGH)))];
   const corridors=DA_CORRIDORS.map(c=>({...rect(c),id:c.id,width:INFIL_LW,depthArea:1}));
+  // Crate spots per room, best (most guarded) first; DEAD_AIR.crates says how many each room fills.
+  const spots={approach:[[-4.6,-3.6]],workshop:[[11.6,-13.4],[8.8,-19.6],[3.4,-19.6]],relay:[[32.6,6.4]],
+    radio:[[36.2,-22.8],[24.4,-22.8],[24,-13.6]],barracks:[[-6.2,9.4],[-12.6,9.4]],ammo:[[26,21],[22.2,20.8],[29.6,13.6]]};
+  const crates=Object.entries(spots).flatMap(([room,list])=>list.slice(0,DEAD_AIR.crates?.[room]??list.length)
+    .map(([x,z])=>Object.assign(roomLoot(rng,room,x,z),{marked:true,source:`CACHE · ${DA_ROOMS.find(r=>r.id===room).name}`})));
   const lootBoxes=[
-    loot(-12.6,3.4,'ammo_pack'),roomLoot(rng,'approach',-4.6,-3.6),
-    loot(1.8,-12.6,'ammo_pack'),roomLoot(rng,'workshop',3.4,-19.6),roomLoot(rng,'workshop',8.8,-19.6),roomLoot(rng,'workshop',11.6,-13.4),loot(13.8,-15,'medkit'),
-    roomLoot(rng,'relay',32.6,6.4),
+    loot(-12.6,3.4,'ammo_pack'),loot(13.8,-15,'medkit'),
     loot(30,-17.6,DEAD_AIR.missionItem,{missionItem:true,marked:true,revealed:true,source:'RECORDING · BRING IT HOME',lootRoom:'radio'}),
-    roomLoot(rng,'radio',24.4,-22.8),roomLoot(rng,'radio',36.2,-22.8),roomLoot(rng,'radio',24,-13.6),
-    // DEAD AIR 2 side rooms: never on the way, always a choice.
-    roomLoot(rng,'barracks',-12.6,9.4),roomLoot(rng,'barracks',-6.2,9.4),loot(-13.4,15.6,'medkit'),
-    loot(29.6,20.8,'ammo_pack'),roomLoot(rng,'ammo',22.2,20.8),roomLoot(rng,'ammo',29.6,13.6),roomLoot(rng,'ammo',26,21),
+    loot(-13.4,15.6,'medkit'),loot(29.6,20.8,'ammo_pack'),
+    ...crates,
   ];
   // Rolled now (seeded), released into lootBoxes only when the barracks wake (dead-air.js).
   const strongboxes=[[-11.2,16.3],[-4.6,15.8]].slice(0,DEAD_AIR.barracks.strongboxes).map(([x,z])=>roomLoot(rng,'strongbox',x,z));

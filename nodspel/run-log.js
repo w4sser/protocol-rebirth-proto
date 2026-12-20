@@ -40,7 +40,7 @@ export function touchSession(now,storage=globalThis.localStorage,newId=()=>Strin
 }
 
 // One raid's record. mode: 'depth'|'node'|'deadair'|'infiltrate'. area: e.g. 'bunker'. device:
-// buildDeviceInfo() output. session (optional, v2.41.4+): {rid,sid,prevSid,start,startedAt} where rid is
+// buildDeviceInfo() output. session (optional, v2.42.0+): {rid,sid,prevSid,start,startedAt} where rid is
 // a random id unique to this raid (raidId is the seed, which FTUE retries reuse), start is 'voluntary'
 // or 'auto_retry' and startedAt is wall-clock ms. Records without it stay valid (older builds).
 export function createRunLog({v,raidId,seed,mode,ftue=false,area='bunker',device={},session=null}={}){
