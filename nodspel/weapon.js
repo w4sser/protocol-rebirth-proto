@@ -1,10 +1,10 @@
 // @hot stepWeapon assistAim playerShotObstacles steerShot
-import {audioEvent} from './audio.js?v=2.48.0';
-import {nextRandom} from './raid-rng.js?v=2.48.0';
-import {PERKS,perkState,hasPerk,logCombat,reloadInterval} from './perks.js?v=2.48.0';
-import {RULES} from './levels.js?v=2.48.0';
-import {traceTargets,movePlayer,aimConePoints,shotContact} from './physics.mjs?v=2.48.0';
-import {activateNode,hitEnemy,tickRound,alertEnemy,detonateDrum,shootJunction,shootShelf} from './round.js?v=2.48.0-ftue-opening-v1';
+import {audioEvent} from './audio.js?v=2.49.0';
+import {nextRandom} from './raid-rng.js?v=2.49.0';
+import {PERKS,perkState,hasPerk,logCombat,reloadInterval} from './perks.js?v=2.49.0';
+import {RULES} from './levels.js?v=2.49.0';
+import {traceTargets,movePlayer,aimConePoints,shotContact} from './physics.mjs?v=2.49.0';
+import {activateNode,hitEnemy,tickRound,alertEnemy,detonateDrum,shootJunction,shootShelf} from './round.js?v=2.49.0-ftue-opening-v1';
 
 // Lean over only the low cover beside the original shooter, never cover near a flying bullet.
 export function playerShotObstacles(origin,obstacles){

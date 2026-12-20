@@ -30,5 +30,8 @@ RAID_COMBAT_ROOT.DATA.raidCombat = Object.freeze({
     // Shooting test 3, impact (20 Dec 2026): a focused hit that does not kill shoves the enemy harder and staggers
     // it back critKnockback metres (its windup is broken, it cannot fire for staggerMs), with a longer hitstop and a heavier shake.
     critKnockback:.6, staggerMs:450, hitstopMs:90, shake:Object.freeze({distance:.2, ms:160})}),
+  // Shooting test 2, Auto (Archero / Survivor.io style, 20 Dec 2026): moving never fires; standing still for settleMs
+  // fires at the nearest awake enemy in range and line of sight, at the weapon's own rate. The aim stick does nothing.
+  autoFire: Object.freeze({settleMs:150}),
   turretFanDegrees: [-15, 0, 15]
 });

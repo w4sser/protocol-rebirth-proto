@@ -1,7 +1,8 @@
 // Shooting test modes (Robert / Magnus, 20 Dec 2026: drag-aim felt like a rail shooter). Pure logic + the
 // settings row; game.mjs owns input and rendering. Modes: 'classic' (aim assist, today's game) and 'focus'
-// (hold to narrow a cone, release fires inside it with no assist; data: DATA.raidCombat.focus).
-export const AIM_MODES=Object.freeze(['classic','focus']);
+// (hold to narrow a cone, release fires inside it with no assist; data: DATA.raidCombat.focus) and 'auto'
+// (stand still to fire at the nearest enemy; data: DATA.raidCombat.autoFire).
+export const AIM_MODES=Object.freeze(['classic','focus','auto']);
 const KEY='pr.aimMode';
 export function readAimMode(storage=globalThis.localStorage){
   try{const v=storage?.getItem(KEY);return AIM_MODES.includes(v)?v:'classic';}catch{return 'classic';}
@@ -19,10 +20,20 @@ export function createAimModeUI({document,container,get,set}){
   const group=document.createElement('fieldset');group.className='quality-settings';
   const legend=document.createElement('legend');legend.textContent='Aim';group.append(legend);
   const row=document.createElement('div');row.className='quality-row';
-  const labels={classic:'Classic',focus:'Focus cone'},buttons=AIM_MODES.map(mode=>{
+  const labels={classic:'Classic',focus:'Focus cone',auto:'Auto (stand still)'},buttons=AIM_MODES.map(mode=>{
     const b=document.createElement('button');b.type='button';b.textContent=labels[mode];b.dataset.mode=mode;
     b.onclick=()=>{set(mode);render();};row.append(b);return b;});
   function render(){for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.mode===get()));}
   render();group.append(row);container.append(group);
   return group;
+}
+// Auto mode target: the nearest awake enemy in range with a clear line (losClear supplied by the caller).
+export function pickAutoTarget(position,enemies,range,losClear){
+  let best=null,bd=Infinity;
+  for(const e of enemies){
+    if(e.kind!=='enemy'||e.health<=0||e.active===false||e.sleeping||e.deadAirDormant||e.type==='generator')continue;
+    const d=Math.hypot(e.x-position.x,e.z-position.z);if(d>range||d>=bd)continue;
+    if(!losClear(e))continue;best=e;bd=d;
+  }
+  return best;
 }
