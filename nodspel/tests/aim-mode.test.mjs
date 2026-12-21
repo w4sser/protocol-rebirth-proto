@@ -69,3 +69,24 @@ test('echo mode picks only what is inside the facing cone',()=>{
   assert.equal(pickConeTarget(p,{x:0,z:1},half,enemies,7,()=>true)?.id,'side');
   assert.equal(pickConeTarget(p,{x:-1,z:0},half,enemies,7,()=>true),null);
 });
+
+// Pierce (Robert 21 Dec 2026): kill-through for every shot, through survivors for a focused one, at most maxTargets.
+test('pierce: a killing shot flies on to the next enemy; a tough one stops it; a focused shot passes survivors; x-kill recorded',()=>{
+  const P=RULES.shooting.pierce;
+  const lane=(healths,focus)=>{
+    const round=createRound('pierce',0);initDepthRound(round,true,0,{deadAir:true});
+    const w=createWeapon(),proto=round.level.enemies.find(x=>x.id==='deadair-hall');
+    round.level.enemies=healths.map((h,i)=>({...proto,id:'p'+i,x:9+i*.9,z:0,patrol:null,health:h,maxHealth:h,aggro:true,facing:-Math.PI/2}));
+    fireAimedWeapon(w,round,{x:7,z:0},{x:1,z:0},10,round.level.walls,false,false,focus);
+    for(let t=26;t<900;t+=16)stepWeapon(w,round,t,.016,round.level.walls);
+    return round;
+  };
+  const swarm=lane([1,1,1,1]);
+  assert.deepEqual(swarm.level.enemies.map(e=>e.health),[0,0,0,1],'three one-hit enemies in a row drop, the fourth is past maxTargets');
+  assert.equal(swarm.multiKill?.count,P.maxTargets);
+  const wall=lane([1,9,1]);
+  assert.deepEqual(wall.level.enemies.map(e=>e.health>0),[false,true,true],'a tough enemy stops a plain shot');
+  assert.ok(!wall.multiKill);
+  const focused=lane([9,1],{halfDeg:0,crit:true,critMul:RULES.shooting.focus.critDamageMul});
+  assert.ok(focused.level.enemies[0].health>0&&focused.level.enemies[1].health===0,'a focused shot passes a survivor and drops the next');
+});

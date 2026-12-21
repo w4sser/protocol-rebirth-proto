@@ -1,10 +1,10 @@
 // @hot stepWeapon assistAim playerShotObstacles steerShot
-import {audioEvent} from './audio.js?v=2.50.0';
-import {nextRandom} from './raid-rng.js?v=2.50.0';
-import {PERKS,perkState,hasPerk,logCombat,reloadInterval} from './perks.js?v=2.50.0';
-import {RULES} from './levels.js?v=2.50.0';
-import {traceTargets,movePlayer,aimConePoints,shotContact} from './physics.mjs?v=2.50.0';
-import {activateNode,hitEnemy,tickRound,alertEnemy,detonateDrum,shootJunction,shootShelf} from './round.js?v=2.50.0-ftue-opening-v1';
+import {audioEvent} from './audio.js?v=2.51.0';
+import {nextRandom} from './raid-rng.js?v=2.51.0';
+import {PERKS,perkState,hasPerk,logCombat,reloadInterval} from './perks.js?v=2.51.0';
+import {RULES} from './levels.js?v=2.51.0';
+import {traceTargets,movePlayer,aimConePoints,shotContact} from './physics.mjs?v=2.51.0';
+import {activateNode,hitEnemy,tickRound,alertEnemy,detonateDrum,shootJunction,shootShelf} from './round.js?v=2.51.0-ftue-opening-v1';
 
 // Lean over only the low cover beside the original shooter, never cover near a flying bullet.
 export function playerShotObstacles(origin,obstacles){
@@ -215,7 +215,7 @@ function segmentPointDistance(a,b,p){
 // v2.22.4 hot-path scratch for stepWeapon (weaponHit/traceTargets only read these).
 const NO_TARGETS=Object.freeze([]),hotShotEnd={x:0,z:0},hotShotTargets=[],hotOneTarget=[null];
 function oneTarget(t){hotOneTarget[0]=t;return hotOneTarget;}
-function shotTargets(level,sourceId){const out=hotShotTargets;out.length=0;for(const t of level.shelves??[])if(t.id!==sourceId&&!t.active&&t.tipAt==null)out.push(t);for(const t of level.junctions??[])if(t.id!==sourceId)out.push(t);for(const t of level.nodes)if(t.id!==sourceId)out.push(t);for(const t of level.enemies)if(t.id!==sourceId)out.push(t);for(const t of level.barrels??[])if(t.id!==sourceId&&!t.active)out.push(t);return out;}
+function shotTargets(level,sourceId,skip=null){const out=hotShotTargets;out.length=0;for(const t of level.shelves??[])if(t.id!==sourceId&&!t.active&&t.tipAt==null)out.push(t);for(const t of level.junctions??[])if(t.id!==sourceId)out.push(t);for(const t of level.nodes)if(t.id!==sourceId)out.push(t);for(const t of level.enemies)if(t.id!==sourceId&&!skip?.includes(t.id))out.push(t);for(const t of level.barrels??[])if(t.id!==sourceId&&!t.active)out.push(t);return out;}
 export function stepWeapon(weapon,round,now,dt,obstacles){
   tickRound(round,now);
   if(round.over){weapon.projectiles.length=0;return false;}
@@ -227,7 +227,7 @@ export function stepWeapon(weapon,round,now,dt,obstacles){
     if(!b.resolved&&!b.aimAssisted&&!b.tap&&!b.focused)steerShot(b,round.level.enemies,shotObstacles,weaponRule(weapon),dt);
     const distance=Math.min(b.remaining,weaponRule(weapon).bulletSpeed*dt);
     const end=hotShotEnd;end.x=b.x+b.dx*distance;end.z=b.z+b.dz*distance;
-    const hit=b.resolved?null:weaponHit(b,end,shotObstacles,shotTargets(round.level,b.sourceId),weaponRule(weapon));
+    const hit=b.resolved?null:weaponHit(b,end,shotObstacles,shotTargets(round.level,b.sourceId,b.pierceIds),weaponRule(weapon));
     // A shot that whizzes close by but does not connect still gives away the shooter: an idle/patrolling
     // enemy that was not yet aggro reacts to the near miss, same as being hit (combat.js reads nearMissAt).
     // Wait until it passes the enemy; an approaching hit must keep its unaware bonus.
@@ -235,10 +235,25 @@ export function stepWeapon(weapon,round,now,dt,obstacles){
     b.remaining=Math.max(0,b.remaining-distance);
     if(hit || b.remaining===0){
       const contact=hit&&round.feedback?shotContact(b,end,hit,shotObstacles):null;
+      const killsBefore=round.enemiesDefeated;
       // hot-ok: impact direction only on a hit
       const applied=applyWeaponHit(weapon,round,hit,now,{x:b.dx,z:b.dz},obstacles,b.resolved?null:b);
       if(contact)round.feedback.impact(contact.x,contact.z,hit.kind==='enemy'&&applied);
       changed=applied||changed;
+      // Pierce (data: RULES.shooting.pierce): kill-through for every shot, and through survivors for a focused one.
+      if(hit?.kind==='enemy'&&applied&&!b.resolved&&!b.pellet&&!b.ricochet){
+        const P=RULES.shooting.pierce,killed=round.enemiesDefeated>killsBefore;
+        if(killed)b.kills=(b.kills??0)+1;
+        // hot-ok: one small array per shot, only once it hits an enemy
+        (b.pierceIds??=[]).push(hit.target.id);
+        if(b.remaining>0&&b.pierceIds.length<P.maxTargets&&(killed||b.focusCrit)){
+          if(!killed)b.damageScale=(b.damageScale??1)*P.focusFalloff;
+          b.x=end.x;b.z=end.z;continue;
+        }
+      }
+      // Two or more kills from one shot: game.mjs shows "xN" with a longer hitstop and a heavier shake.
+      // hot-ok: only on a multi-kill
+      if((b.kills??0)>=2)round.multiKill={serial:(round.multiKill?.serial??0)+1,count:b.kills,x:end.x,z:end.z,at:now};
       weapon.projectiles.splice(i,1);
     }else{b.x=end.x;b.z=end.z;}
   }
