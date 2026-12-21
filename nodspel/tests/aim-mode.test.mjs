@@ -8,12 +8,17 @@ import {createWeapon,fireAimedWeapon,assistAim} from '../weapon.js';
 import {createRound} from '../round.js';
 
 const F=RULES.shooting.focus;
-test('focus narrows while held, slower while walking, and resets on release',()=>{
+test('focus narrows while held standing still, widens again while moving (by speed), and resets on release',()=>{
   let l=0;for(let t=0;t<F.focusMs;t+=16)l=stepFocus(l,16,true,false,F);
   assert.ok(focusCrit(l,F),'full focus after focusMs');
   assert.ok(Math.abs(focusHalfDeg(1,F)-F.minSpreadDeg)<1e-9&&focusHalfDeg(0,F)===F.maxSpreadDeg);
   let w=0;for(let t=0;t<F.focusMs;t+=16)w=stepFocus(w,16,true,true,F);
-  assert.ok(!focusCrit(w,F)&&w>0,'walking focuses slower');
+  assert.equal(w,0,'running never focuses');
+  let run=1;for(let t=0;t<F.moveSpreadMs;t+=16)run=stepFocus(run,16,true,1,F);
+  assert.equal(run,0,'full speed spreads a full focus back to wide in moveSpreadMs');
+  let step=1;for(let t=0;t<F.moveSpreadMs;t+=16)step=stepFocus(step,16,true,.4,F);
+  assert.ok(step>0&&step<1,'a small step spreads it slower');
+  assert.equal(stepFocus(.5,16,true,F.moveDeadzone*.5,F)>.5,true,'drift inside the deadzone still focuses');
   assert.equal(stepFocus(.8,16,false,false,F),0,'letting go spends it');
   assert.equal(readAimMode({getItem:()=>'nonsense'}),'classic');
 });
