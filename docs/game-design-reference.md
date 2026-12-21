@@ -8,13 +8,13 @@
 
 | Document control | Value |
 | --- | --- |
-| Document status | Living design reference, v4.48 - M41 rewarding and readable enemy-hit feedback|
+| Document status | Living design reference, v4.55 - December 2026 consistency pass (see change log; v4.48 introduced M41) |
 | Prepared / updated | 8 November 2026 |
 | Design owner | Robert Wasser |
 | Audience | Game design, UX, art, engineering, production, and AI-assisted analysis |
 | Repository baseline | `w4sser/protocol-rebirth-proto`, `main`, commit `88a9ac6364d0dcf5463c2a5f700f4817960ecaca` |
 | Prototype version inspected | `2.28.0`; meta save version `15` |
-| Scope | Current short-session PvE design and connected systems; future longer PvP/co-op directions are recorded separately, not specified as implemented modes |
+| Scope | Current short-session PvE design and connected systems. Multiplayer direction (MP1, 12 Dec 2026): co-op first, then PvP extraction; both will exist. Co-op is built, PvP is not started; neither is specified in this reference |
 | Verification | Repository documents and selected implementation/data files inspected. No new end-to-end playtest was performed for this document. |
 | Subsequent owner decisions | [Design Decision Register](design-decisions.md): D1 and D2.1-D2.3 approved for the quick mode; M1 clarifies current scope and future-mode exploration; D1 details and D2.4-D2.7 remain in review |
 
@@ -36,6 +36,8 @@ Where these differ, both are recorded rather than quietly rewriting history. Num
 **D2.1-D2.3 are also approved for the current quick PvE mode:** At least one return extraction is available from the beginning, and the player may extract successfully with an incomplete personal objective. Extraction starts deliberately and uses a short, cancellable countdown while the player can move, aim, and fire. Five seconds is the approved initial test value, not permanent tuning. Nodes, return topology, timer/interruption edge cases, and existing-variant mapping still require review. These approvals do not change the running game by themselves. [D01]
 
 **M1 scope clarification:** The mode being designed now is the fast, short-session experience. Later exploration should consider longer, freer PvP extraction and longer cooperative PvE, potentially without node activation as the organizing activity. "PvE only" therefore describes the current quick mode, not an irreversible product-wide ban on future PvP. No new multiplayer mode is approved for implementation. [D01]
+
+> **Superseded in part by MP1 (12 December 2026):** co-op first, then PvP extraction; both will exist. The text above is kept as the historical M1 record. See [design-decisions.md, MP1](design-decisions.md#mp1--multiplayer-direction-owner-approved-12-december-2026).
 
 **Reading routes:** Read sections 1-4 for the game in one sitting. Read sections 5-12 to understand its systems. For onboarding and UX work, continue with sections 13-14 and the review register in section 18. Read the separate [Design Decision Register](design-decisions.md) for approvals and proposed details. AI tools should also read section 21.
 
@@ -140,6 +142,8 @@ Introduce a system when it helps the player make a meaningful decision. Explain 
 ### Boundaries to preserve
 
 PvE remains the current quick-mode focus. M1 allows later exploration of PvP and longer co-op sessions; it does not insert them into the current implementation scope. Do not add currencies casually. BIT may perform one active assignment at a time. Design proposals that change systems, economy, or player-facing scope require an explicit decision; documenting them does not approve them. [S01] [D01]
+
+> **Superseded in part by MP1 (12 December 2026):** co-op first, then PvP extraction; both will exist. The text above is kept as the historical M1 record. See [design-decisions.md, MP1](design-decisions.md#mp1--multiplayer-direction-owner-approved-12-december-2026).
 
 **APPROVED D1:** Carried and equipped valuable gear is at risk. One Secure Slot unlocks at Vault L1. BIT does not automatically return lost items, and insurance/paid bag recovery are not part of the target core loop. The player can always retry with the free Basic Carbine. D1-A approves one protected item unit, not a stack, occupying ordinary bag capacity; **D1-B allows only ordinary materials/valuables**, excluding weapons/armor (also found or unequipped), tools, consumables and dedicated scouting/mission keys. Exact taxonomy, D1-C mobile/inventory UX and detailed result/edge cases, and **D1-D.1 locks a limited recovery window; D1-D.2 keeps the original raid deadline running in real time even during interruption.** Exact duration, simulation, timeout precedence and technical UX remain open; **D1-D approves resume-when-safe, otherwise one definitive once-only settlement**; **D1-C.2 approves automatic, exactly-once return of the protected unit after a failed raid with clear result feedback and no claim**; **D1-C approves player selection/replacement/clearing and D1-C.1 permits those actions whenever the raid bag is accessible, including near enemies, with no pause or invulnerability**. [D01]
 
@@ -338,6 +342,8 @@ Telegraphs, projectile visibility, impact areas, enemy orientation, and recovery
 ---
 
 ### 5.7 M41 — Rewarding, legible enemy-hit and defeat feedback (owner approved)
+
+> **Clarified 21 December 2026 ([C1](design-decisions.md#c1--combat-feedback-versus-combat-mechanics-clarifies-m41-21-december-2026)):** The honest-feedback principle below is unchanged. Owner-requested *mechanics* (focused-shot damage, stagger, knockback, penetration) are designed rules distinct from cosmetic feedback. The four shooting schemes are experiments awaiting mobile playtesting ([shooting-experiments.md](shooting-experiments.md)); no scheme has been selected.
 
 **APPROVED M41, option A (8 November 2026):** A **validated hit or confirmed enemy defeat** must have **clear, satisfying mobile-readable feedback**: suitable enemy reactions, concise visual and audio impact signals, and an unmistakable defeat outcome. This should complete M39's responsive Operator gunplay and M40's expressive BIT companionship, making the **Basic Carbine feel fun in an ordinary raid**. Roles may vary in presentation strength, but their response must remain understandable and the combat must not depend on purchasing or equipping advanced gear.
 
@@ -1072,6 +1078,8 @@ This is a review register, not permission to implement every item. Explicit appr
 
 **M1 - owner-requested exploration:** The current mode is the quick experience. Later, examine longer, freer PvP extraction with Tarkov as a reference and longer cooperative PvE sessions. Those modes may use objectives other than activating nodes. The owner has not fixed durations, player/team counts, objective structures, or delivery timing. "Free for all" does not settle deathmatch versus extraction, solo versus squads, or the presence of AI. [D01]
 
+> **Superseded in part by MP1 (12 December 2026):** co-op first, then PvP extraction; both will exist. The text above is kept as the historical M1 record. See [design-decisions.md, MP1](design-decisions.md#mp1--multiplayer-direction-owner-approved-12-december-2026).
+
 The world, bunker, BIT, combat, and extraction identity may provide common foundations, but shared progression, cross-mode inventory, reward rates, and loss/protection variations remain undecided. A later mode review must define these alongside revives, loot ownership, team extraction, and interruption handling. Do not quietly allow easy-mode rewards to transfer into another mode, or prohibit such transfer, without deciding the intended relationship. [D01]
 
 This clarification means "PvE only" remains a current quick-mode constraint, not a permanent product-wide prohibition. It does not authorize PvP implementation, matchmaking, networking, a mode menu, or a parallel build. Low-friction joining has been discussed previously, but no production multiplayer behavior is established by this reference. [D01]
@@ -1209,6 +1217,7 @@ Useful questions include: "What must a new player understand before their first 
 
 ### Document change log
 
+- **v4.55, 21 December 2026:** Consistency pass (documentation only). MP1 multiplayer direction (co-op first, then PvP extraction; 12 Dec 2026) marked as superseding the M1 future-only framing; M41 clarified by C1 (designed mechanics vs cosmetic feedback; four shooting schemes are experiments); DEAD AIR Final Stand, provisional guide chevrons, the PRB-17 tracking mismatch and the BIT v3 rule recorded in [design-decisions.md](design-decisions.md#december-2026-consistency-pass-21-december-2026).
 - **v4.54, 11 November 2026:** Robert approved aligning the on-screen D3 homecoming greeting with the shipped `youre-back` VO: two display lines, “You're… back?” then “You're late… but you're back.” (typographic ellipsis). The Core narrative remains unchanged; ordinary raid returns still retain `welcome-back`.
 - **v4.53, 10 November 2026:** Robert updated the D3 homecoming greeting to “You're back! You're late, but you're back!” with dedicated `youre-back` VO. The Core narrative remains; ordinary raid returns retain `welcome-back`.
 - **v4.52, 10 November 2026:** D3.10 Decision 3 implemented: quest and Wall Charge hand-in buttons read `TURN IN · +[reward]` with existing cost/reward preview tiles, and mixed EN/SV UI near those surfaces (`UNLOCKAR`, `Bunkerstrom`, `Skydda bunkern`, `Väck Core`, `Oppna nasta zon`) is now English. See [D3.10](design-decisions.md#d310--homecoming-sequencing-forced-ftue-end-point-and-hand-in-label-owner-approved-10-november-2026).

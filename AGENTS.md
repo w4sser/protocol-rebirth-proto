@@ -43,9 +43,25 @@ All economy/tuning values live in `data/*.js` (a test enforces it); every player
 - **No paid services.** Everything (audio, art, tooling) must run free/local. Audio generation
   follows `docs/audio-pipeline.md` (local CPU TTS + procedural SFX, nothing commercial; lands with
   PR #133 `feat/bit-audio-pipeline`, not yet on `main`).
-- **Locked design decisions** (do not revisit without the owner): PvE only, no PvP. Dying in a raid
-  loses everything currently carried. No new currencies beyond what already exists. BIT (the
-  companion) runs exactly one active task at a time — never stack scavenge/expedition/raid-buff.
+- **Locked design decisions** (do not revisit without the owner): Dying in a raid loses everything currently
+  carried. No new currencies beyond what already exists. BIT (the companion) runs exactly one active task at a
+  time — never stack scavenge/expedition/raid-buff.
+- **Multiplayer (owner-approved, Robert, 12 Dec 2026):** co-op first, then PvP extraction. Both will exist
+  (`docs/multiplayer-plan.md`). Co-op is built and PvP is not started. *Superseded:* the earlier locked line
+  "PvE only, no PvP" (Oct–Nov 2026) and M1's "future exploration only" framing are historical; see
+  `docs/design-decisions.md` MP1. The PvP ruleset is still an open owner decision.
+- **Player fantasy (emerging owner direction, 21 Dec 2026, not yet locked):** *Vulnerable by default. Powerful
+  by being clever.* Explore a world worth discovering, choose which encounters are worth the risk, gain advantages
+  through observation and preparation, extract with valuable loot.
+- **Status labels in design docs:** keep owner-approved decisions, historical (superseded) decisions, current
+  implementation, experiments and unresolved proposals visibly distinct. Never present an experiment or a proposal
+  as a decision. The December 2026 consistency pass in `docs/design-decisions.md` is the latest reconciliation.
+- **Combat feedback is honest (M41):** feedback only shows real outcomes. Mechanical effects (focused-shot damage,
+  stagger, knockback, penetration) are designed rules, not feedback, and need the owner's request. The four shooting
+  schemes (Classic, Focus cone, Auto, Echo) are experiments awaiting mobile playtesting; no winner is selected
+  (`docs/shooting-experiments.md`).
+- **Navigation:** the guide chevrons and the screen-edge objective arrow are provisional. Art direction rule 4
+  (routes through landmarks, light and material, no world-space UI arrows) is the target.
 
 ## Run the checks
 ```
@@ -65,7 +81,7 @@ Each PR bumps the version once and everywhere with the same number: every `?v=X.
 Bump `SAVE_VERSION` only when the save shape changes.
 
 ## Art and assets
-**BIT identity is locked:** before any BIT image, icon, model, animation or prompt, read [docs/bit-character-spec.md](docs/bit-character-spec.md) and open the [owner face sheet](assets/reference/bit/BIT-Face-Proportion-Master-v1_A4-print_2.jpg) and [current v3 SVG](assets/bit-face-master-v3.svg) (keep [legacy SVG](assets/bit-face-master.svg) unchanged). Preserve every master unchanged. The sheet locks proportions and #75CFCC; do not independently alter eyes or smile, add facial features, or add external cyan side strips. Express emotion through brightness and body motion. Older M40 face-variation wording and October prompts do not override this specification. The owner-authorized v3 matches the sheet's 370 U mouth span; the older ~387 U vector is legacy only. Use v3 for new artwork. Verify with `node tools/bitface-v3.mjs --check` and `node test/bit-face-master-v3.test.mjs`. Never run the legacy `tools/bitface.py` generator to update the current master. If references are unavailable or conflict, stop the affected artwork and ask the owner.
+**BIT identity is locked:** before any BIT image, icon, model, animation or prompt, read [docs/bit-character-spec.md](docs/bit-character-spec.md) and open the [owner face sheet](assets/reference/bit/BIT-Face-Proportion-Master-v1_A4-print_2.jpg) and [current v3 SVG](assets/bit-face-master-v3.svg) (keep [legacy SVG](assets/bit-face-master.svg) unchanged). Preserve every master unchanged. The sheet locks proportions and #75CFCC; do not independently alter eyes or smile, add facial features, or add external cyan side strips. Express emotion through brightness and body motion. Older M40 face-variation wording and October prompts do not override this specification. The owner-authorized v3 matches the sheet's 370 U mouth span; the older ~387 U vector is legacy only. Use v3 for new artwork, and never redraw, trace, re-generate or approximate the face where the v3 SVG itself can be used: embed, reference or scale that file. Verify with `node tools/bitface-v3.mjs --check` and `node test/bit-face-master-v3.test.mjs`. Never run the legacy `tools/bitface.py` generator to update the current master. If references are unavailable or conflict, stop the affected artwork and ask the owner.
 
 Originals live in `assets/reference/` (never overwrite); `tools/add-art.py` derives the `.webp` the game loads.
 Image pipeline details: `docs/art-pipeline-and-legacy-guide.md`. Visual north star: `docs/visual-north-star-rev06.md` (Rev 06 original illustrated source, provenance and locked/direction distinction); current working art direction: `docs/art-direction.md` (enclosed Cold-War bunker hub, dark teal/navy, cyan UI accents, warm orange light,

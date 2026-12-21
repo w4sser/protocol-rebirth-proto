@@ -5,11 +5,11 @@
 | Document control | Value |
 | --- | --- |
 | Decision owner | Robert Wasser |
-| Last updated | 10 November 2026 |
+| Last updated | 21 December 2026 (consistency pass) |
 | Review branch | `docs/game-design-reference-2026-11-06` |
 | Review PR | [PR #201](https://github.com/w4sser/protocol-rebirth-proto/pull/201) - do not merge until the design review is complete |
 | Companion document | [Game Design & Loop Reference](game-design-reference.md) |
-| Mode scope | D1 and D2 specify the current short-session PvE loop. M1 records future-mode exploration, not additional implementation scope. |
+| Mode scope | D1 and D2 specify the current short-session PvE loop. M1 recorded future-mode exploration; MP1 (12 Dec 2026) supersedes it: co-op first, then PvP extraction. |
 | Implementation status | Documentation only. Approval of direction is not evidence of implementation or authorization to merge gameplay changes. |
 
 ## Reading this register
@@ -448,6 +448,8 @@ No gameplay change or fresh runtime test is part of this documentation update.
 ---
 
 ## M1 - Mode Scope & Future Exploration
+
+> **Superseded in part — MP1, 12 December 2026:** Robert decided co-op first, then PvP extraction, both will exist ([multiplayer-plan.md](multiplayer-plan.md)). The "future exploration only" status and the "no matchmaking, networking or backend work" line below are historical. M1's point that quick-mode rules do not automatically define other modes still holds. See [MP1](#mp1--multiplayer-direction-owner-approved-12-december-2026).
 
 **Status: APPROVED scope clarification and request for FUTURE EXPLORATION. Not approval to implement additional game modes.**
 
@@ -1805,6 +1807,8 @@ The concise [Core, Meta & Commerce Contract](core-meta-commerce.md) is authorita
 
 ## M41 — Strong, Readable Enemy Hit and Defeat Feedback (OWNER APPROVED, 8 November 2026)
 
+> **Clarified by C1, 21 December 2026:** M41's honest-feedback rule stands unchanged. It governs presentation. Mechanical effects that Robert asks for (focused-shot damage, stagger, knockback, penetration) are designed rules, distinct from cosmetic hit feedback, and remain playtest experiments. See [C1](#c1--combat-feedback-versus-combat-mechanics-clarifies-m41-21-december-2026).
+
 **Approved owner choice (option A):** Successfully validated shots and enemy defeats should feel **clear, satisfying and readable at landscape-mobile scale**. Provide perceptible, appropriate **enemy hit responses, audiovisual impact cues and distinct defeat reactions** so the player understands that real damage and an enemy's confirmed defeat have occurred. This completes the feel of M39's responsive animated Operator and M40's contextually expressive BIT without turning combat into an effects spectacle. Basic Carbine gameplay should be intrinsically satisfying even without a specialized weapon, premium item or separate ability.
 
 **Feedback follows the actual gameplay event:** A hit reaction must represent a **real validated hit**, not fabricate a hit, damage, kill, stagger or interrupt from animation alone. **Feedback does not add mechanical stagger, stun, forced attack interruption, knockback, extra damage, loot, safety or invulnerability**. Existing explicitly established weapon/enemy effects and their real gameplay rules remain unchanged; this decision does **not** remove a separately valid existing knockback/interrupt mechanic, or authorize new ones. A confirmed defeat may be visually distinct but must never create additional reward settlement or new extraction credit. Different enemy types can respond with different visual strength, preserving their silhouettes, role identity and threat behavior.
@@ -1859,10 +1863,115 @@ The concise [Core, Meta & Commerce Contract](core-meta-commerce.md) is authorita
 
 ---
 
+## December 2026 consistency pass (21 December 2026)
+
+This section reconciles the register with decisions Robert made in chat and in the repository between 12 and 21 December 2026, and with what the build does at `2.51.0`. Each item uses five labels:
+
+- **OWNER-APPROVED:** Robert explicitly decided it.
+- **HISTORICAL (SUPERSEDED):** an earlier decision kept for the record. A later decision replaces it.
+- **CURRENT IMPLEMENTATION:** what the build does today. This is not, on its own, a design lock.
+- **EXPERIMENT:** built so that it can be tested, behind a setting or on one floor. Its outcome is open.
+- **PROPOSAL:** suggested, not decided and not built.
+
+### Player fantasy (emerging owner direction, 21 December 2026)
+
+> **Vulnerable by default. Powerful by being clever.**
+
+The player explores a world worth discovering and chooses which encounters are worth the risk. Advantages come from observation and preparation, and the player extracts with valuable loot. Robert calls this the *emerging* fantasy. It guides the items below, but it is not yet a locked pillar with acceptance criteria. Status: **OWNER DIRECTION, NOT LOCKED.**
+
+### MP1 — Multiplayer direction (OWNER-APPROVED, 12 December 2026)
+
+- **OWNER-APPROVED:** Co-op comes first, followed by PvP extraction. Both will exist. A raid has 2 to 4 players. Friends join with a room code first, and matchmaking with strangers comes later. The server is authoritative. Source: [multiplayer-plan.md](multiplayer-plan.md).
+- **CURRENT IMPLEMENTATION:** Co-op is playable end to end on one shared Depth Raid (`server/`, `nodspel/raid-sim.mjs`). PvP is not started. Single player keeps its own code path. DEAD AIR is solo only.
+- **HISTORICAL (SUPERSEDED):**
+  - The locked line "PvE only, no PvP" in `AGENTS.md`, from October to November 2026.
+  - M1 (6 November 2026): PvP and longer co-op were "future exploration only", and no matchmaking, networking or backend work was authorized.
+
+  Both are kept below as written. MP1 supersedes them as the product direction. M1's point that the quick mode's rules (the D2.3 countdown, node activation, the eight-minute budget) do not automatically define other modes still stands.
+- **Still open (owner decision):**
+  - The PvP ruleset: squads, AI threats in PvP, and what is lost on death.
+  - Whether inventories and progression are shared between modes.
+  - Whether BIT skills may ever affect other players. [design-bit-skill-tree.md](design-bit-skill-tree.md) still says "PvE only ... nothing that targets other players".
+
+### C1 — Combat feedback versus combat mechanics (clarifies M41, 21 December 2026)
+
+- **OWNER-APPROVED, unchanged (M41, 8 November 2026):** Feedback must be honest. Hit and defeat feedback (flash, sparks, hit marker, shake, hitstop, haptics, sound) may only show a real, validated outcome. Feedback on its own never invents damage, a stagger, an interrupt, knockback, loot or safety.
+- **Clarification:** M41 limits *presentation*. It does not forbid mechanics that are designed on purpose, written as rules, and tuned in `data/`. These mechanics are separate from cosmetic feedback:
+  - focused-shot double damage
+  - stagger (the windup is broken and the enemy holds fire)
+  - focused-hit knockback
+  - shot penetration
+
+  They are allowed only when Robert asks for them. Each must then still give honest feedback for what really happened, for example a "x2"/"x3" multi-kill tag only for real kills. Robert asked for each of the four on 20 and 21 December 2026.
+- **EXPERIMENT (four shooting schemes, awaiting mobile playtesting, no winner selected):** You switch schemes under Paused / Settings > Aim. The choice is stored per device and the default is Classic. See [shooting-experiments.md](shooting-experiments.md).
+  1. **Classic:** tap-to-auto-aim plus drag-and-release with aim assist and light homing. This is the shipped baseline.
+  2. **Focus cone:** hold to narrow a cone. A release fires inside it with no assist and no homing. A full-focus hit does double damage, knocks the enemy back and staggers it. Taps do not fire.
+  3. **Auto:** standing still fires at the nearest awake enemy in range and line of sight. Moving never fires.
+  4. **Echo:** fires at whatever awake enemy enters the visible cone on your facing, walking or not.
+- **OWNER-APPROVED for playtest, CURRENT IMPLEMENTATION in every scheme (21 December 2026):**
+  - A shot that kills flies on to the next enemy, up to 3 enemies in all.
+  - A focused shot also passes enemies it does not kill, at half damage per enemy passed.
+  - A multi-kill gives a "xN" tag, a 110 ms hitstop and a heavier shake.
+  - Pellets and ricochets never pierce.
+
+  This is the one mechanical change outside a settings toggle, so it also changes Classic.
+- **Still open (owner decision):**
+  - Which scheme, or which combination, becomes the default.
+  - Whether the M41 wording about knockback and stagger should be amended for the scheme that wins.
+
+### X1 — Extraction: DEAD AIR Final Stand and ordinary raids (20–21 December 2026)
+
+- **OWNER-APPROVED (20 December 2026):** The DEAD AIR extract is held, not walked into. This was Graff's suggestion, and Robert asked for it to be built.
+- **CURRENT IMPLEMENTATION (`2.45.0` onward, `data/raid-dead-air.js` `finalStand`, `nodspel/depth-raid.js` `level.finalStand`):**
+  - **When it starts:** the first time the player steps into the always-open exit beam, the hold starts and the first wave arrives. This happens **with or without the recording**.
+  - **The hold:** 18 s inside the beam. Stepping out does not reset it: the fill drains at 8 % of the hold per second. It is cancelled only when it is empty and the player is outside.
+  - **Waves:** three waves of one-hit grunts, at 0, 35 and 70 % of the hold (2, 2 and 3 grunts). They come from the barracks link and the hall corridor.
+  - **Messages and logging:** "HOLD THE BEAM · THEY'RE COMING", "MORE INCOMING", and a caption "HOLD THE BEAM n %". Run-log events are `deadair_stand_start` and `deadair_stand_wave`.
+- **PROPOSAL (experiment, not built):** Arm the Final Stand only once the recording is carried. Before that, the DEAD AIR exit would keep the ordinary short walk-in, so the player could abandon the objective cheaply. Owner decision needed.
+- **OWNER-APPROVED, unchanged (D2.1–D2.3):** Ordinary raids keep voluntary extraction. A return extract is open from the start, and the walk-in is short and cancellable with no forced wave (`data/raid-depth.js` `extractCountdownMs: 800`). `level.finalStand` exists only on DEAD AIR. No other floor or co-op raid uses it.
+- **Contradiction to resolve (owner):** D2.3 approved "no forced new wave in the first test" for the quick PvE mode. DEAD AIR is an authored mission floor, so X1 records the Final Stand as a mode-specific exception, not a change to D2.3. Robert should confirm that reading. Also, D2.3 approved five seconds as the initial test countdown, but the Depth Raid walk-in has been 0.8 s for some time. Whether that was a deliberate change needs confirming.
+
+### N1 — Navigation: guide chevrons are provisional (21 December 2026)
+
+- **OWNER-APPROVED art direction ([art-direction.md](art-direction.md) rule 4):** Landmarks, pools of light and material contrast convey the route, not glowing paths or world-space UI arrows. Menu arrows remain acceptable.
+- **CURRENT IMPLEMENTATION (provisional guidance):**
+  - On INFILTRATE and DEAD AIR floors, `nodspel/infiltrate-fx.js` draws guide chevrons on the floor toward the objective. Since `2.43.1` they are anchored to the floor and fade in and out at the ends.
+  - Depth Raid has a screen-edge objective arrow.
+
+  Both help testing now, and both contradict rule 4 as a long-term look. Treat them as **provisional**, not as approved art direction.
+- **PROPOSAL (experiment, not built):** A DEAD AIR variant without persistent arrows. Routes would read from authored light pools on doors toward the objective, warm light at the exit, landmark props and BIT's existing contextual lines. Chevrons would appear only on request or after a stall. Compare the time to the objective and wrong turns in the run log against the chevron version on a phone.
+
+### T1 — Tracking: PRB-17 on the Scots pine trees (21 December 2026)
+
+The Archipelago tree work is labelled **PRB-17** in:
+
+- `nodspel/archipelago-card-trees.mjs`
+- `nodspel/archipelago-generated-trees.mjs`
+- `nodspel/world.js`
+- `nodspel/game.mjs`
+- `tools/trees/README.md`
+- commit `0eb214b7` ("PRB-17: card Scots pines are the default Archipelago trees (2.30.1)")
+
+In Linear, **PRB-17 is "Create first-boot BIT onboarding" (status Duplicate)**, which is unrelated. Searches for tree, pine, forest, foliage and Archipelago found no Linear issue for the tree work, so the intended issue **cannot be verified**. The label is left unchanged in code. A note in `tools/trees/README.md` records the mismatch. Owner action: name the right issue, or confirm that none exists.
+
+### B1 — BIT canonical references (restated, 21 December 2026)
+
+- **OWNER-APPROVED, unchanged ([bit-character-spec.md](bit-character-spec.md)):** Every canonical reference stays byte-for-byte unchanged: the owner proportion sheet, `assets/bit-face-master-v3.svg` and the legacy `assets/bit-face-master.svg`.
+- **Restated rule:** Never redraw, trace, re-generate or approximate BIT's face where the original v3 SVG can be used. Embed, reference or scale the v3 file itself. Draw anew only where the v3 SVG technically cannot be used, and then only with the spec's checks.
+
+---
+
 ## Decision history
 
 | Date | Decision | Status |
 | --- | --- | --- |
+| 2026-12-21 | B1: BIT canonical references restated: never redraw or approximate the face where the v3 SVG can be used | Owner-approved rule restated; no reference file changed |
+| 2026-12-21 | T1: PRB-17 label on the Scots pine trees does not match Linear PRB-17 (BIT onboarding); intended issue unverified | Recorded; label unchanged pending owner |
+| 2026-12-21 | N1: Guide chevrons and the Depth screen-edge arrow are provisional guidance; arrow-free environmental navigation proposed as an experiment | Current implementation provisional; experiment proposed, not built |
+| 2026-12-21 | X1: DEAD AIR Final Stand documented as implemented (any beam entry); arming it only after the recording proposed; ordinary raids keep D2.1-D2.3 voluntary extraction | Final Stand owner-approved 20 Dec and built (2.45.0); variant proposed |
+| 2026-12-21 | C1: M41 honest feedback kept; designed mechanics (focus damage, stagger, knockback, penetration) distinguished from cosmetic feedback; four shooting schemes are experiments, no winner | Clarification; schemes are experiments awaiting mobile playtest; pierce owner-approved and live (2.51.0) |
+| 2026-12-21 | Player fantasy: "Vulnerable by default. Powerful by being clever." | Emerging owner direction, not locked |
+| 2026-12-12 | MP1: Co-op first, then PvP extraction; both will exist (supersedes "PvE only, no PvP" and M1's future-only framing) | Owner-approved; co-op built, PvP not started |
 | 2026-12-01 | PRB-12 PR1: Depth Raid is now playable in the Archipelago, opt-in only via the debug URL `?area=archipelago&depth=1` (seed optional) -- Archipelago's own `depthModeEnabled` default stays OFF (Bunker alone defaults to Depth Raid, unchanged by this PR). The two inter-area connections (area 1->2, 2->3) are timber bridges (`linkArchipelagoParts`, `nodspel/depth-level.js`), not bunker corridors: bridge-width floor/rail segments (`ARCH_LINK_WIDTH`, `max(BRIDGE_MIN_WIDTH, 4.2m)`), island mouths punched with the existing `bridgeMouthWidth`/`BRIDGE_LAND_RAIL_RECESS` helpers (never the bunker `LINK_WIDTH` mouth), and a locked depth door on the bridge/landing that opens the same way bunker depth doors do (hack terminal or clearing the current area). `widenDepthPassages` (which narrows everything to the 2.4 m bunker clear width) is skipped entirely for archipelago depth levels, so the existing intra-area L2/L3 bridges stay at their authored width. Island sizes, terrain dressing, pier extraction and the pause map stay exactly as they are today (today's `sizeMul: 1.25`, existing L1/L2/L3 layouts) -- those are PR 2. | Robert (PRB-12 PR1); implemented with tests (`nodspel/tests/archipelago-depth.test.mjs`), bug-lint `archipelago-depth-not-default`, `scripts/shot-arch-depth.mjs` |
 | 2026-11-28 | PRB-9: Depth Raid is now the default Bunker raid (`v2.28.88`). Every post-FTUE custom Bunker launch deploys straight into Depth Raid; the NODE RAID / DEPTH RAID prep picker is removed (the mission button reads BUNKER pre-selection, DEPTH RAID once selected, matching the result screen). `?depth=0` is the one override, forcing a Node Raid through for old debug links/tests; Node Raid's own code (gate-control nodes, 3 levels) is unchanged and still reachable that way, just not from the normal prep UI. The current area's extraction beam is lit from area entry on every floor (not only after a clear); the pause-menu map (`#pause-map`) shows the current area's extraction as a lit marker (unlock icon, "EXTRACT LIT") since Depth has no node/room graph to draw. Per-area difficulty/loot curve (`data/raid-depth.js`): area 1 is identical to today's Node Raid L1 (`enemyCountAdd:0, healthMul:1, damageMul:1`, `lootScale:1.0`); area 2 keeps the existing moderate bump (`enemyCountAdd:2, healthMul:1.25, damageMul:1.15`, `lootScale:1.3`); area 3 is a noticeable step up (`enemyCountAdd:4, healthMul:1.7, damageMul:1.45`, `lootScale:1.7`). `lootScale` multiplies loot box quantity/value, the clear-cache item count and the extract scrap bonus on top of (not instead of) the existing DDA loot multiplier; a cleared area still pays the most (clear cache + bonus ladder), extracting uncleared still pays no clear bonus. BIT gives one new dry line the first time a player starts the now-default Depth Raid ("Exit's always lit. Whether you live to reach it is your problem.", `introId: depth_default_exit_lit`) so existing players who saw the old opt-in intro see this one once too. | Robert, PRB-9; implemented with tests (`test/depth-raid-mode.test.js`, `nodspel/tests`), bug-lint `depth-raid-default`, and `scripts/layout-check.mjs`'s `raidDepthDefaultRun` |
 | 2026-11-27 | PR 3: Non-blocking FTUE move/shoot help for players new to twin-stick controls. A pure state machine (`nodspel/ftue-hints.js`) tracks steps `move` -> `aim` -> `done`: `move` completes at >= 3 m real displacement from the start (not stick wiggle), `aim` completes on the first shot fired. A ghost-thumb glyph + short caption ("DRAG TO MOVE" / "TAP TO FIRE. DRAG TO AIM") fades in over the relevant stick, `pointer-events:none` always, inside the safe area, clear of every other control at 844x390/667x375/932x430; it re-shows on 8 s idle up to 3 times per raid then stops, and a desktop keyboard hint substitutes for the ghost+stick overlay when the pointer is not coarse. Never pauses the round or blocks input (bug-lint `ftue-hints-non-blocking`). Active only during the scripted FTUE raid or a fresh profile's first ordinary raid, gated by `ftueHintsEligible()` (bug-lint `ftue-hints-ftue-only`); `done` persists in `pr_ftue_hints_v1` (no `SAVE_VERSION` bump) so a replayed FTUE only re-shows hints after 12 s idle. BIT stays silent during the scripted FTUE raid (met in the bunker only after extraction, per `data/raid-ftue.js`) -- only the plain captions run there; a fresh profile's first ordinary raid already met BIT, so it alone gets one dry line per step (`hint_move_intro`/`hint_aim_intro`, `nodspel/hint-bit-lines.js`) through the existing top-right BIT card. Run log gains `hint_shown`/`hint_done`/`hint_reshow` events. | Owner task (PR 3, `feat/ftue-help`); implemented with `nodspel/tests/ftue-hints.test.mjs`, bug-lint rules, `scripts/shot-ftue-hints.mjs` and `scripts/layout-check.mjs` assertions, reviewer owns version bump |
