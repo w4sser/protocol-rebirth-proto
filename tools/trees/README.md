@@ -1,5 +1,9 @@
 # Generated Archipelago test trees (PRB-17)
 
+> **Tracking note (21 Dec 2026):** the "PRB-17" label on this tree work does not match Linear. PRB-17 there is
+> "Create first-boot BIT onboarding" (status Duplicate). No Linear issue for the tree work could be found, so the
+> label is left unchanged until the owner names the right issue ([design-decisions.md T1](../../docs/design-decisions.md#t1--tracking-prb-17-on-the-scots-pine-trees-21-december-2026)).
+
 Proposal / test only: `?trees=test` swaps the painted Archipelago forest for ten low-poly trees whose structure comes from
 [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree) (MIT, see `third_party/`). `?trees=lineup` also puts one of each in a row at the raid start.
 Default gameplay (no flag) downloads and runs nothing new.

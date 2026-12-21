@@ -5,6 +5,9 @@ World of Warcraft talent tree where you commit to a real branch, and BIT deserve
 
 ## Locked direction this must respect
 - PvE only, the bunker is home. No PvP stats, nothing that targets other players.
+  *Historical wording (Oct 2026):* "PvE only" is superseded as a product-wide rule by MP1 (12 Dec 2026: co-op
+  first, then PvP extraction). Whether any BIT talent may affect other players in PvP is an **open owner decision**;
+  until decided, keep talents PvE-only.
 - BIT does **one active task at a time** (scavenge OR expedition OR a raid buff). Talents change *how well*
   BIT does a task, never let it run two at once.
 - No pocket lint, no new currency. Talent points come from **Bond levels** only; respec costs Scrap.

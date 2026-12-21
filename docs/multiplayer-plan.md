@@ -9,6 +9,14 @@ Single player runs on its old code path and is unchanged. PvP is not started.
 - Friends via room code first. Matchmaking with strangers comes later.
 - Server on Render (same account as WARLINE). GitHub `main` is the source of truth.
 
+## Superseded earlier decisions (kept for the record)
+- "PvE only, no PvP" (AGENTS.md locked list, Oct–Nov 2026) is **historical**. The 12 Dec decision above replaces it.
+- M1 (6 Nov 2026, `docs/design-decisions.md`) framed PvP and longer co-op as "future exploration only" with no
+  networking or backend work authorized. That framing is **historical**. Its point that the quick mode's rules
+  do not automatically define other modes still holds. Register entry: MP1 (consistency pass, 21 Dec 2026).
+- Still open for the owner: the PvP ruleset (squads, AI threats, loss on death), whether inventories and
+  progression are shared across modes, and whether any BIT skill may affect other players.
+
 ## How it works
 The server is authoritative: it runs the raid, clients send input and draw what the server says.
 PvP needs that, and building co-op any other way would mean rebuilding it later.

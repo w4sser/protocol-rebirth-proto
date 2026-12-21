@@ -85,7 +85,8 @@ For a cutout, deliver genuine transparent alpha, the complete silhouette, clear 
 2. Attach the actual reference files to the art tool. A filename or prose prompt alone is insufficient. Generate the body/scene around the identity; retain the vector face as a separate reusable element where possible.
 3. Compare a front-on view/overlay at uniform scale with the authoritative sheet. Check all locked measurements, placement, symmetry and `#75CFCC` source fill. Account for perspective separately. Use v3 and the measurement definitions above; do not substitute the legacy geometry.
 4. Inspect full-size and landscape-phone-size results, including the 24 px recommendation, dark/light alpha edges and contained glow. Reject facial drift even when the scene looks attractive.
-5. Save derivatives under new descriptive/versioned paths; never overwrite masters. Record source paths, transformations and approval in the delivery/PR. Existing October assets remain historical body/context references, not proof of exact face compliance.
+5. Never redraw, trace, re-generate or approximate the canonical face where the original v3 SVG can be used. Embed, reference or scale [assets/bit-face-master-v3.svg](../assets/bit-face-master-v3.svg) itself. Draw anew only where the file technically cannot be used, and then pass the checks above (restated 21 December 2026, consistency pass B1).
+6. Save derivatives under new descriptive/versioned paths; never overwrite masters. Record source paths, transformations and approval in the delivery/PR. Existing October assets remain historical body/context references, not proof of exact face compliance.
 
 ## Reference integrity
 
