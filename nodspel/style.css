@@ -393,6 +393,17 @@ html[data-infiltrate] #weapon-name{display:none}
 .depth-extract-guide{position:fixed;width:32px;height:32px;z-index:18;pointer-events:none;color:var(--ad-cyan);filter:drop-shadow(0 0 8px color-mix(in srgb,var(--ad-cyan) 70%,transparent))}
 .depth-extract-guide .pr-ic{width:100%;height:100%}
 .depth-extract-guide[hidden]{display:none}
+/* DEAD AIR final stand: how long is left, and whether you are in the beam (Robert playtest 21 Dec 2026). */
+.stand-hud{position:fixed;top:max(118px,0px);left:50%;transform:translateX(-50%);z-index:9;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 20px 9px;min-width:210px;background:color-mix(in srgb,var(--ad-night) 82%,transparent);border:1px solid var(--ad-cyan);border-radius:6px;pointer-events:none}
+.stand-hud b{font-family:'Archivo',sans-serif;font-stretch:82%;font-size:22px;font-weight:700;letter-spacing:2px;color:var(--ad-bone);font-variant-numeric:tabular-nums}
+.stand-hud i{display:block;width:100%;height:6px;background:color-mix(in srgb,var(--ad-bone) 14%,transparent);border-radius:3px;overflow:hidden}
+.stand-hud u{display:block;height:100%;width:100%;background:var(--ad-cyan);transform-origin:left;transform:scaleX(0)}
+.stand-hud span{font-size:11px;letter-spacing:1px;color:var(--ad-cyan)}
+.stand-hud.out{border-color:var(--ad-danger);animation:stand-out .5s steps(2) infinite}
+.stand-hud.out u{background:var(--ad-danger)}.stand-hud.out span{color:var(--ad-danger)}
+.stand-hud.done{border-color:var(--ad-bone);background:color-mix(in srgb,var(--ad-cyan) 40%,var(--ad-night))}
+@keyframes stand-out{50%{border-color:transparent}}
+@media(max-height:500px){.stand-hud{top:max(96px,0px);padding:5px 14px}.stand-hud b{font-size:17px}}
 @media(max-height:500px){.alarm-banner{top:max(104px,0px);padding:6px 14px}.alarm-banner b{font-size:14px}.alarm-banner span{font-size:10px}}
 
 /* Own the touch gesture so Safari does not turn a HUD tap into pan/zoom. */
@@ -447,7 +458,7 @@ html[data-infiltrate] #weapon-name{display:none}
 .pause-reminder:empty{display:none}
 .pause-reminder .room-pips{display:flex}
 .pause-reminder .quest-chip{position:static}
-body.raid-paused :is(.hud,.bag-panel,.controls,.level-corner,#dash,#bit-distract,#tool-btn,#use-kit,#ammo-hud,#weapon-name,#player-health,#player-shield,#world-labels,#alarm-banner,#hunter-arrow,#depth-extract-guide,.area-notice,#encounter-hint,.pickup-toast){visibility:hidden}
+body.raid-paused :is(.hud,.bag-panel,.controls,.level-corner,#dash,#bit-distract,#tool-btn,#use-kit,#ammo-hud,#weapon-name,#player-health,#player-shield,#world-labels,#alarm-banner,#stand-hud,#hunter-arrow,#depth-extract-guide,.area-notice,#encounter-hint,.pickup-toast){visibility:hidden}
 #big-level-minimap{color:var(--ad-cyan);width:100%}
 /* The lower centre lane is clear of the timer and both sticks. */
 #extract-toast{top:auto;bottom:calc(18px + var(--sb,0px));width:max-content;max-width:calc(100vw - var(--sl,0px) - var(--sr,0px) - 280px);white-space:normal;text-align:center;font-size:10px;padding:4px 8px}

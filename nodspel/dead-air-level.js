@@ -11,9 +11,9 @@
 //                 |                                      |
 //   BARRACKS -- EXIT (extract)                   AMMO STORAGE (keeper)
 // DEAD AIR 2: the Barracks and Ammo Storage are optional side rooms (docs/dead-air.md).
-import '../data/raid-dead-air.js?v=2.51.0';
-import {RULES,makeDrum,randomFromSeed,pickWeighted} from './levels.js?v=2.51.0';
-import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,HIGH} from './infiltrate-level.js?v=2.51.0';
+import '../data/raid-dead-air.js?v=2.52.0';
+import {RULES,makeDrum,randomFromSeed,pickWeighted} from './levels.js?v=2.52.0';
+import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,HIGH} from './infiltrate-level.js?v=2.52.0';
 
 export const DEAD_AIR=globalThis.DATA.raidDeadAir;
 export const DEAD_AIR_LEVEL='deadair';
@@ -104,7 +104,7 @@ export const DA_LINES=Object.freeze({
   logId:'deadair_clue_log',log:"Answered. By what, it doesn't say.",
   overloadId:'deadair_overload',overload:"It's overloading. Those are shells now. Watch the floor.",
   turretDropId:'deadair_turret_drop',turretDrop:"Something rattled loose in that wreck. Worth a look.",
-  standId:'deadair_stand',stand:"They heard the beam. Hold it. Don't let them push you off.",
+  standId:'deadair_stand',stand:"They heard the signal. Stay in the zone until it locks. Shoot them, don't leave.",
   extractId:'deadair_extract',extract:"Got it. Exit is south of the hall. Or look around. Your bag, your risk.",
   ammoId:'deadair_ammo',ammo:"Ammunition storage. Some of these crates were never opened. Someone left in a hurry, or didn't leave.",
   barracksId:'deadair_barracks',barracks:"Bunks for twelve. Made up, every one of them.",
@@ -131,10 +131,18 @@ export function deadAirObjective(round,position){
 
 // The final stand, as plain data for depth-raid.js (no functions: the level is plain state).
 function finalStandOf(){
-  const F=DEAD_AIR.finalStand,T=RULES.enemyTypes.grunt;
-  return {holdMs:F.holdMs,decayPerSec:F.decayPerSec,waves:F.waves.map(w=>({...w})),spawns:DA_STAND_SPAWNS.map(p=>({...p})),
-    template:{kind:'enemy',type:'grunt',r:.48,health:F.health,maxHealth:F.health,speed:1,rangeMul:T.rangeMul,cooldownMul:T.cooldownMul,standoff:T.standoff,
-      active:true,aggro:true,depthArea:1,deadAirRoom:'exit',deadAirStand:true}};
+  const F=DEAD_AIR.finalStand;
+  return {holdMs:F.holdMs,decayPerSec:F.decayPerSec,finaleMs:F.finaleMs,waves:F.waves.map(w=>({...w})),spawns:DA_STAND_SPAWNS.map(p=>({...p}))};
+}
+// The stand's rushers: built with the level (hidden, inactive swarm members, not hittable) so their visuals load
+// and their shaders warm with everything else; depth-raid.js wakes them wave by wave at the spawns.
+function standPool(){
+  const F=DEAD_AIR.finalStand,T=RULES.enemyTypes.rusher,speed=F.rusherSpeed;
+  const n=F.waves.reduce((a,w)=>a+w.count,0),out=[];
+  for(let i=0;i<n;i++){const p=DA_STAND_SPAWNS[i%DA_STAND_SPAWNS.length];
+    out.push({id:`deadair-stand-${i}`,kind:'enemy',type:'rusher',x:p.x,z:p.z,r:.45,health:F.health,maxHealth:F.health,speed,
+      rangeMul:T.rangeMul,cooldownMul:T.cooldownMul,standoff:T.standoff,swarm:true,active:false,aggro:false,depthArea:1,deadAirRoom:'exit',deadAirStand:true});}
+  return out;
 }
 function enemies(){
   const P=RULES.encounters.patrol,C=RULES.encounters.shield_turret,T=RULES.enemyTypes;
@@ -184,7 +192,7 @@ function build(seed='deadair'){
   return {
     number:1,seed:String(seed),title:'Dead Air',area:'bunker',theme:{floor:'#444f59',trim:'#6c7882'},depth:true,infiltrate:true,deadAir:true,authoredProps:true,
     enemyDamage:rules.enemyDamage,dmgMul:1,enemyCooldownMs:rules.enemyCooldownMs,enemyWindupMs:rules.enemyWindupMs,firstGraceMs:0,
-    rooms,floors,walls,boxes,lootBoxes,enemies:enemies(),corridors,deadEnds:[],doors:[],
+    rooms,floors,walls,boxes,lootBoxes,enemies:[...enemies(),...standPool()],corridors,deadEnds:[],doors:[],
     hazards:[],junctions:[],barrels:DA_DRUMS.map(d=>makeDrum(d.id,d.x,d.z)),encounters:[],routeChoices:[],nodes:[],spawners:[],
     start:{...DA_START},exit,depthExits:[{...exit,cacheSpot:{x:exit.x-2,z:exit.z}}],depthStarts:[{...DA_START,depthArea:1}],
     depthLinks:[],extracts:[{...exit}],depthAreaRules:[rules],depthTerminals:[],infilProtected:[],

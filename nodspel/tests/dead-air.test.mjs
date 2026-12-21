@@ -159,7 +159,7 @@ test('no room-clear objective: killing everything pays nothing and opens nothing
 test('extraction brings the recording home; death reports it lost; the protected-slot rules never see it',()=>{
   const ext=setup('da-ext'),tape=ext.level.lootBoxes.find(b=>b.missionItem);
   walkTo(ext.round,tape,10);
-  for(let t=20;t<=40+DEAD_AIR.finalStand.holdMs&&!ext.round.over;t+=100)stepDepthRaid(ext.round,t,DA_EXIT); // the final stand
+  for(let t=20;t<=240+DEAD_AIR.finalStand.holdMs+DEAD_AIR.finalStand.finaleMs&&!ext.round.over;t+=100)stepDepthRaid(ext.round,t,DA_EXIT); // the final stand
   assert.equal(ext.round.reason,'extract');assert.equal(ext.round.depth.earlyExtract,false,'no "early extraction" copy on DEAD AIR');
   let r=buildRaidResult(ext.round,{endedAt:1});
   assert.deepEqual(r.missionItems,[DEAD_AIR.missionItem]);assert.equal(r.mission.recovered,true);assert.ok(!r.extracted.includes(DEAD_AIR.missionItem));
@@ -258,23 +258,32 @@ test('tempo: a hall patrol, from data, walks the hall clear of cover and is reac
   }
 });
 
-// Final stand (Graff / Robert 20 Dec 2026): the extract is held while waves come in.
-test('final stand: holding the beam brings waves at their thresholds; stepping out drains, never resets; full hold extracts',()=>{
+// Final stand (Graff / Robert 20 Dec 2026; v2 21 Dec: fast rushers from a warmed pool, flare finale).
+test('final stand: holding the beam wakes rusher waves at their thresholds; stepping out drains, never resets; full hold flares, then extracts',()=>{
   const {round,level}=setup('stand'),F=DEAD_AIR.finalStand,tape=level.lootBoxes.find(b=>b.missionItem);
+  const pool=level.enemies.filter(e=>e.deadAirStand),total=F.waves.reduce((a,w)=>a+w.count,0);
+  assert.equal(pool.length,total,'the whole stand is built with the level (shaders warm with it)');
+  assert.ok(pool.every(e=>e.type==='rusher'&&e.swarm&&e.active===false&&!e.aggro),'pool sleeps as rushers until called');
+  assert.ok(pool.every(e=>e.speed>=3),'stand rushers are fast, not grunt pace (patrol grunts walk 1 m/s)');
   walkTo(round,tape,10);
-  const away={x:DA_EXIT.x,z:DA_EXIT.z-4},before=level.enemies.length,events=[];
+  const away={x:DA_EXIT.x,z:DA_EXIT.z-4},events=[],awake=()=>pool.filter(e=>e.active!==false).length;
   let t=20;const step=(ms,p)=>{for(const end=t+ms;t<end&&!round.over;t+=100){const r=stepDepthRaid(round,t,p);if(r)events.push(r);}};
   step(400,DA_EXIT);
   assert.equal(events[0],'stand-started');
-  assert.equal(level.enemies.length-before,F.waves[0].count,'first wave arrives with the call to hold');
-  const stand=level.enemies.filter(e=>e.deadAirStand);
-  assert.ok(stand.every(e=>e.aggro&&e.active&&e.health===F.health));
-  for(const e of stand)assert.ok(reachSet(level,DA_START).within(e,1.2),'stand spawns are reachable');
-  step(F.holdMs*.3,DA_EXIT);const held=round.depth.extracting.progress;
+  assert.equal(awake(),F.waves[0].count,'first wave arrives with the call to hold');
+  assert.ok(pool.filter(e=>e.active!==false).every(e=>e.aggro&&e.health===F.health));
+  for(const e of pool.filter(e=>e.active!==false))assert.ok(reachSet(level,DA_START).within(e,1.2),'stand spawns are reachable');
+  step(F.holdMs*.2,DA_EXIT);const held=round.depth.extracting.progress;
+  assert.equal(round.depth.extracting.inside,true);
   step(2000,away);
+  assert.equal(round.depth.extracting.inside,false,'HUD knows you stepped out');
   assert.ok(round.depth.extracting&&round.depth.extracting.progress<held&&round.depth.extracting.progress>0,'stepping out drains, does not reset');
+  pool.find(e=>e.active!==false).health=0;
   step(F.holdMs*1.2,DA_EXIT);
+  assert.ok(events.includes('stand-finale'),'the beam flares before extracting');
   assert.equal(round.reason,'extract');
-  assert.equal(level.enemies.filter(e=>e.deadAirStand).length,F.waves.reduce((a,w)=>a+w.count,0),'every wave came, once');
+  assert.ok(events.indexOf('zone-extracted')>events.indexOf('stand-finale'));
+  assert.equal(awake(),total,'every wave came, once');
+  assert.ok(pool.every(e=>e.health<=0),'the flare drops every rusher still standing');
   assert.ok(events.filter(e=>e==='stand-wave').length===F.waves.length-1);
 });
