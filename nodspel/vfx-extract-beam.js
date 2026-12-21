@@ -6,8 +6,8 @@
 // never reads or writes round/level state beyond the {open,progress} the caller computes from existing
 // gameplay data -- the extraction radius/logic stay in round.js/levels.js, untouched.
 import * as THREE from './vendor/three.module.js';
-import {EXTRACT_COLOR,PALETTE} from './art.js?v=2.51.0';
-import {softDotTexture} from './vfx-textures.js?v=2.51.0';
+import {EXTRACT_COLOR,PALETTE} from './art.js?v=2.52.0';
+import {softDotTexture} from './vfx-textures.js?v=2.52.0';
 
 const beamVert=`
 varying vec2 vUv;varying vec3 vNormalV;varying vec3 vViewDir;
@@ -50,7 +50,10 @@ const TIERS={low:{particles:40,noise:false,height:3.2},high:{particles:72,noise:
 export const EXTRACT_PAD_RADIUS=1.45;
 const PAD_INNER=.45,FENCE_R=1.15,BEAM_TOP=.78,CONTACT_OUTER=2.05,RIM_INNER=1.10,RIM_OUTER=1.19;
 
+// zone:true (DEAD AIR final stand, Robert 21 Dec 2026: "the beam is so strong you barely see"): no tall beam,
+// core or rising particles; a lit floor zone with a bright edge and a low glow wall at the gameplay radius instead.
 export function createExtractBeam({color=EXTRACT_COLOR,quality='high'}={}){
+  let zone=false;
   let tier=TIERS[quality]||TIERS.high;
   const dot=softDotTexture();
   const group=new THREE.Group();
@@ -75,6 +78,7 @@ export function createExtractBeam({color=EXTRACT_COLOR,quality='high'}={}){
     uniforms:{uColor:{value:new THREE.Color(color)}},transparent:true,depthWrite:false,depthTest:true,
     side:THREE.DoubleSide,forceSinglePass:true,blending:THREE.AdditiveBlending,toneMapped:false});
   const fence=new THREE.Mesh(fenceGeo,fenceMaterial);fence.position.y=.15;group.add(fence);
+  let zoneFill=null,zoneEdge=null;
   const pulseGeo=new THREE.RingGeometry(.9,1.02,40);
   const pulseRings=[0].map(()=>{
     const m=new THREE.Mesh(pulseGeo,new THREE.MeshBasicMaterial({color,transparent:true,opacity:0,side:THREE.DoubleSide,forceSinglePass:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-5}));
@@ -111,9 +115,18 @@ export function createExtractBeam({color=EXTRACT_COLOR,quality='high'}={}){
     const dt=lastTime===null?0:Math.max(0,Math.min(.1,time-lastTime));lastTime=time;
     phase+=dt*(1+progress*1.5);
     open=isOpen;group.visible=open;
-    pad.visible=contact.visible=beam.visible=core.visible=fence.visible=rim.visible=points.visible=open;
+    pad.visible=contact.visible=fence.visible=rim.visible=open;
+    beam.visible=core.visible=points.visible=open&&!zone;
     for(const r of pulseRings)r.visible=open;
+    if(zoneFill){zoneFill.visible=zoneEdge.visible=open;}
     if(!open)return;
+    if(zone){
+      // Zone: the fill brightens as the hold fills; the edge breathes so the boundary always reads.
+      zoneFill.material.opacity=.14+progress*.22;zoneEdge.material.opacity=.6+Math.sin(time*4)*.25;
+      pad.material.opacity=.18+progress*.2;contact.material.opacity=.4;
+      for(let i=0;i<pulseRings.length;i++){const k=(time/1.2)%1;pulseRings[i].scale.setScalar(1.45-k*1.1);pulseRings[i].material.opacity=.6*k;}
+      return;
+    }
     const warm=.55+progress*.6;
     pad.material.opacity=.3+progress*.22+Math.sin(time*3)*.05;
     contact.material.opacity=.4+progress*.1;
@@ -132,6 +145,17 @@ export function createExtractBeam({color=EXTRACT_COLOR,quality='high'}={}){
     }
     pointsGeo.attributes.position.needsUpdate=true;pointsGeo.attributes.color.needsUpdate=true;
   }
+  function setZone(on){
+    if(!on||zone)return;zone=true;
+    const s=EXTRACT_PAD_RADIUS/FENCE_R;fence.scale.set(s,2.4,s);fence.position.y=.3;
+    rim.scale.setScalar(EXTRACT_PAD_RADIUS/RIM_OUTER);
+    zoneFill=new THREE.Mesh(new THREE.CircleGeometry(EXTRACT_PAD_RADIUS,48),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.16,
+      depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));
+    zoneFill.rotation.x=-Math.PI/2;zoneFill.position.y=.024;group.add(zoneFill);
+    zoneEdge=new THREE.Mesh(new THREE.RingGeometry(EXTRACT_PAD_RADIUS-.1,EXTRACT_PAD_RADIUS,64),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.9,
+      depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,toneMapped:false}));
+    zoneEdge.rotation.x=-Math.PI/2;zoneEdge.position.y=.04;group.add(zoneEdge);
+  }
   function setQuality(next){
     tier=TIERS[next]||TIERS.high;
     pointsGeo.setDrawRange(0,tier.particles);beamMaterial.uniforms.uNoise.value=tier.noise?1:0;
@@ -144,8 +168,9 @@ export function createExtractBeam({color=EXTRACT_COLOR,quality='high'}={}){
     pad.material.dispose();contact.material.dispose();for(const r of pulseRings)r.material.dispose();
     beamMaterial.dispose();pointsMaterial.dispose();
     coreGeo.dispose();coreMaterial.dispose();fenceGeo.dispose();fenceMaterial.dispose();rimGeo.dispose();rim.material.dispose();
+    if(zoneFill){zoneFill.geometry.dispose();zoneFill.material.dispose();zoneEdge.geometry.dispose();zoneEdge.material.dispose();}
   }
   update(0);
-  return {group,update,dispose,setQuality,isOpen:()=>open,
+  return {group,update,dispose,setQuality,setZone,isOpen:()=>open,
     pad,contact,pulseRings,beam,beamMaterial,points,core,fence,rim,get particleCount(){return tier.particles;},get noise(){return tier.noise;}};
 }

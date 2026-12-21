@@ -47,8 +47,12 @@ RAID_DEAD_AIR_ROOT.DATA.raidDeadAir = Object.freeze({
   // extract is held: stand in the beam for `holdMs` while grunts pour in from the barracks link and the hall
   // corridor, one wave at each `at` fraction of the hold. Stepping out does not reset it; the fill drains at
   // `decayPerSec` (fraction per second) until you step back in. One-shot grunts: pressure, not a wall.
-  finalStand: Object.freeze({holdMs:18000, decayPerSec:.08, health:1,
-    waves:Object.freeze([Object.freeze({at:0,count:2}),Object.freeze({at:.35,count:2}),Object.freeze({at:.7,count:3})])}),
+  // Stand v2 (Robert playtest 21 Dec 2026: "slow boring enemies, no cool ending, unclear how long and whether I
+  // can step out"). Waves are fast one-hit RUSHERS (swarm routing), more each wave: a rush to mow down (pierce:
+  // line them up). They exist from level build, hidden and inactive, so their shaders warm with everything else.
+  // When the hold completes the beam flares and drops every rusher still standing; finaleMs later you are out.
+  finalStand: Object.freeze({holdMs:18000, decayPerSec:.08, health:1, finaleMs:1600, rusherSpeed:3.3,
+    waves:Object.freeze([Object.freeze({at:0,count:3}),Object.freeze({at:.3,count:4}),Object.freeze({at:.62,count:6})])}),
   storageGuard: Object.freeze({health:2}),
   // Barracks: dormant drones on their racks. Taking the recording wakes them (and so does shooting one) and
   // releases the strongbox. Extracting stays possible without ever entering.

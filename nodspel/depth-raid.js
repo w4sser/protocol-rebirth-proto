@@ -1,14 +1,14 @@
 // Walking choices, always-live current beam and loud hold-to-hack terminals.
-import '../data/raid-depth.js?v=2.51.0';
-import {generateDepthLevel,areaAt,depthDoor,applyAreaCombat,wakeArea,scaleDepthRules,placeDepthCover,combatRoomsWithCover,depthConnectorPaths,LINK_WIDTH,DEPTH_CLEAR_WIDTH,DEPTH_COVER_LANE_HALF,DEPTH_EXTRACT_COVER_CLEAR,ARCH_LINK_WIDTH} from './depth-level.js?v=2.51.0';
-import {timeoutRound,extractDepthZone} from './round.js?v=2.51.0';
-import {rarityOf} from './rarity.js?v=2.51.0';
-import {buildInfiltrateLevel} from './infiltrate-level.js?v=2.51.0';
-import './infiltrate-level2.js?v=2.51.0';
-import './infiltrate-level3.js?v=2.51.0';
-import {DEAD_AIR_LEVEL} from './dead-air-level.js?v=2.51.0';
-import {createStealth} from './stealth.js?v=2.51.0';
-import {createGadgets} from './infiltrate-gadgets.js?v=2.51.0';
+import '../data/raid-depth.js?v=2.52.0';
+import {generateDepthLevel,areaAt,depthDoor,applyAreaCombat,wakeArea,scaleDepthRules,placeDepthCover,combatRoomsWithCover,depthConnectorPaths,LINK_WIDTH,DEPTH_CLEAR_WIDTH,DEPTH_COVER_LANE_HALF,DEPTH_EXTRACT_COVER_CLEAR,ARCH_LINK_WIDTH} from './depth-level.js?v=2.52.0';
+import {timeoutRound,extractDepthZone} from './round.js?v=2.52.0';
+import {rarityOf} from './rarity.js?v=2.52.0';
+import {buildInfiltrateLevel} from './infiltrate-level.js?v=2.52.0';
+import './infiltrate-level2.js?v=2.52.0';
+import './infiltrate-level3.js?v=2.52.0';
+import {DEAD_AIR_LEVEL} from './dead-air-level.js?v=2.52.0';
+import {createStealth} from './stealth.js?v=2.52.0';
+import {createGadgets} from './infiltrate-gadgets.js?v=2.52.0';
 
 export const DEPTH=globalThis.DATA.raidDepth;
 export {generateDepthLevel,areaAt,depthDoor,applyAreaCombat,wakeArea,scaleDepthRules,placeDepthCover,combatRoomsWithCover,depthConnectorPaths,LINK_WIDTH,DEPTH_CLEAR_WIDTH,DEPTH_COVER_LANE_HALF,DEPTH_EXTRACT_COVER_CLEAR,ARCH_LINK_WIDTH};
@@ -179,6 +179,13 @@ export function stepDepthRaid(round,now,position){
   if(stand){
     // Final stand (DEAD AIR): hold the beam; leaving drains the fill instead of cancelling it.
     const inside=inDepthExtract(round,position);
+    // Finale: the beam has flared; a short beat to watch it, then out.
+    if(d.standFinaleAt!=null){
+      if(now-d.standFinaleAt<stand.finaleMs)return null;
+      d.standFinaleAt=null;d.extractCleared=false;d.earlyExtract=false;
+      extractDepthZone(round,now,0,false);
+      return 'zone-extracted';
+    }
     if(!d.extracting&&!inside)return d.zoneRemainingMs<=0&&!d.clearedZones.includes(d.zone)?(timeoutRound(round,now),'timeout'):null;
     let started=false;
     if(!d.extracting){d.extracting={startedAt:now,progress:0};started=true;}
@@ -186,16 +193,21 @@ export function stepDepthRaid(round,now,position){
     x.progress=Math.max(0,Math.min(1,x.progress+(inside?dt/stand.holdMs:-dt/1000*stand.decayPerSec)));
     d.standWave??=0;
     if(d.standWave<stand.waves.length&&x.progress>=stand.waves[d.standWave].at){
-      const w=stand.waves[d.standWave++];d.standNew=[];
-      for(let i=0;i<w.count;i++){const p=stand.spawns[i%stand.spawns.length],o=(i/stand.spawns.length|0)*.9;
-        d.standNew.push({...stand.template,id:`deadair-stand-${d.standWave}-${i}`,x:p.x+(p.x<3?-o:0),z:p.z-(p.x<3?0:o),spawnedAt:now});}
-      round.level.enemies.push(...d.standNew);
+      // Wake the next `count` sleeping rushers of the pool at the spawns (staggered so they do not stack).
+      const w=stand.waves[d.standWave++];let k=0;
+      for(const e of round.level.enemies){if(k>=w.count)break;if(!e.deadAirStand||e.active!==false||e.health<=0)continue;
+        const p=stand.spawns[k%stand.spawns.length],o=(k/stand.spawns.length|0)*.8;k++;
+        Object.assign(e,{x:p.x+(p.x<3?-o:0),z:p.z-(p.x<3?0:o),active:true,aggro:true,spawnedAt:now});}
+      d.standWaveCount=k;
       return started?'stand-started':'stand-wave';
     }
+    x.inside=inside;
     if(x.progress>=1){
-      d.extractCleared=false;d.earlyExtract=false;d.extracting=null;
-      extractDepthZone(round,now,0,false);
-      return 'zone-extracted';
+      // The payoff: the beam flares and drops every stand rusher still up (no kill credit, no loot).
+      d.standFlare=[];
+      for(const e of round.level.enemies)if(e.deadAirStand&&e.active!==false&&e.health>0){e.health=0;e.diedAt=now;d.standFlare.push(e);}
+      d.extracting=null;d.standFinaleAt=now;
+      return 'stand-finale';
     }
     if(x.progress<=0&&!inside){d.extracting=null;return 'extract-canceled';}
     return started?'extract-started':null;

@@ -6,7 +6,7 @@
 // ten draw calls however many trees stand on it. Camera occlusion fades a tree with a dither pattern driven by a
 // per-instance attribute (opaque, no sorting, no material clones).
 import * as THREE from './vendor/three.module.js';
-import {TREE_DATA} from './archipelago-generated-trees-data.mjs?v=2.51.0';
+import {TREE_DATA} from './archipelago-generated-trees-data.mjs?v=2.52.0';
 
 const TAU=Math.PI*2;
 function hash(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
