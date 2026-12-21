@@ -33,5 +33,9 @@ RAID_COMBAT_ROOT.DATA.raidCombat = Object.freeze({
   // Shooting test 2, Auto (Archero / Survivor.io style, 20 Dec 2026): moving never fires; standing still for settleMs
   // fires at the nearest awake enemy in range and line of sight, at the weapon's own rate. The aim stick does nothing.
   autoFire: Object.freeze({settleMs:150}),
+  // Shooting test 4, Echo (Bullet Echo style, Magnus' current controls, 20 Dec 2026): the weapon fires on its own
+  // whenever an awake enemy is inside the visible cone in front of you, walking or not. You aim by moving and
+  // turning (the aim stick only turns you). The cone is always drawn and brightens when something is in it.
+  echo: Object.freeze({coneHalfDeg:22}),
   turretFanDegrees: [-15, 0, 15]
 });

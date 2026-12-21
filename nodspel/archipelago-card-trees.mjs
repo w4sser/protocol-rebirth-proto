@@ -6,7 +6,7 @@
 // (translucency) term and a gentle vertex-shader sway. Alpha TEST only (no blending, no sorting). One InstancedMesh for the wood
 // and one for the foliage of each tree, so the whole pair of species costs 4 draw calls however many trees stand on the island.
 import * as THREE from './vendor/three.module.js';
-import {CARD_TREE_DATA} from './archipelago-card-trees-data.mjs?v=2.49.0';
+import {CARD_TREE_DATA} from './archipelago-card-trees-data.mjs?v=2.50.0';
 
 const TAU=Math.PI*2;
 function hash(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}

@@ -59,3 +59,13 @@ test('auto mode picks the nearest awake enemy in range and line of sight',()=>{
   assert.equal(pickAutoTarget(p,enemies,7,e=>e.id!=='behind-wall')?.id,'ok');
   assert.equal(pickAutoTarget(p,enemies,3.5,e=>e.id!=='behind-wall'),null,'nothing awake in range');
 });
+
+// Shooting test 4, Echo: the nearest awake enemy inside the facing cone.
+import {pickConeTarget} from '../aim-mode.js';
+test('echo mode picks only what is inside the facing cone',()=>{
+  const p={x:0,z:0},E=(id,x,z,extra={})=>({id,kind:'enemy',x,z,health:2,active:true,...extra}),half=RULES.shooting.echo.coneHalfDeg*Math.PI/180;
+  const enemies=[E('side',0,2),E('ahead',4,.5),E('nearer-but-off',1.5,1.5),E('asleep',2,0,{sleeping:true})];
+  assert.equal(pickConeTarget(p,{x:1,z:0},half,enemies,7,()=>true)?.id,'ahead');
+  assert.equal(pickConeTarget(p,{x:0,z:1},half,enemies,7,()=>true)?.id,'side');
+  assert.equal(pickConeTarget(p,{x:-1,z:0},half,enemies,7,()=>true),null);
+});
