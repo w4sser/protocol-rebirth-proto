@@ -37,5 +37,11 @@ RAID_COMBAT_ROOT.DATA.raidCombat = Object.freeze({
   // whenever an awake enemy is inside the visible cone in front of you, walking or not. You aim by moving and
   // turning (the aim stick only turns you). The cone is always drawn and brightens when something is in it.
   echo: Object.freeze({coneHalfDeg:22}),
+  // Pierce (Robert 21 Dec 2026, for swarms: line them up in a corridor and drop several with one shot).
+  // Kill-through: a shot that kills its enemy keeps flying to the next one, up to maxTargets enemies in all
+  // (tough enemies still stop it). A FOCUSED shot pierces even enemies it does not kill, its damage scaled by
+  // focusFalloff per enemy passed. Two or more kills from one shot is a multi-kill: "xN", a longer hitstop
+  // and a heavier shake. Pellets and ricochets never pierce.
+  pierce: Object.freeze({maxTargets:3, focusFalloff:.5, multiKillHitstopMs:110, multiKillShake:Object.freeze({distance:.22, ms:180})}),
   turretFanDegrees: [-15, 0, 15]
 });
