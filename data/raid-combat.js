@@ -23,10 +23,14 @@ RAID_COMBAT_ROOT.DATA.raidCombat = Object.freeze({
   movementEpsilon: 0.000001,
   // Shooting test 1, the focus cone (Robert / Magnus, 20 Dec 2026: drag-aim "feels like a rail shooter", the aim
   // assist picks the target for you). In Focus mode, holding the aim stick narrows a cone from maxSpreadDeg to
-  // minSpreadDeg over focusMs (slower while walking: moveFocusMul). Release fires inside the cone with NO aim
+  // minSpreadDeg over focusMs while you stand still. Release fires inside the cone with NO aim
   // assist. At critAt or more of full focus the shot is a focused hit: damage x critDamageMul. A tap (no drag)
   // does not fire in Focus mode (Robert: tap hit too well). Switch in Paused / Settings > Aim.
-  focus: Object.freeze({maxSpreadDeg:14, minSpreadDeg:1.2, focusMs:650, moveFocusMul:.35, critAt:.95, critDamageMul:2,
+  // Moving spreads it again (Robert, 21 Dec 2026: "the cone should get wider when I move"): above moveDeadzone of
+  // full run speed (fullMoveSpeed m/s) the focus drains, at full speed from full focus to none in moveSpreadMs,
+  // slower for small steps. Standing still is how you get the narrow cone and the focused hit.
+  focus: Object.freeze({maxSpreadDeg:14, minSpreadDeg:1.2, focusMs:650, critAt:.95, critDamageMul:2,
+    fullMoveSpeed:3.9, moveDeadzone:.15, moveSpreadMs:500, spreadColor:'#e0906a',
     // Shooting test 3, impact (20 Dec 2026): a focused hit that does not kill shoves the enemy harder and staggers
     // it back critKnockback metres (its windup is broken, it cannot fire for staggerMs), with a longer hitstop and a heavier shake.
     critKnockback:.6, staggerMs:450, hitstopMs:90, shake:Object.freeze({distance:.2, ms:160})}),

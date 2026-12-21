@@ -9,10 +9,13 @@ export function readAimMode(storage=globalThis.localStorage){
   try{const v=storage?.getItem(KEY);return AIM_MODES.includes(v)?v:'classic';}catch{return 'classic';}
 }
 export function writeAimMode(mode,storage=globalThis.localStorage){try{storage?.setItem(KEY,mode);}catch{}}
-// Focus 0..1 grows while the aim is held (slower while moving) and is spent by the shot / a new gesture.
-export function stepFocus(level,dtMs,held,moving,F){
+// Focus 0..1 grows while the aim is held and you stand still, drains (the cone widens) while you move, scaled by
+// how fast (move: 0..1 of full run speed; true/false still work), and is spent by the shot / a new gesture.
+export function stepFocus(level,dtMs,held,move,F){
   if(!held)return 0;
-  return Math.min(1,level+dtMs/F.focusMs*(moving?F.moveFocusMul:1));
+  const m=Math.max(0,Math.min(1,+move||0));
+  if(m>F.moveDeadzone)return Math.max(0,level-dtMs/F.moveSpreadMs*m);
+  return Math.min(1,level+dtMs/F.focusMs);
 }
 // Ease-out: most of the narrowing happens early, the last bit is the reward for waiting.
 export function focusHalfDeg(level,F){const k=1-(1-level)*(1-level);return F.maxSpreadDeg+(F.minSpreadDeg-F.maxSpreadDeg)*k;}

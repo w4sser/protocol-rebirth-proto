@@ -13,7 +13,7 @@ Go to Paused / Settings > **Aim**. The choice is stored per device (`localStorag
 | Scheme | How a shot happens | Skill expressed | Tuning | Status |
 |---|---|---|---|---|
 | **Classic** | A tap auto-aims at a target. Drag and release fires with aim assist and light homing. | Timing and movement | `RULES.weapon` assist and homing fields (`nodspel/levels.js`), `DATA.raidCombat.tapSpreadMul` | Shipped baseline |
-| **Focus cone** | Hold the aim stick and a cone narrows from 14° to 1.2° over 0.65 s (35 % speed while walking). A release fires inside the cone with **no assist and no homing**. At 95 % focus or more the shot is **focused**. A tap does not fire. | Target choice, patience, positioning | `DATA.raidCombat.focus` | Experiment |
+| **Focus cone** | Hold the aim stick and a cone narrows from 14° to 1.2° over 0.65 s while you stand still; moving widens it again (full run: back to 14° in 0.5 s, small steps slower; since 2.53.0). A release fires inside the cone with **no assist and no homing**. At 95 % focus or more the shot is **focused**. A tap does not fire. | Target choice, patience, positioning | `DATA.raidCombat.focus` | Experiment |
 | **Auto** | Moving never fires. Standing still for 150 ms fires at the nearest awake enemy in range and line of sight, at the weapon's rate. The aim stick does nothing. | Where and when to stand | `DATA.raidCombat.autoFire` | Experiment |
 | **Echo** | A 22° cone is always drawn on your facing. Any awake enemy inside it, in range and in line of sight, is fired at, walking or not. You aim by moving and turning. | Movement and facing | `DATA.raidCombat.echo` | Experiment |
 
