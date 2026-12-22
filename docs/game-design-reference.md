@@ -112,7 +112,7 @@ That question only works when the player understands what the loot does, what is
 - Hardcore *Tarkov*-style mil-sim players demanding 40-minute raids, heavy inventory micromanagement, or PvP esports balance from day one.
 - Pure low-pressure story/puzzle players who do not enjoy combat, stealth, or time/extraction tension.
 
-**Practical test:** a new feature in the current mode should make a short raid more tense for the Tension Raider; world and marketing work should pull in the Lore Detective and connect mystery to a sharp risk/reward decision in the raid.
+**Practical test:** a new feature in the current mode should make a short raid more tense for the Tension Raider; world and marketing work should pull in the Lore Detective and connect mystery to a sharp risk/reward decision in the raid. See [`docs/target-audience.md`](target-audience.md) for the full decision guide (archetype profiles, tradeoff rules, 5-question feature gate, and assumptions to validate).
 
 ### Current focus and future-mode tracks
 
