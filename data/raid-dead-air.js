@@ -7,6 +7,10 @@ RAID_DEAD_AIR_ROOT.DATA = RAID_DEAD_AIR_ROOT.DATA || {};
 RAID_DEAD_AIR_ROOT.DATA.raidDeadAir = Object.freeze({
   missionId: 'dead_air',
   missionItem: 'dead_air_tape',
+  // Harder overall (Robert 22 Dec 2026: "we have to make it harder"). His two logged raids took 85 and 48 damage of
+  // 100 health with a medkit and kill heals, and never came close to dying. damageMul scales every enemy hit here.
+  // How the enemies press once they see you is data/raid-aggression.js.
+  damageMul: 1.4,
   // Room identity steers loot probabilities, never a guaranteed material (core-meta-commerce.md).
   // Each crate rolls one item from its room's weights, seeded by the raid seed.
   // Less loot, worth more (Graff playtest, Robert 19 Dec 2026: "so much loot that you stop caring"): 13 room
@@ -29,16 +33,18 @@ RAID_DEAD_AIR_ROOT.DATA.raidDeadAir = Object.freeze({
   // visualScale: the floor's boss reads bigger than the operator (it was half his size on screen, Robert: "vek");
   // radius grows with it so shots and bodies meet the model the player sees. menace: coral optic that flares on
   // the warning and the burst. health 10 (was 3): it fell to one shot from behind; now the flank takes several shots (docs/GAME-notes.md).
-  turret: Object.freeze({health:10, visualScale:1.75, radius:.8, menace:true,
+  // 14 since 22 Dec 2026 (10 before).
+  turret: Object.freeze({health:14, visualScale:1.75, radius:.8, menace:true,
     // Boss phase 2 (Robert 19 Dec 2026: "the boss was a bit more fun but still easy"). At or below `atFraction` of
     // its health the turret overloads: longer salvos, a shorter recovery, a faster turn, and after every salvo it
     // lobs a shell at where the player stands (coral ring, `fuseMs` to leave it). The recovery window, the moment
     // to flank, now has a ring in it. Its own shells never hurt it.
-    overload: Object.freeze({atFraction:.5, burstShots:5, recoveryMs:1800, turnRadPerSec:2.4, lob:true, fuseMs:1400, radius:2}),
+    overload: Object.freeze({atFraction:.5, burstShots:5, recoveryMs:1500, turnRadPerSec:2.4, lob:true, fuseMs:1400, radius:2}),
     // Reward: its wreck always leaves one cache rolled from the strongbox pool (still a roll, never a fixed material).
     dropPool:'strongbox'}),
   generator: Object.freeze({health:2}),
-  patrol: Object.freeze({health:2}),
+  // 3 (was 2): a shot at one that has not seen you still drops it (x3), a fight in the open takes three hits.
+  patrol: Object.freeze({health:3}),
   // The ammunition storage keeper: one patrol between the shelves.
   // Tempo (Robert 20 Dec 2026, vs Magnus' prototype: first fight 7 s in, ours 15 s). One grunt walks the hall,
   // the first room past the approach corridor, so the first fight lands within ~5 s of control. 0 turns it off.
@@ -51,12 +57,14 @@ RAID_DEAD_AIR_ROOT.DATA.raidDeadAir = Object.freeze({
   // can step out"). Waves are fast one-hit RUSHERS (swarm routing), more each wave: a rush to mow down (pierce:
   // line them up). They exist from level build, hidden and inactive, so their shaders warm with everything else.
   // When the hold completes the beam flares and drops every rusher still standing; finaleMs later you are out.
-  finalStand: Object.freeze({holdMs:18000, decayPerSec:.08, health:1, finaleMs:1600, rusherSpeed:3.3,
-    waves:Object.freeze([Object.freeze({at:0,count:3}),Object.freeze({at:.3,count:4}),Object.freeze({at:.62,count:6})])}),
-  storageGuard: Object.freeze({health:2}),
+  // emergeMs: how long a rusher stands (untouchable) at its spawn before it runs. It was the general 3 s arrival
+  // grace, so a wave idled for a sixth of the hold. 22 Dec 2026: 600 ms, a little faster, one more per wave.
+  finalStand: Object.freeze({holdMs:18000, decayPerSec:.08, health:1, finaleMs:1600, rusherSpeed:3.6, emergeMs:600,
+    waves:Object.freeze([Object.freeze({at:0,count:4}),Object.freeze({at:.25,count:5}),Object.freeze({at:.5,count:7})])}),
+  storageGuard: Object.freeze({health:3}),
   // Barracks: dormant drones on their racks. Taking the recording wakes them (and so does shooting one) and
   // releases the strongbox. Extracting stays possible without ever entering.
-  barracks: Object.freeze({sleepers:2, health:3, strongboxes:2}),
+  barracks: Object.freeze({sleepers:2, health:4, strongboxes:2}),
   // Environmental clue: walking within `radius` metres shows the note and BIT's line once per raid.
   clueRadius: 1.9,
   // How close the player must come to the recording for "objective seen" telemetry.

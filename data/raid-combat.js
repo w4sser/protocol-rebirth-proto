@@ -5,7 +5,7 @@ RAID_COMBAT_ROOT.DATA.raidCombat = Object.freeze({
   // Short archetype warnings are clamped to RULES.encounters.telegraphMs at runtime.
   telegraphs:{gruntMs:600,sentryMs:1200,sentryLockMs:300,sentryRecoveryMs:2000,
     chargerMs:800,chargerRange:6,chargerSpeed:12,turnRadPerSec:2,enemyRadius:.48,collisionEpsilon:.001,chargerStunMs:1200,chargerCooldownMs:2000,
-    lineOpacity:.85,shieldDimOpacity:.18,shieldBrightOpacity:.7,shieldRadius:1.6,arcSegments:32,floorHeight:.12},
+    lineOpacity:.85,lineTrackOpacity:.4,shieldDimOpacity:.18,shieldBrightOpacity:.7,shieldRadius:1.6,arcSegments:32,floorHeight:.12},
   weakSides:{backHalfAngleDeg:60,flankMultiplier:2,unawareMultiplier:3,markerMs:400},
   coverLeanReach:.9,
   enemyHitboxMargin:1.12, nearMissRadius:1.2,

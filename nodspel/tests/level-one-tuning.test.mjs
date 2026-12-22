@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {createRound} from '../round.js?v=2.54.4';
-import {RULES,totalNodes} from '../levels.js?v=2.54.4';
-import * as combat from '../combat.js?v=2.54.4';
+import {createRound} from '../round.js?v=2.55.0';
+import {RULES,totalNodes} from '../levels.js?v=2.55.0';
+import * as combat from '../combat.js?v=2.55.0';
 const setup=()=>{const r=createRound('tuning',0);r.level.enemies=[{id:'foe',kind:'enemy',x:0,z:0,r:.48,health:2}];return r;};
 test('level one uses gentler enemy tuning',()=>{
   const l=createRound('tuning',0).level;
@@ -26,6 +26,7 @@ test('enemies stop approaching at the stand-off distance',()=>{
   const r=createRound('standoff',0);r.level.enemies=[{id:'foe',kind:'enemy',x:0,z:0,r:.48,health:2,speed:2}];
   const c=combat.createCombat(r.level,0);
   for(let t=5000;t<15000;t+=40)combat.stepCombat(r,c,{x:0,z:8},t,.04,[]);
-  const d=8-r.level.enemies[0].z;assert.ok(d>=3.4&&d<=3.6,`distance ${d}`);
+  // Awake enemies push in to standoffMul of the stand-off (data/raid-aggression.js) and circle there.
+  const foe=r.level.enemies[0],d=Math.hypot(foe.x,8-foe.z),want=3.5*globalThis.DATA.raidAggression.standoffMul;assert.ok(Math.abs(d-want)<=.4,`distance ${d}`);
 });
 test('total node count is computed from level rules',()=>{assert.equal(totalNodes(),6);});

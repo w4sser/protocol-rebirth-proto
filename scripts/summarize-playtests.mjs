@@ -33,7 +33,7 @@ export function scorecard(sessions){
     p.sessions++;p.raids+=s.bossFightMetrics.raidOutcomes?.length??0;
     const at=String(s.meta.startedAt??'');if(at>p.last)p.last=at;players.set(key,p);
   }
-  // Raids from before 2.54.4 have no perf or combat block.
+  // Raids from before 2.55.0 have no perf or combat block.
   const device=new Map(sessions.map(s=>[s.meta.sessionId,s.meta.userAgentShort??'unknown']));
   const perf=raids.filter(r=>r.perf&&r.perf.frames>0).map(r=>({...r.perf,device:device.get(r.sessionId),raidIndex:r.raidIndex,sessionId:r.sessionId})).sort((a,b)=>a.fpsAvg-b.fpsAvg).slice(0,10);
   const fights=raids.filter(r=>r.combat),sum=(k,list=fights)=>list.reduce((n,r)=>n+(Number(r.combat[k])||0),0);

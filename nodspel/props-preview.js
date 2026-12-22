@@ -1,7 +1,7 @@
 // ?props=1 preview renderer: one InstancedMesh per asset, no colliders, no shadows on LOW.
 import * as THREE from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {placeArchipelagoProps} from './props-placement.mjs?v=2.54.4';
+import {placeArchipelagoProps} from './props-placement.mjs?v=2.55.0';
 const BASE=new URL('../assets/env/',import.meta.url);
 const DIRS={ground:'nature/',shore:'shore/',foam:'shore/',rock:'nature/rocks/'};
 const cache=new Map();
