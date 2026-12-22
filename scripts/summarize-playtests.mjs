@@ -23,7 +23,17 @@ export function scorecard(sessions){
   const m=sessions.map(s=>s.bossFightMetrics),starts=m.map(x=>x.msToRaid1Start).filter(Number.isFinite);
   const raids=sessions.flatMap(s=>(s.bossFightMetrics.raidOutcomes??[]).map(r=>({...r,sessionId:s.meta.sessionId})));
   const signals={};for(const k of ['moved','engagedCombat','looted','progressedObjective','extracted'])signals[k]=m.filter(x=>x.understoodGoalSignals?.[k]===true).length;
-  return {total:sessions.length,reachedRaid:starts.length,medianMsToRaid1Start:median(starts),under30s:starts.filter(x=>x<30000).length,signals,
+  // Who played: one row per IP and tester tag. Sessions from before the Worker saved addresses have no client block.
+  const players=new Map();
+  for(const s of sessions){
+    const c=s.client??{},tag=s.meta.testerTag??null,key=JSON.stringify([c.ip??null,tag]);
+    const p=players.get(key)??{ip:c.ip??null,tag,places:new Set(),devices:new Set(),sessions:0,raids:0,last:''};
+    const place=[c.city,c.region,c.country].filter(Boolean).join(', ');if(place)p.places.add(place);
+    if(s.meta.userAgentShort)p.devices.add(s.meta.userAgentShort);
+    p.sessions++;p.raids+=s.bossFightMetrics.raidOutcomes?.length??0;
+    const at=String(s.meta.startedAt??'');if(at>p.last)p.last=at;players.set(key,p);
+  }
+  return {total:sessions.length,players:[...players.values()].map(p=>({...p,places:[...p.places],devices:[...p.devices]})).sort((a,b)=>b.sessions-a.sessions),reachedRaid:starts.length,medianMsToRaid1Start:median(starts),under30s:starts.filter(x=>x<30000).length,signals,
     startedRaid2:m.filter(x=>x.startedRaid2===true).length,raids:raids.length,outcomes:top(raids.map(r=>r.outcome)),
     deaths:top(raids.filter(r=>r.outcome==='death').map(r=>r.causeOfDeath??'Unknown')).slice(0,5),
     stalls:raids.filter(r=>r.maxStallMs>10000).sort((a,b)=>b.maxStallMs-a.maxStallMs).slice(0,5),
@@ -43,6 +53,8 @@ export function format(c){
     ...lines('Raid outcomes:',c.outcomes,([k,n])=>`${safe(k)}: ${n}`),
     ...lines('Top causes of death:',c.deaths,([k,n])=>`${safe(k)}: ${n}`),
     ...lines('Longest stalls (over 10 s):',c.stalls,r=>`${sec(r.maxStallMs)} in raid ${safe(r.raidIndex)}, session ${safe(r.sessionId)}`),
+    ...lines('Players (by IP and tester tag):',c.players,p=>[p.tag&&`tester ${safe(p.tag)}`,safe(p.ip??'no IP'),safe(p.places.join(' / ')||'place unknown'),
+      safe(p.devices.join(' / ')||'device unknown'),`${p.sessions} session(s)`,`${p.raids} raid(s)`,`last ${safe(p.last||'unknown')}`].filter(Boolean).join(' | ')),
     ...lines('JS errors:',c.errors,([k,n])=>`${n}x ${safe(k)}`)].join('\n');
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

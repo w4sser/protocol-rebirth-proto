@@ -120,6 +120,15 @@ test('run log listener: stalls and late events are heard, the stored record is u
   assert.deepEqual(loadRunLogs(a),loadRunLogs(b));assert.ok(!Object.keys(loadRunLogs(a)[0]).some(k=>k.startsWith('_')));
 });
 
+test('scorecard lists players by IP and tag, and accepts sessions without an address',()=>{
+  const s=(id,client,testerTag=null,startedAt='2026-12-22T10:00:00Z')=>({meta:{sessionId:id,testerTag,startedAt,userAgentShort:'Safari/iOS'},bossFightMetrics:{raidOutcomes:[{}]},timeline:[],...(client?{client}:{})});
+  const home={ip:'203.0.113.7',city:'Malmö',region:null,country:'SE'};
+  const c=scorecard([s('a',home),s('b',home,null,'2026-12-23T10:00:00Z'),s('c',home,'magnus'),s('d')]),out=format(c);
+  assert.deepEqual(c.players.map(p=>[p.ip,p.tag,p.sessions]),[['203.0.113.7',null,2],['203.0.113.7','magnus',1],[null,null,1]]);
+  assert.ok(out.includes('203.0.113.7 | Malmö, SE | Safari/iOS | 2 session(s) | 2 raid(s) | last 2026-12-23T10:00:00Z'));
+  assert.ok(out.includes('no IP | place unknown'));
+});
+
 test('scorecard: newest snapshot per session, medians and shares',()=>{
   const repo=fs.mkdtempSync(path.join(os.tmpdir(),'playtests-'));
   try{

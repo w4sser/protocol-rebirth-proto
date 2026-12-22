@@ -3,7 +3,7 @@ main = "index.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
 
-# No Workers Logs: request metadata there would include client IP addresses.
+# No Workers Logs: client IP addresses belong only in the private session files.
 [observability]
 enabled = false
 
@@ -12,7 +12,7 @@ GITHUB_REPO = "w4sser/protocol-rebirth-playtests"
 # Optional spam filter. If set, put the same value in data/playtest.js (ingestKey). Public, not a secret.
 INGEST_KEY = ""
 
-# Shared by all clients, so no IP address is ever used as a key. Keeps us under GitHub's limit for writes.
+# Shared by all clients, not per IP address. Keeps us under GitHub's limit for writes.
 [[ratelimits]]
 name = "INGEST_LIMIT"
 namespace_id = "1001"
