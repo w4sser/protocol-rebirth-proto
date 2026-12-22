@@ -1,7 +1,7 @@
 // Automatic playtest logger (docs/playtest-log.md). Classic script in the head of both pages, so it sees early
 // errors and the first input. The base and the raid are separate documents: one play session is one tab visit,
-// carried between them in sessionStorage. The game only calls window.PR_PLAYTEST?.x(); with no ingest URL that
-// is null and nothing is stored or sent. Nothing here may throw, block input or run per frame.
+// carried between them in sessionStorage. The game only calls window.PR_PLAYTEST?.x(); with no ingest URL,
+// or without a ?tester= link while testersOnly is set, that is null and nothing is stored or sent. Nothing here may throw, block input or run per frame.
 (function(root){
   'use strict';
   var SESSION_KEY='pr_playtest_session_v1',QUEUE_KEY='pr_playtest_queue_v1';
@@ -111,10 +111,18 @@
       try{sent=nav.sendBeacon(url,new win.Blob([body],{type:'text/plain'}));}catch(e){}
       if(!sent)enqueue(item);
     }
+    function testerTag(){return text(new URLSearchParams(win.location.search).get('tester'),40);}
+    function savedSession(){
+      var s=read('sessionStorage',SESSION_KEY),at=now();
+      return s&&s.sessionId&&Array.isArray(s.timeline)&&at-s.lastMs<=SESSION_GAP_MS&&at>=s.startedMs?s:null;
+    }
+    // The tag is only in the first link; the raid page knows a tester by the session the base page started.
+    if(config&&config.testersOnly&&!testerTag()&&!(savedSession()||{}).tester)return null;
+
     function load(){
-      var saved=read('sessionStorage',SESSION_KEY),at=now();
+      var saved=savedSession(),at=now();
       stats=null;
-      if(saved&&saved.sessionId&&Array.isArray(saved.timeline)&&at-saved.lastMs<=SESSION_GAP_MS&&at>=saved.startedMs)state=saved;
+      if(saved)state=saved;
       else{
         // timeOrigin, not now: the time a new player spends loading counts toward the 30 s target.
         var origin=options.now?at:Math.round((win.performance&&win.performance.timeOrigin)||at);
@@ -124,9 +132,8 @@
           raidsStarted:0,startedRaid2:false,raids:[],live:null,timeline:[],errors:0};
       }
       closeRaid('abort'); // a raid left by closing or reloading its page
-      var query=new URLSearchParams(win.location.search),tag=text(query.get('tester'),40);
-      if(tag)state.tester=tag;
-      if(state.seed==null)state.seed=text(query.get('seed'),64);
+      state.tester=testerTag()||state.tester;
+      if(state.seed==null)state.seed=text(new URLSearchParams(win.location.search).get('seed'),64);
       event('page_load',{page:page});persist();
     }
     // Every entry point is guarded: a logging bug must never reach the game.

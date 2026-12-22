@@ -6,4 +6,6 @@ PLAYTEST_ROOT.DATA = PLAYTEST_ROOT.DATA || {};
 PLAYTEST_ROOT.DATA.playtest = Object.freeze({
   ingestUrl: '',
   ingestKey: '',
+  // true: only visits through a ?tester=<nickname> link are logged. false: every visitor is.
+  testersOnly: false,
 });

@@ -30,6 +30,15 @@ test('off without a URL, in automation and on local pages; nothing is stored',()
   assert.equal(w.beacons[0].url,'https://worker.example/ingest?k=k1','the live site ignores the override');
 });
 
+test('testersOnly logs a tester link through every page, and nobody else',()=>{
+  const config={...CONFIG,testersOnly:true},w=world();
+  for(const search of ['','?tester=','?seed=x'])assert.equal(page(w,{config,search}).log,null);
+  assert.equal(w.session.size()+w.local.size(),0,'nothing is stored for other visitors');
+  assert.ok(page(w,{config,search:'?tester=magnus'}).log);
+  assert.equal(page(w,{config,name:'raid',search:'?seed=x'}).log.snapshot().meta.testerTag,'magnus');
+  w.clock+=31*60*1000;assert.equal(page(w,{config}).log,null,'the session has expired');
+});
+
 test('one session follows the player from base to raid and back; raid metrics add up',async()=>{
   const w=world(),base=page(w,{search:'?tester=Magnus'});
   w.clock+=4000;base.win.fire('pointerdown');w.clock+=1000;base.win.fire('pointerdown');base.win.fire('pagehide');
