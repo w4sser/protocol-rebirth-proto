@@ -1,0 +1,21 @@
+name = "protocol-rebirth-playtest"
+main = "index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# No Workers Logs: request metadata there would include client IP addresses.
+[observability]
+enabled = false
+
+[vars]
+GITHUB_REPO = "w4sser/protocol-rebirth-playtests"
+# Optional spam filter. If set, put the same value in data/playtest.js (ingestKey). Public, not a secret.
+INGEST_KEY = ""
+
+# Shared by all clients, so no IP address is ever used as a key. Keeps us under GitHub's limit for writes.
+[[ratelimits]]
+name = "INGEST_LIMIT"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }
+
+# GITHUB_TOKEN is a secret: npx wrangler secret put GITHUB_TOKEN. Never write it here.

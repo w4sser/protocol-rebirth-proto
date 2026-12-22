@@ -5,9 +5,12 @@ FTUE on real devices, with no backend yet and no paid analytics tool. This is th
 gets measurable data out of a playtest session: every raid writes one compact JSON record to the
 device's `localStorage`, and the raid result screen has a quiet button to copy all of it out.
 
-No network call of any kind is involved -- storage only, same device, same browser. See
+The run log itself makes no network call of any kind -- storage only, same device, same browser. See
 `nodspel/run-log.js` (the pure module) and `scripts/bug-lint.mjs`'s `run-log-no-network` rule, which
 fails the build if `fetch(`/`XMLHttpRequest`/`sendBeacon(`/`WebSocket` ever creep into that file.
+
+Since 2.54.0 a separate logger sends a session summary automatically. It listens to this log's events in memory and is
+on while an ingest URL is configured: see [playtest-log.md](playtest-log.md).
 
 ## How to get the data off a device
 

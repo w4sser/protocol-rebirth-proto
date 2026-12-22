@@ -1,0 +1,5 @@
+{
+  "name": "protocol-rebirth-playtest-worker",
+  "private": true,
+  "type": "module"
+}
