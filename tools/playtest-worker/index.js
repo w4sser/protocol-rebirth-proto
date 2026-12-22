@@ -1,5 +1,6 @@
 // Playtest log ingest (docs/playtest-log.md): POST /ingest writes one session JSON to a private GitHub repo.
-// Zero dependencies. Never logs anything: not the token, not client addresses, not payloads.
+// Zero dependencies. The sender's IP and approximate place are saved in the session file only. Nothing is ever written
+// to Worker logs, commit messages or responses: not the token, not client addresses, not payloads.
 export const MAX_BYTES=64*1024;
 const SESSION_ID=/^[a-zA-Z0-9_-]{8,64}$/;
 const DAY_MS=86400000;
@@ -24,6 +25,11 @@ export function parseSession(body){
   if(typeof raw.meta.sessionId!=='string'||!SESSION_ID.test(raw.meta.sessionId))return {error:'invalid sessionId'};
   return {session:{schemaVersion:Number(raw.schemaVersion)||1,rev:Number.isSafeInteger(raw.rev)&&raw.rev>0?raw.rev:0,
     meta:clean(raw.meta),bossFightMetrics:clean(raw.bossFightMetrics),timeline:clean(raw.timeline),feedback:typeof raw.feedback==='string'?clean(raw.feedback):null}};
+}
+// Added here, never read from the body, so a player's browser cannot set it. The place is Cloudflare's estimate from the IP.
+export function clientInfo(request){
+  const text=v=>typeof v==='string'&&v?clean(v):null,cf=request.cf??{};
+  return {ip:text(request.headers.get('CF-Connecting-IP')),city:text(cf.city),region:text(cf.region),country:text(cf.country)};
 }
 // The day the session started, so a session that passes midnight or is retried later stays one file.
 export function sessionDay(startedAt,now){
@@ -85,6 +91,7 @@ export async function handle(request,env,options={}){
   if(body===null)return reply(413,{error:'too large'});
   const {session,error}=parseSession(body);
   if(error)return reply(400,{error});
+  session.client=clientInfo(request);
   if(env.INGEST_LIMIT&&!(await env.INGEST_LIMIT.limit({key:'ingest'})).success)return reply(429,{error:'busy'});
   // 502: the client keeps the session and retries it on the next page load.
   try{return await store(session,env,options)?reply(200,{ok:true}):reply(502,{error:'storage failed'});}

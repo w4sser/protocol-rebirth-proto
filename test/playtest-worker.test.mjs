@@ -68,6 +68,17 @@ test('updates in place, ignores older snapshots, survives conflicts, reports fai
   const limited=await handle(post(session()),{...env,INGEST_LIMIT:{limit:async()=>({success:false})}},github().options);assert.equal(limited.status,429);
 });
 
+test('saves the IP and place from Cloudflare, never from the body, and only in the file',async()=>{
+  const g=github(),request=post(session({top:{client:{ip:'6.6.6.6',city:'Forged'}}}),{headers:{'CF-Connecting-IP':'203.0.113.7'}});
+  Object.defineProperty(request,'cf',{value:{city:'Malmö',region:'Skåne County',country:'SE',latitude:'55.6',postalCode:'211 20'}});
+  const r=await handle(request,env,{...g.options,fetch:async(url,init)=>{
+    assert.ok(!url.includes('203.0.113.7'));if(init?.body)assert.ok(!JSON.parse(init.body).message.includes('203.0.113.7'));return g.options.fetch(url,init);}});
+  assert.equal(r.status,200);assert.ok(!(await r.text()).includes('203.0.113.7'));
+  assert.deepEqual(JSON.parse([...g.files.values()][0].text).client,{ip:'203.0.113.7',city:'Malmö',region:'Skåne County',country:'SE'});
+  const bare=github();await handle(post(session()),env,bare.options);
+  assert.deepEqual(JSON.parse([...bare.files.values()][0].text).client,{ip:null,city:null,region:null,country:null});
+});
+
 test('day and content are bounded',()=>{
   assert.equal(sessionDay('2026-12-21T23:50:00Z',NOW),'2026-12-21');
   for(const bad of ['../../x','1999-01-01','2099-01-01T00:00:00Z',null,5])assert.equal(sessionDay(bad,NOW),'2026-12-22');

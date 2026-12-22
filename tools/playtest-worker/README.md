@@ -1,6 +1,7 @@
 # Playtest ingest Worker
 
 Receives playtest sessions from the game and saves each one as JSON in a private GitHub repo.
+It adds the sender's IP address and approximate place (city, region, country) to the file.
 What is collected, and the JSON schema: [docs/playtest-log.md](../../docs/playtest-log.md).
 It fits Cloudflare's free plan (100,000 requests a day). No dependencies.
 
@@ -34,6 +35,7 @@ python3 -m http.server 8099 --bind 127.0.0.1          # the game, from the repo 
 
 Open `http://127.0.0.1:8099/?tester=me&playtestIngest=http://127.0.0.1:8787/ingest`, play a raid, and look in
 `/tmp/playtests/sessions/`. Then `node scripts/summarize-playtests.mjs /tmp/playtests`.
+IP and place are `null` locally, since Cloudflare adds them.
 
 To test the GitHub write as well: put `GITHUB_TOKEN=...` in `tools/playtest-worker/.dev.vars` (gitignored), run
 `npx wrangler dev` here instead of `dev.mjs`, and use the same game address.

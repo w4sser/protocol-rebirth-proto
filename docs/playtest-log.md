@@ -61,7 +61,11 @@ The day is the UTC day the session started.
     }]                                   // latest 50 raids
   },
   "timeline": [{"tMs":11079,"type":"raid_start","data":{"raid":1}}],   // at most 200
-  "feedback": null                       // reserved: the game has no post-raid note field
+  "feedback": null,                      // reserved: the game has no post-raid note field
+  "client": {                            // added by the Worker, from the newest send; missing in older sessions
+    "ip": "203.0.113.7" | null,
+    "city": "Stockholm" | null, "region": "Stockholm County" | null, "country": "SE" | null
+  }
 }
 ```
 
@@ -89,7 +93,13 @@ When the timeline is full, pickups, popups and other minor events make room for 
 
 ## Privacy
 
-No IP address, account, email or full user agent is stored. `testerTag` is only what the link says, so use a nickname.
+Each session file holds the sender's **IP address** and the approximate **city, region and country** Cloudflare derives
+from it (Robert, 22 December 2026: to guess who played). The game never asks for the browser's location. The place is an
+estimate: a mobile network or VPN can show another city, and people on the same network share an IP. The address is
+saved only in the private repo, never in Worker logs, commit messages or this repo. With it the files are personal data
+under GDPR: keep the repo private and delete sessions that are no longer needed (git history keeps deleted files).
+
+No account, email or full user agent is stored. `testerTag` is only what the link says, so use a nickname.
 Owner decision (Robert, 22 December 2026): **every** visitor to the public page is logged, and the game shows no notice.
 `testersOnly: true` in `data/playtest.js` limits it to `?tester=<nickname>` links; then nothing is stored or sent for
 anyone else. Whether logging everyone needs a notice or consent (ePrivacy/GDPR) has not been legally checked.
