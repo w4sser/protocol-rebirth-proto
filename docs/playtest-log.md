@@ -57,7 +57,20 @@ The day is the UTC day the session started.
       "durationMs": 61234,               // game clock, pauses excluded
       "outcome": "extract"|"death"|"abort", "causeOfDeath": "Sentry projectile" | null,
       "kills": 3, "lootCount": 5,        // lootCount: items picked up
-      "damageTaken": 42, "maxStallMs": 8200
+      "damageTaken": 42, "maxStallMs": 8200,
+      "perf": {                          // since 2.54.4; null before the first frame
+        "fpsAvg": 57.3, "p95FrameMs": 19, "p99FrameMs": 34, "worstFrameMs": 210,
+        "hitches": 6, "frames": 8012,    // hitches: frames over 50 ms
+        "quality": "high"|"medium"|"low", "autoDowngraded": false
+      } | null,
+      "combat": {                        // since 2.54.4
+        "aimMode": "classic"|"focus"|"auto"|"echo", "weapon": "<item id>" | null,
+        "shots": 61, "hits": 48,
+        "tapShots": 40, "aimedShots": 21, "autoShots": 0, "movingShots": 33,
+        "avgEnemyDistM": 5.4 | null,
+        "dashes": 7, "bitDistracts": 2, "toolsUsed": 1, "medkits": 1, "healed": 40,
+        "minHealth": 18, "endHealth": 52, "maxHealth": 100
+      } | null
     }]                                   // latest 50 raids
   },
   "timeline": [{"tMs":11079,"type":"raid_start","data":{"raid":1}}],   // at most 200
@@ -74,6 +87,11 @@ The day is the UTC day the session started.
   `death` with cause `Timeout`.
 - **Stall**: no movement or shot. `stall_detected` is written when a stall over 10 s ends; `maxStallMs` also counts
   one still running when the raid ends.
+
+- **perf** covers frames while the raid runs, not menus. Gaps over 1 s are a hidden tab and are left out.
+- **combat**: `hits` counts every damage event on an enemy, so piercing, drums and tools can make it exceed `shots`.
+  A tap shot is aimed by the game, an aimed shot by dragging. `avgEnemyDistM` is the distance to the nearest living
+  enemy when firing. In co-op the server fires, so shot numbers stay 0.
 
 | Timeline type | `data` |
 |---|---|

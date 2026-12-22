@@ -61,7 +61,7 @@
     // Copies the running raid's numbers into plain state. A raid with no end yet counts as an abort.
     function syncLive(){
       if(!state.live||!stats)return;
-      try{var s=stats();state.live.durationMs=count(s.durationMs);state.live.kills=count(s.kills);state.live.damageTaken=count(s.damageTaken);state.live.maxStallMs=count(s.maxStallMs);if(s.progressed)state.signals.progressedObjective=true;}catch(e){}
+      try{var s=stats();state.live.durationMs=count(s.durationMs);state.live.kills=count(s.kills);state.live.damageTaken=count(s.damageTaken);state.live.maxStallMs=count(s.maxStallMs);state.live.perf=s.perf||null;state.live.combat=s.combat||null;if(s.progressed)state.signals.progressedObjective=true;}catch(e){}
     }
     function closeRaid(outcome,cause){
       if(!state.live)return;
@@ -140,14 +140,14 @@
     function guard(fn){return function(){try{return fn.apply(null,arguments);}catch(e){}};}
 
     var api={
-      // info: {seed,mode,start:'voluntary'|'auto_retry'}; getStats: () => {durationMs,kills,damageTaken,maxStallMs,progressed}
+      // info: {seed,mode,start:'voluntary'|'auto_retry'}; getStats: () => {durationMs,kills,damageTaken,maxStallMs,progressed,perf,combat} (perf, combat: nodspel/playtest-stats.js)
       raidStart:guard(function(info,getStats){
         closeRaid('abort');
         state.raidsStarted++;stats=getStats||null;fought=false;
         if(state.seed==null)state.seed=text(info.seed,64);
         if(state.msToRaid1Start==null)state.msToRaid1Start=tMs();
         var retry=info.start==='auto_retry';
-        state.live={raidIndex:state.raidsStarted,mode:text(info.mode,20),start:retry?'auto_retry':'voluntary',durationMs:0,outcome:'abort',causeOfDeath:null,kills:0,lootCount:0,damageTaken:0,maxStallMs:0};
+        state.live={raidIndex:state.raidsStarted,mode:text(info.mode,20),start:retry?'auto_retry':'voluntary',durationMs:0,outcome:'abort',causeOfDeath:null,kills:0,lootCount:0,damageTaken:0,maxStallMs:0,perf:null,combat:null};
         event('raid_start',{raid:state.raidsStarted,mode:state.live.mode,start:state.live.start});
         // The player's own choice after a raid that really ended; not the FTUE auto-retry, not a reload.
         if(!retry&&!state.startedRaid2&&state.raids.some(function(r){return r.outcome!=='abort';})){state.startedRaid2=true;event('raid_2_start',{raid:state.raidsStarted});}
