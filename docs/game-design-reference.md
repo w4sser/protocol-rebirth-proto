@@ -9,7 +9,7 @@
 | Document control | Value |
 | --- | --- |
 | Document status | Living design reference, v4.55 - December 2026 consistency pass (see change log; v4.48 introduced M41) |
-| Prepared / updated | 8 November 2026 |
+| Prepared / updated | 8 November 2026; target audience added 22 December 2026 |
 | Design owner | Robert Wasser |
 | Audience | Game design, UX, art, engineering, production, and AI-assisted analysis |
 | Repository baseline | `w4sser/protocol-rebirth-proto`, `main`, commit `88a9ac6364d0dcf5463c2a5f700f4817960ecaca` |
@@ -96,6 +96,23 @@ That question only works when the player understands what the loot does, what is
 **CURRENT:** The prototype is a browser-based static game, with a base/meta layer at the repository root and a Three.js raid layer in `nodspel/`. These are connected through the launch/result flow; they should not be described as two unrelated products. Progress is stored locally. The normal raid clock is eight minutes, while players may end a raid sooner by extracting. The first-time flow is a separate, shorter experience. These are baseline facts about the current prototype, not universal duration rules for future modes. [S01] [S02] [S04] [S05]
 
 **DIRECTION FOR THE CURRENT QUICK MODE:** Accessible PvE extraction tension for a broader mobile audience, not a full military simulation. The bunker is the home and a principal motivation for taking risks. The older blanket "PvE only; no PvP" statement is qualified by M1: it still describes the present focus, but no longer rules out future PvP exploration. [S01] [S06] [D01]
+
+### Target audience (2027)
+
+**APPROVED (Robert Wasser, 22 December 2026):** Three ranked player archetypes, defined by why players play and what brings them back rather than by a demographic "store shelf". The #1 archetype steers product priorities; when archetypes conflict, the higher rank wins. Wording is deliberately platform-resilient: the landscape-mobile quick-session mode remains the primary documented direction, while a first-person Unreal Engine prototype is being explored (FUTURE EXPLORATION).
+
+| Rank | Archetype | Why they play | Role |
+| --- | --- | --- | --- |
+| #1 | **The Tension Raider** | High-tension, replayable short extraction sessions (3–5 minutes) where every decision — stealth, reading the room, pushing for one more key or item, or extracting safely — feels intense. | Drives the core loop. The loop must carry the game on its own between updates, not become an expensive one-off puzzle/content treadmill. |
+| #2 | **The Lore Detective** | The uncanny Nordic archipelago, BIT's voice, *Transmission 017*, and the sense that every bunker hides something larger. | Drives world, tone, and organic viral growth (TikTok, Instagram, YouTube Shorts, Discord). Rewarded inside raids through anomalies, voice logs, and clues tied to risk/reward decisions. |
+| #3 | **The Loadout Tinkerer** | Experimenting with weapons and gadgets (silenced pistol, EMP, smoke), optimizing routes, and mastering harder bunkers. | Phase 3 / long-term retention. |
+
+**Explicitly not for in 2027:**
+
+- Hardcore *Tarkov*-style mil-sim players demanding 40-minute raids, heavy inventory micromanagement, or PvP esports balance from day one.
+- Pure low-pressure story/puzzle players who do not enjoy combat, stealth, or time/extraction tension.
+
+**Practical test:** a new feature in the current mode should make a short raid more tense for the Tension Raider; world and marketing work should pull in the Lore Detective and connect mystery to a sharp risk/reward decision in the raid. See [`docs/target-audience.md`](target-audience.md) for the full decision guide (archetype profiles, tradeoff rules, 5-question feature gate, and assumptions to validate).
 
 ### Current focus and future-mode tracks
 
