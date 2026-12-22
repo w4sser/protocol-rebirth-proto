@@ -3,6 +3,8 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {createRequire} from 'node:module';
 import {createRunLog,recordFirst,recordLootCollected,noteActivity,longestIdleMs,finishRunLog,saveRunLog,loadRunLogs} from '../nodspel/run-log.js';
 import {loadSessions,scorecard,format} from '../scripts/summarize-playtests.mjs';
+import {createPlaytestStats,noteFrame,noteShot,perfSummary,combatSummary} from '../nodspel/playtest-stats.js';
+import {parseSession} from '../tools/playtest-worker/index.js';
 const lib=createRequire(import.meta.url)('../ui/playtest-log.js');
 const CONFIG={ingestUrl:'https://worker.example/ingest',ingestKey:'k1'};
 
@@ -55,7 +57,7 @@ test('one session follows the player from base to raid and back; raid metrics ad
   assert.deepEqual({...s.meta,sessionId:0},{buildVersion:'9.9.9',sessionId:0,testerTag:'Magnus',seed:'abc',viewport:{w:844,h:390,dpr:3},isTouch:true,userAgentShort:'Safari/iOS',startedAt:new Date(1_800_000_000_000).toISOString()});
   assert.equal(m.msToFirstInput,4000);assert.equal(m.msToRaid1Start,12000);
   assert.deepEqual(m.understoodGoalSignals,{moved:true,engagedCombat:true,looted:true,progressedObjective:true,extracted:false});
-  assert.deepEqual(m.raidOutcomes,[{raidIndex:1,mode:'depth',start:'voluntary',durationMs:61234,outcome:'death',causeOfDeath:'Sentry projectile',kills:3,lootCount:1,damageTaken:42,maxStallMs:12000}]);
+  assert.deepEqual(m.raidOutcomes,[{raidIndex:1,mode:'depth',start:'voluntary',durationMs:61234,outcome:'death',causeOfDeath:'Sentry projectile',kills:3,lootCount:1,damageTaken:42,maxStallMs:12000,perf:null,combat:null}]);
   assert.deepEqual(s.timeline.map(e=>e.type),['page_load','page_load','raid_start','first_move','first_combat','loot_pickup','objective_progress','stall_detected','death']);
   assert.equal(m.startedRaid2,false);
   const back=page(w);back.win.fire('pagehide');
@@ -127,6 +129,20 @@ test('scorecard lists players by IP and tag, and accepts sessions without an add
   assert.deepEqual(c.players.map(p=>[p.ip,p.tag,p.sessions]),[['203.0.113.7',null,2],['203.0.113.7','magnus',1],[null,null,1]]);
   assert.ok(out.includes('203.0.113.7 | Malmö, SE | Safari/iOS | 2 session(s) | 2 raid(s) | last 2026-12-23T10:00:00Z'));
   assert.ok(out.includes('no IP | place unknown'));
+});
+
+test('perf and combat: frames, shots and health add up, survive the Worker and reach the scorecard',()=>{
+  const st=createPlaytestStats(),foes=[{x:3,z:4,health:1},{x:1,z:0,health:0},{x:1,z:0,health:1,active:false}];
+  assert.equal(perfSummary(st),null);
+  for(let i=0;i<99;i++)noteFrame(st,16,80);noteFrame(st,120,18);noteFrame(st,5000,90);noteFrame(st,0,90);
+  noteShot(st,'tap',true,{x:0,z:0},foes);noteShot(st,'aimed',false,{x:0,z:0},[]);
+  const perf=perfSummary(st,{quality:'high'}),combat=combatSummary(st,{aimMode:'classic',weapon:'carbine',hits:3,dashes:2,healed:40.4,health:52,maxHealth:100});
+  assert.deepEqual(perf,{fpsAvg:58.7,p95FrameMs:17,p99FrameMs:17,worstFrameMs:120,hitches:1,frames:100,quality:'high',autoDowngraded:false});
+  assert.deepEqual(combat,{aimMode:'classic',weapon:'carbine',shots:2,hits:3,tapShots:1,aimedShots:1,autoShots:0,movingShots:1,avgEnemyDistM:5,dashes:2,bitDistracts:0,toolsUsed:0,medkits:0,healed:40,minHealth:18,endHealth:52,maxHealth:100});
+  const {log}=page(world());log.raidStart({start:'voluntary'},stats({perf,combat}));
+  const saved=parseSession(JSON.stringify(log.snapshot())).session;
+  assert.deepEqual(saved.bossFightMetrics.raidOutcomes[0].perf,perf);assert.deepEqual(saved.bossFightMetrics.raidOutcomes[0].combat,combat);
+  const out=format(scorecard([saved]));assert.ok(out.includes('58.7 FPS')&&out.includes('tap 50% (1/2)')&&out.includes('Median lowest health: 18'));
 });
 
 test('scorecard: newest snapshot per session, medians and shares',()=>{

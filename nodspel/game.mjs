@@ -74,6 +74,7 @@ import {createDashAbility,createBitDistractAbility,mountAbility,renderAbilitySlo
 import {createBIT,stepBIT} from './bit.js?v=2.55.0';
 import {bitAccompaniesRaid} from './bit-presence.js?v=2.55.0';
 import {createBitExpression,triggerBitThreat,triggerBitDamage,triggerBitLoot,triggerBitExtract,triggerBitFailure,currentBitExpression,bitExpressionPresentation,bitExpressionFace,mouthDepth,combatIsHot,forceBitExpression} from './bit-expression.js?v=2.55.0';
+import {createPlaytestStats,noteFrame,noteShot,perfSummary,combatSummary} from './playtest-stats.js?v=2.55.0';
 import {createDeadAirTrack,stepDeadAir} from './dead-air.js?v=2.55.0';
 import {createBitDistract,bitDistractCooldownMs,tryActivateBitDistract,stepBitDistract} from './bit-distract.js?v=2.55.0';
 import {createHealthSegments,renderHealthSegments,displayLevel,renderRoundClock,questChip,roomProgress,roomPips} from './hud.js?v=2.55.0';
@@ -173,17 +174,19 @@ function markRunSession(patch){if(runLog?.session)markRunLogSession(runLog.sessi
 // Automatic playtest logs (docs/playtest-log.md, ui/playtest-log.js): null unless an ingest URL is configured. It
 // listens to the run log's own events. The raid counts as started on its first running frame, not in reset(),
 // which may build it behind the Ready card. A watched replay is not a raid.
-let playtestPending=false;
+let playtestPending=false,playStats=createPlaytestStats();
 function startPlaytestRaid(){
-  playtestPending=false;const log=runLog,raid=round,startClock=raidStartClock;
+  playtestPending=false;const log=runLog,raid=round,startClock=raidStartClock,stats=playStats;
   globalThis.PR_PLAYTEST.raidStart({seed:raid.seed,mode:log.mode,start:log.session?.start},()=>{const ms=log.totals?.durationMs??gameClock()-startClock;
-    return {durationMs:ms,kills:raid.enemiesDefeated,damageTaken:raid.telemetry.damageTaken,maxStallMs:longestIdleMs(log,ms),progressed:raid.nodesLit>0||raid.levelsCleared>0};});
+    return {durationMs:ms,kills:raid.enemiesDefeated,damageTaken:raid.telemetry.damageTaken,maxStallMs:longestIdleMs(log,ms),progressed:raid.nodesLit>0||raid.levelsCleared>0,
+      perf:perfSummary(stats,{quality:QUALITY,autoDowngraded}),
+      combat:combatSummary(stats,{aimMode,weapon:raid.weaponState?.id,hits:runShotsHit,dashes:raid.telemetry.dashes,medkits:raid.telemetry.medkitsUsed,healed:raid.telemetry.healed||0,health:raid.health,maxHealth:raid.maxHealth})};});
 }
 function endPlaytestRaid(cause){
   if(!globalThis.PR_PLAYTEST||replayer)return;if(playtestPending)startPlaytestRaid();
   globalThis.PR_PLAYTEST.raidEnd(['extract','complete'].includes(round.reason)?'extract':round.reason==='abandon'?'abort':'death',cause);
 }
-function noteShotFired(ms){runShotsFired++;recordFirst(runLog,'first_shot',ms);}
+function noteShotFired(ms,kind){runShotsFired++;noteShot(playStats,kind,playerMoving,position,round.level.enemies);recordFirst(runLog,'first_shot',ms);}
 function noteHitFeel(kind,ms){runShotsHit++;recordFirst(runLog,'first_hit',ms);if(kind!=='hit')recordFirst(runLog,'first_kill',ms);}
 function noteLootCollected(item,ms){
   const def=globalThis.DATA?.items?.find(i=>i.id===item),value=def?.sellValue>0?def.sellValue:0;
@@ -886,6 +889,7 @@ function requestBitDistract(){
     notice(`BIT JACK · ${what}`,2200);recordEvent(runLog,'infil_jack',{kind:t.kind,id:t.id},gameClock()-raidStartClock);return;
   }
   const result=tryActivateBitDistract(bitDistract,round,bit,position,round.level.enemies,gameClock());
+  if(result&&!result.reason)playStats.bitDistracts++;
   if(result?.reason==='no-target')notice('BIT: no target',1800);
   if(round.deadAir&&result&&result.reason!=='cooldown')recordEvent(runLog,'deadair_bit_distract',{ok:!result.reason},gameClock()-raidStartClock);
 }
@@ -1029,7 +1033,7 @@ function toolBlocked(){return !!(typeof NET!=='undefined'&&NET)||!round||round.o
 // One-time explanations (persisted): shown through the shared notice, never as a popup.
 const FIRST_HINT_KEY='nodspel.firstHints.v1';
 function firstHint(id,text){let seen=[];try{seen=JSON.parse(localStorage.getItem(FIRST_HINT_KEY)||'[]');}catch{}if(seen.includes(id))return;try{localStorage.setItem(FIRST_HINT_KEY,JSON.stringify([...seen,id]));}catch{}notice(text,6000);}
-function throwToolAt(point){if(typeof replayGate==='function'&&replayGate('tool',{x:point.x,z:point.z}))return;if(round.hitstopUntil!=null){pendingTool={...point};return;}const t=round.tool;if(throwTool(round,position,point,gameClock(),playerSolids)){renderToolHUD();if(t&&t.kind==='smoke'&&round.infiltrate){infilBit('smoke');recordEvent(runLog,'infil_smoke',{left:t.charges},gameClock()-raidStartClock);}if(t&&t.kind==='decoy')firstHint('decoy',`Decoy: enemies near it walk to the beacon and stop shooting for ${Math.round(toolDef(t.id).lureMs/1000)} s. Slip past or flank them.`);}}
+function throwToolAt(point){if(typeof replayGate==='function'&&replayGate('tool',{x:point.x,z:point.z}))return;if(round.hitstopUntil!=null){pendingTool={...point};return;}const t=round.tool;if(throwTool(round,position,point,gameClock(),playerSolids)){if(typeof playStats!=='undefined')playStats.tools++;renderToolHUD();if(t&&t.kind==='smoke'&&round.infiltrate){infilBit('smoke');recordEvent(runLog,'infil_smoke',{left:t.charges},gameClock()-raidStartClock);}if(t&&t.kind==='decoy')firstHint('decoy',`Decoy: enemies near it walk to the beacon and stop shooting for ${Math.round(toolDef(t.id).lureMs/1000)} s. Slip past or flank them.`);}}
 function toolTap(){if(typeof replayGate==='function'&&replayGate('toolTap',null))return;
   if(toolBlocked())return;
   if(round.tool?.kind==='smoke'){throwToolAt({x:position.x,z:position.z});return;}
@@ -2012,7 +2016,7 @@ function reset(requestedSeed){
   round=createRound(seed,raidWall0,{...launch.stats,bagCapacity:launch.bag},launch);initDepthRound(round,DEPTH_MODE,raidWall0,{area:AREA_SEL,deadAir:DEAD_AIR,infiltrate:INFILTRATE,infilLevel:INFIL_LEVEL,infilStyle:INFIL_STYLE});if(NET?.start)round=coopRound(seed);depthHudRevealed=true;
   raidStartClock=NET?0:raidWall0;
   if(typeof replayRecordStart==='function')replayRecordStart(raidWall0);
-  runShotsFired=0;runShotsHit=0;runLootValue=0;
+  runShotsFired=0;runShotsHit=0;runLootValue=0;playStats=createPlaytestStats();
   runLog=createRunLog({v:CORE_VERSION,raidId:round.seed,seed:round.seed,mode:round.deadAir?'deadair':round.infiltrate?'infiltrate':round.depth?'depth':'node',ftue:!!launch.ftue,area:AREA_SEL,session:{rid:newRunId(),...touchSession(Date.now(),localStorage,newRunId),start:nextRaidStart,startedAt:Date.now()},
     device:buildDeviceInfo({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,coarsePointer:(navigator.maxTouchPoints??0)>0,userAgent:navigator.userAgent})});
   nextRaidStart='voluntary';
@@ -2191,7 +2195,7 @@ function fire(tap=false,focus=typeof focusShot==='function'?focusShot(tap):null,
   }
   bufferedShot=null;
   if(round.stealth){queueAlert(round.stealth,position,clock,'shot',round.infilKit?shotAlertRadius(round.infilKit):undefined);if(round.infilKit?.active==='mp')infilBit('mp');}
-  noteShotFired(clock-raidStartClock);noteActivity(runLog,clock-raidStartClock);
+  noteShotFired(clock-raidStartClock,auto?'auto':tap?'tap':'aimed');noteActivity(runLog,clock-raidStartClock);
   ftuePopupShots++;
   if(hintState){
     for(const ev of noteFtueHintShot(hintState,clock-raidStartClock))handleFtueHintEvent(ev);
@@ -3174,6 +3178,7 @@ function frameInner(now){
   }
   if(tutorialOpen||replayHeld||(NET&&!NET.running)){renderFrame(dt);requestAnimationFrame(frame);return;}
   if(playtestPending&&!frozen)startPlaytestRaid();
+  if(!round.over)noteFrame(playStats,realDt*1000,round.health);
   elapsed+=dt;
   tickRound(round,clock);
   if(launch.ftue&&!ftueKillMarked&&round.enemiesDefeated>0){ftueKillMarked=true;ftueMark('firstKill');}
