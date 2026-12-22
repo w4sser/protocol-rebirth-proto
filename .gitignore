@@ -6,3 +6,6 @@ verify-out/
 # render_compare.py).
 assets/env/nature/rocks-gen/_compare_renders/
 tools/audio/__pycache__/
+# Local Worker secrets and state (tools/playtest-worker)
+.dev.vars
+.wrangler/

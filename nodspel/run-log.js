@@ -7,6 +7,7 @@ export const RUN_LOG_KEY='pr_runlog_v1';
 const MAX_EVENTS=200;
 const MAX_RAIDS=20;
 const IDLE_GAP_MS=8000;
+const STALL_MS=10000;
 
 // ua is the raw navigator.userAgent string -- classified down to one of three buckets so the stored
 // log never carries a full UA string (device/browser fingerprinting surface), only the shape Robert needs.
@@ -44,7 +45,7 @@ export function touchSession(now,storage=globalThis.localStorage,newId=()=>Strin
 // a random id unique to this raid (raidId is the seed, which FTUE retries reuse), start is 'voluntary'
 // or 'auto_retry' and startedAt is wall-clock ms. Records without it stay valid (older builds).
 export function createRunLog({v,raidId,seed,mode,ftue=false,area='bunker',device={},session=null}={}){
-  const log={v,raidId,seed,mode,ftue:!!ftue,area,device,events:[],idleGaps:0,totals:null,_lastActivityMs:0,_firsts:{}};
+  const log={v,raidId,seed,mode,ftue:!!ftue,area,device,events:[],idleGaps:0,totals:null,_lastActivityMs:0,_maxIdleMs:0,_onEvent:null,_firsts:{}};
   if(session&&session.rid&&session.sid){
     log.session={rid:String(session.rid),sid:String(session.sid),prevSid:session.prevSid??null,start:session.start==='auto_retry'?'auto_retry':'voluntary',
       startedAt:Math.round(session.startedAt)||0,endedAt:null,resultSeenAt:null,returnedAt:null};
@@ -52,7 +53,10 @@ export function createRunLog({v,raidId,seed,mode,ftue=false,area='bunker',device
   return log;
 }
 
+// _onEvent: optional in-memory listener (game.mjs hands events to the playtest logger, docs/playtest-log.md).
+// It also sees events past the cap, and is never stored. This module itself stays network-free.
 function pushCapped(log,entry){
+  log?._onEvent?.(entry);
   if(!log||log.events.length>=MAX_EVENTS)return log;
   log.events.push(entry);
   return log;
@@ -87,9 +91,14 @@ export function recordPauseOpen(log,ms){return recordEvent(log,'pause_open',{},m
 export function noteActivity(log,ms){
   if(!log)return;
   const m=Math.max(0,Math.round(ms)||0);
-  if(log._lastActivityMs!=null&&m-log._lastActivityMs>IDLE_GAP_MS)log.idleGaps++;
+  const gap=log._lastActivityMs!=null?m-log._lastActivityMs:0;
+  if(gap>IDLE_GAP_MS)log.idleGaps++;
+  if(gap>log._maxIdleMs)log._maxIdleMs=gap;
+  if(gap>STALL_MS)log._onEvent?.({t:m,type:'stall_detected',ms:gap}); // listener only: the stored log keeps its idleGaps count
   log._lastActivityMs=m;
 }
+// Longest stretch without move/shoot input so far, including the one still running at `ms`.
+export function longestIdleMs(log,ms){return log?Math.max(log._maxIdleMs,Math.round(ms)-(log._lastActivityMs??0),0):0;}
 
 // outcome: 'extracted'|'died'|'timeout'|'abandoned'. Call exactly once, when the raid is actually over.
 // endedAt: wall-clock ms when the raid ended (stored in the session block only, when there is one).
@@ -103,7 +112,7 @@ export function finishRunLog(log,{outcome,durationMs=0,zonesReached=0,enemiesKil
 }
 
 function stripInternal(log){
-  const {_lastActivityMs,_firsts,...rest}=log;
+  const {_lastActivityMs,_maxIdleMs,_onEvent,_firsts,...rest}=log;
   return rest;
 }
 
