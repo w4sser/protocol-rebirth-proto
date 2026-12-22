@@ -1,7 +1,8 @@
 # Automatic playtest logs
 
-Requested by Robert, 22 December 2026. Current implementation. **Off until `ingestUrl` is set in `data/playtest.js`:**
-with an empty URL the logger is `null`, stores nothing and sends nothing. When it is on, every visitor is logged.
+Requested by Robert, 22 December 2026. Current implementation. **On:** `ingestUrl` in `data/playtest.js` points to the
+deployed Worker and every visitor is logged. To turn it off, empty `ingestUrl`: the logger is then `null`, and stores and
+sends nothing.
 
 ```
 game (ui/playtest-log.js) -> Cloudflare Worker (tools/playtest-worker/) -> private GitHub repo -> scripts/summarize-playtests.mjs

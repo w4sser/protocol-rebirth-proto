@@ -9,8 +9,8 @@ The run log itself makes no network call of any kind -- storage only, same devic
 `nodspel/run-log.js` (the pure module) and `scripts/bug-lint.mjs`'s `run-log-no-network` rule, which
 fails the build if `fetch(`/`XMLHttpRequest`/`sendBeacon(`/`WebSocket` ever creep into that file.
 
-Since 2.54.0 a separate, opt-in-by-configuration logger can send a session summary automatically. It listens to this
-log's events in memory and is off until an ingest URL is set: see [playtest-log.md](playtest-log.md).
+Since 2.54.0 a separate logger sends a session summary automatically. It listens to this log's events in memory and is
+on while an ingest URL is configured: see [playtest-log.md](playtest-log.md).
 
 ## How to get the data off a device
 
