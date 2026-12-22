@@ -11,9 +11,9 @@
 //                 |                                      |
 //   BARRACKS -- EXIT (extract)                   AMMO STORAGE (keeper)
 // DEAD AIR 2: the Barracks and Ammo Storage are optional side rooms (docs/dead-air.md).
-import '../data/raid-dead-air.js?v=2.54.3';
-import {RULES,makeDrum,randomFromSeed,pickWeighted} from './levels.js?v=2.54.3';
-import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,HIGH} from './infiltrate-level.js?v=2.54.3';
+import '../data/raid-dead-air.js?v=2.55.0';
+import {RULES,makeDrum,randomFromSeed,pickWeighted} from './levels.js?v=2.55.0';
+import {registerInfilLevel,INFIL_LW,INFIL_T,roomWalls,box,rect,HIGH} from './infiltrate-level.js?v=2.55.0';
 
 export const DEAD_AIR=globalThis.DATA.raidDeadAir;
 export const DEAD_AIR_LEVEL='deadair';
@@ -141,7 +141,7 @@ function standPool(){
   const n=F.waves.reduce((a,w)=>a+w.count,0),out=[];
   for(let i=0;i<n;i++){const p=DA_STAND_SPAWNS[i%DA_STAND_SPAWNS.length];
     out.push({id:`deadair-stand-${i}`,kind:'enemy',type:'rusher',x:p.x,z:p.z,r:.45,health:F.health,maxHealth:F.health,speed,
-      rangeMul:T.rangeMul,cooldownMul:T.cooldownMul,standoff:T.standoff,swarm:true,active:false,aggro:false,depthArea:1,deadAirRoom:'exit',deadAirStand:true});}
+      rangeMul:T.rangeMul,cooldownMul:T.cooldownMul,standoff:T.standoff,graceMs:F.emergeMs,swarm:true,active:false,aggro:false,depthArea:1,deadAirRoom:'exit',deadAirStand:true});}
   return out;
 }
 function enemies(){
@@ -187,11 +187,11 @@ function build(seed='deadair'){
   // The turret's wreck: rolled now (seeded), dropped where it stood when it goes down (dead-air.js).
   const turretDrop=DEAD_AIR.turret.dropPool?Object.assign(roomLoot(rng,DEAD_AIR.turret.dropPool,DA_TURRET_DROP.x,DA_TURRET_DROP.z),{marked:true,revealed:true,source:'TURRET WRECK'}):null;
   const exit={...DA_EXIT,r:1.45,depthArea:1};
-  const rules={number:1,title:'Dead Air',enemyDamage:12,dmgMul:1,enemyCooldownMs:2000,enemyWindupMs:600,firstGraceMs:0};
+  const rules={number:1,title:'Dead Air',enemyDamage:Math.round(12*DEAD_AIR.damageMul),dmgMul:DEAD_AIR.damageMul,enemyCooldownMs:2000,enemyWindupMs:600,firstGraceMs:0};
   const boxes=[...DA_COVER.map(b=>({...b})),...DA_PROPS.map(p=>({...p}))];
   return {
     number:1,seed:String(seed),title:'Dead Air',area:'bunker',theme:{floor:'#444f59',trim:'#6c7882'},depth:true,infiltrate:true,deadAir:true,authoredProps:true,
-    enemyDamage:rules.enemyDamage,dmgMul:1,enemyCooldownMs:rules.enemyCooldownMs,enemyWindupMs:rules.enemyWindupMs,firstGraceMs:0,
+    enemyDamage:rules.enemyDamage,dmgMul:rules.dmgMul,enemyCooldownMs:rules.enemyCooldownMs,enemyWindupMs:rules.enemyWindupMs,firstGraceMs:0,
     rooms,floors,walls,boxes,lootBoxes,enemies:[...enemies(),...standPool()],corridors,deadEnds:[],doors:[],
     hazards:[],junctions:[],barrels:DA_DRUMS.map(d=>makeDrum(d.id,d.x,d.z)),encounters:[],routeChoices:[],nodes:[],spawners:[],
     start:{...DA_START},exit,depthExits:[{...exit,cacheSpot:{x:exit.x-2,z:exit.z}}],depthStarts:[{...DA_START,depthArea:1}],

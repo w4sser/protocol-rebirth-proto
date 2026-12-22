@@ -4,7 +4,7 @@ ENEMY_DATA_ROOT.DATA = ENEMY_DATA_ROOT.DATA || {};
 ENEMY_DATA_ROOT.DATA.raidEnemies = {
   colors:{damage:'#E4705F',shield:'#5D8FD6',heal:'#70C98D',aoe:'#EBCB63'},
   shieldTurret:{health:3,lane:4.4,side:2.2,frontHalfAngleDeg:60,fireHalfAngleDeg:90,turnRadPerSec:1.7,warningMs:1100,burstShots:3,burstIntervalMs:200,recoveryMs:2600,damagePct:.12,counterOnHit:false,variantChance:.5},
-  rusher:{windupMs:600,speedMul:2.5,stunMs:1500,backDamageMul:2,stalkMin:4,stalkMax:6,stalkMs:1400,recoveryMs:2000},
+  rusher:{windupMs:600,speedMul:2.5,stunMs:1500,backDamageMul:2,stalkMin:4,stalkMax:6,stalkMs:1000,recoveryMs:1500},
   patrolGrunt:{backDamageMul:1.75},
   // v2.28.76: 3500ms was tight for a ~1.3-1.7MB enemy GLB sharing bandwidth with the env
   // textures buildWorld() loads in the same first-raid frame (granite, pines, crates, blast

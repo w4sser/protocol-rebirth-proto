@@ -1,15 +1,15 @@
-import {ENEMY_TUNING,ENEMIES} from './enemies.js?v=2.54.3';
-import {generateBigLevel} from './big-level.js?v=2.54.3';
-import '../data/items.js?v=2.54.3';
-import '../data/raid-ftue.js?v=2.54.3';
-import {clearPassageProps} from './archipelago-passages.js?v=2.54.3';
-import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.54.3-bridge1-timber-v2';
-import {townizeLevel} from './town-layout.js?v=2.54.3';
-import {applyEncounters,ensureRearClearance,walkMap} from './encounters.js?v=2.54.3';
-import '../data/raid-combat.js?v=2.54.3';
-import '../data/raid-junction.js?v=2.54.3';
-import '../data/raid-shelf.js?v=2.54.3';
-import '../data/raid-coop.js?v=2.54.3';
+import {ENEMY_TUNING,ENEMIES} from './enemies.js?v=2.55.0';
+import {generateBigLevel} from './big-level.js?v=2.55.0';
+import '../data/items.js?v=2.55.0';
+import '../data/raid-ftue.js?v=2.55.0';
+import {clearPassageProps} from './archipelago-passages.js?v=2.55.0';
+import {BRIDGE_MIN_WIDTH,BRIDGE_LAND_RAIL_RECESS,bridgeMouthWidth} from './bridge-flow.mjs?v=2.55.0-bridge1-timber-v2';
+import {townizeLevel} from './town-layout.js?v=2.55.0';
+import {applyEncounters,ensureRearClearance,walkMap} from './encounters.js?v=2.55.0';
+import '../data/raid-combat.js?v=2.55.0';
+import '../data/raid-junction.js?v=2.55.0';
+import '../data/raid-shelf.js?v=2.55.0';
+import '../data/raid-coop.js?v=2.55.0';
 // Seeded level design: dimensions, connections, cover and placement live here.
 export const RULES=Object.freeze({
   earlyLoot:globalThis.DATA.raidFtue.earlyLoot,
@@ -63,7 +63,7 @@ export const RULES=Object.freeze({
     hints:{shield_turret:ENEMIES.shield_turret.hint,guard:'GUARD · FLANK IT',grenadier:'THROWER · LEAVE THE RING',turret:'TURRET · MOVE WHILE IT RECOVERS',patrol:'PATROL · STAY OUT OF ITS CONE',swarm:'SWARM · FALL BACK TO A CORRIDOR',shield:'SHIELD · BREAK THE GENERATOR',door:'LOCKED · FIND THE KEYCARD'},
     names:{shield_turret:'SHIELD TURRET',guard:'GUARD',grenadier:'THROWER',turret:'TURRET',patrol:'PATROL',swarm:'RUSHER',generator:'GENERATOR'},
     // Result-screen tip: the tool that solves the problem that killed the player.
-    tips:{shield_turret:{tool:'tool_emp',text:'flank the back or use an EMP to drop its blue shield.'},grunt:{tool:null,text:'step sideways out of the coral aim line before the shot. Circle behind for Flank damage.'},
+    tips:{shield_turret:{tool:'tool_emp',text:'flank the back or use an EMP to drop its blue shield.'},grunt:{tool:null,text:'the coral line follows you, then locks. Change direction when it locks. Circle behind for Flank damage.'},
       rusher:{tool:null,text:'sidestep the charge line. Lure the charger into a wall, then attack while it is stunned.'},
       sentry:{tool:null,text:'the laser locks before firing. Move out of its line or use low cover.'},
       thrower:{tool:null,text:'leave the coral ring before the grenade lands.'},

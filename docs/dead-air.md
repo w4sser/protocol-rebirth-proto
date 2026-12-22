@@ -76,6 +76,13 @@ Status labels: **OWNER-APPROVED**, **CURRENT IMPLEMENTATION**, **EXPERIMENT**, *
   - **Waves:** three waves of one-hit grunts (`health: 1`), at 0, 35 and 70 % of the hold (2, 2 and 3 grunts). They come from the barracks link and the hall corridor (`DA_STAND_SPAWNS`), with "MORE INCOMING" for each later wave.
   - **On screen and in the log:** the exit caption reads "HOLD THE BEAM n %" and the hold ring fills. Since 2.54.3 the countdown is one slim row at the top edge and replaces the EXTRACT box and objective pill during the stand, so the waves stay visible (Robert, 22 Dec 2026). Run log: `deadair_stand_start`, `deadair_stand_wave`. Generic support lives in `nodspel/depth-raid.js` (`level.finalStand`, `depthExtractProgress`).
   - **Leaving without the recording:** extracting early (abandoning the objective) also takes the full Final Stand.
+- **Harder, and enemies press once they see you (2.55.0; asked for by Robert 22 Dec 2026):** every hit x1.4
+  (`damageMul`), patrols and keeper 3 health, sleepers 4, turret 14 and a shorter phase 2 recovery (1.5 s). The
+  stand's waves are 4, 5 and 7 rushers at 0, 25 and 50 %, and they run 0.6 s after they appear instead of 3 s.
+  What an awake enemy does (all raids except FTUE, intro and INFILTRATE) is in `data/raid-aggression.js`: it chases
+  faster and through doorways, circles, tracks its aim until 450 ms before a three-bullet burst, calls the others in
+  its sight and does not freeze when you enter a new room. Detection and the 1 s warnings are unchanged. Compare
+  versions with `node tools/difficulty-bots/dead-air.mjs`.
 - **PROPOSAL (experiment, not built):** arm the Final Stand only once the recording is carried. Before that, the exit would use the ordinary short walk-in. Owner decision needed.
 - **Ordinary raids are unchanged:** voluntary, short, cancellable walk-in extraction with no forced wave (D2.1–D2.3, `data/raid-depth.js` `extractCountdownMs: 800`). Only DEAD AIR sets `level.finalStand`.
 - **Navigation (CURRENT IMPLEMENTATION, provisional):** the guide chevrons toward the objective (`nodspel/infiltrate-fx.js`, floor-anchored since 2.43.1) go against [art-direction.md](art-direction.md) rule 4 (no world-space UI arrows). They are provisional guidance for testing. PROPOSAL: an arrow-free variant that guides with light pools, landmarks and BIT, with chevrons only after a stall. Compare it in the run log.

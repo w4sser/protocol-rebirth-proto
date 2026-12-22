@@ -1,15 +1,18 @@
 // @hot stepCombat stepHazards
-import {ENEMY_TUNING,isShieldTurret,rusherLungeSpeed} from './enemies.js?v=2.54.3';
-import {audioEvent} from './audio.js?v=2.54.3';
-import {ownRooms} from './perks.js?v=2.54.3';
-import {RULES,hazardState} from './levels.js?v=2.54.3';
-import {traceTargets,movePlayer,moveWithActors,aimEndpoint,shotContact} from './physics.mjs?v=2.54.3';
-import {takeDamage,tickRound,hitEnemy,detonateDrum,igniteDrums,stepShelves} from './round.js?v=2.54.3-ftue-opening-v1';
-import {houseWaypoint} from './house.js?v=2.54.3';
-import {angleDiff,angleTo,turnToward,encounterDamage,inSightCone,sightRange} from './encounters.js?v=2.54.3';
-import {detectionMultiplier} from './stakes.js?v=2.54.3';
-import {dashInvulnerable} from './dash.js?v=2.54.3';
-import {bridgeWaypoint} from './bridge-flow.mjs?v=2.54.3-bridge1';
+import {ENEMY_TUNING,isShieldTurret,rusherLungeSpeed} from './enemies.js?v=2.55.0';
+import {audioEvent} from './audio.js?v=2.55.0';
+import {ownRooms} from './perks.js?v=2.55.0';
+import {RULES,hazardState} from './levels.js?v=2.55.0';
+import {traceTargets,movePlayer,moveWithActors,aimEndpoint,shotContact} from './physics.mjs?v=2.55.0';
+import {takeDamage,tickRound,hitEnemy,detonateDrum,igniteDrums,stepShelves} from './round.js?v=2.55.0-ftue-opening-v1';
+import {houseWaypoint} from './house.js?v=2.55.0';
+import {angleDiff,angleTo,turnToward,encounterDamage,inSightCone,sightRange} from './encounters.js?v=2.55.0';
+import {detectionMultiplier} from './stakes.js?v=2.55.0';
+import {dashInvulnerable} from './dash.js?v=2.55.0';
+import {bridgeWaypoint} from './bridge-flow.mjs?v=2.55.0-bridge1';
+import {activeInfil,infilGuidePath} from './infiltrate-level.js?v=2.55.0';
+import '../data/raid-aggression.js?v=2.55.0';
+const AG=globalThis.DATA.raidAggression,SINGLE_SHOT=Object.freeze([0]);
 
 export function createCombat(level,now){
   ownRooms(level);
@@ -21,14 +24,53 @@ export function createCombat(level,now){
 const hotPlayerBefore={x:0,z:0},NO_DELTA=Object.freeze({x:0,z:0}),hotPlayerTarget={x:0,z:0,r:.36,kind:'player'},targetList=[hotPlayerTarget];
 const hotShotEnd={x:0,z:0},ENEMY_SHOT_AUDIO=Object.freeze({enemy:true}),coverList=[],coverBoxes=[];
 function anyNearMissAggro(enemies){for(let i=0;i<enemies.length;i++){const e=enemies[i];if(e.aggro&&e.nearMissAt!=null)return true;}return false;}
+// Pressing (data/raid-aggression.js): what an ordinary mobile enemy does once it has seen the player.
+const presses=(round,e)=>!round.ftue&&!round.level.intro&&!e.introGuard&&!e.stealth&&!e.swarm&&e.speed>0&&e.type!=='generator';
+// Someone who already saw the player does not wait out the arrival grace of the next room.
+const hunting=(round,e)=>e.aggro&&e.health>0&&e.active!==false&&!e.sleeping&&presses(round,e);
+function anyHunting(round){const list=round.level.enemies;for(let i=0;i<list.length;i++)if(hunting(round,list[i]))return true;return false;}
+export const chaseSpeed=e=>Math.max(e.speed,Math.min(AG.chaseMax,Math.max(AG.chaseMin,e.speed*AG.chaseMul)));
+// The player's velocity over the last ticks (smoothed), for leading a shot. `at` is any object that outlives the tick.
+function trackVelocity(at,player,dt){
+  const v=at.motion;
+  if(!v){at.motion={x:player.x,z:player.z,vx:0,vz:0};return at.motion;} // hot-ok: once per raid and player
+  if(dt>0){const k=Math.min(1,dt*8),mx=(player.x-v.x)/dt,mz=(player.z-v.z)/dt,jump=Math.hypot(mx,mz)>12; // a dash or a teleport is not a run
+    if(!jump){v.vx+=(mx-v.vx)*k;v.vz+=(mz-v.vz)*k;}}
+  v.x=player.x;v.z=player.z;return v;
+}
+// Spotted: wake the others in sight of the caller. They are startled first ("!") and never call on themselves.
+function callOthers(round,caller,now,obstacles){
+  caller.called=true;
+  for(const e of round.level.enemies){
+    if(e===caller||e.aggro||e.alertAt!=null||e.health<=0||e.active===false||e.sleeping||now<(e.stunnedUntil??0)||!presses(round,e))continue;
+    if(Math.hypot(e.x-caller.x,e.z-caller.z)>AG.callRadius||traceTargets(caller,e,obstacles,[])?.kind==='wall')continue;
+    e.alertAt=now+AG.callMs;e.called=true;
+  }
+}
+// Where to walk to reach the player: straight at them when the way is clear, else through the doorways (authored
+// floors have a doorway graph, seeded ones use the room's doors). Looked up a few times a second, and kept for a
+// while when a corner stopped it (wedgedUntil).
+function chaseWaypoint(round,enemy,player,now,obstacles,target){
+  if(enemy.routeAt==null||now<enemy.routeAt||now-enemy.routeAt>=AG.routeMs){
+    enemy.routeAt=now;enemy.routePoint=null;
+    if(now<(enemy.wedgedUntil??0)||traceTargets(enemy,player,obstacles,[target])?.kind!=='player'){ // hot-ok: at most four times a second per chasing enemy
+      if(round.level.infil&&activeInfil()){
+        const path=infilGuidePath(enemy,player);
+        let i=1;while(i<path.length-1&&Math.hypot(path[i].x-enemy.x,path[i].z-enemy.z)<.7)i++;
+        if(i<path.length-1)enemy.routePoint=path[i];
+      }else enemy.routePoint=doorwayWaypoint(round.level,enemy,player);
+    }
+  }
+  return enemy.routePoint;
+}
 // Line-of-sight cover for one shooter: all solids plus a .75 box per other live enemy (pooled boxes).
 function enemyCover(obstacles,enemies,self){coverList.length=0;for(let i=0;i<obstacles.length;i++)coverList.push(obstacles[i]);let n=0;
   for(let i=0;i<enemies.length;i++){const e=enemies[i];if(e===self||!(e.health>0)||e.active===false)continue;let b=coverBoxes[n];if(!b)b=coverBoxes[n]={x:0,z:0,w:.75,d:.75};n++;b.x=e.x;b.z=e.z;coverList.push(b);}
   return coverList;}
 // One enemy's AI for one tick against one target player. Shared by the single-player loop and co-op
 // (stepCombatCoop), where `round` is the targeted player's view and `player`/`dash` are theirs.
-function stepEnemyAI(round,combat,enemy,player,now,dt,obstacles,dash,rule,target){
-    if(enemy.sleeping||now<combat.graceUntil&&enemy.nearMissAt==null)return;
+function stepEnemyAI(round,combat,enemy,player,now,dt,obstacles,dash,rule,target,motion){
+    if(enemy.sleeping||now<combat.graceUntil&&enemy.nearMissAt==null&&!hunting(round,enemy))return;
     if(enemy.health<=0){enemy.windupAt=null;enemy.attackPhase=null;return;}
     if(enemy.active===false||enemy.type==='generator'||(enemy.nearMissAt==null&&now<(enemy.spawnedAt??-Infinity)+(enemy.graceMs??rule.graceMs)))return;
     if(enemy.attackWakeAt!=null){combat.nextFire.set(enemy.id,Math.min(combat.nextFire.get(enemy.id)??now,now));enemy.attackWakeAt=null;}
@@ -49,6 +91,8 @@ ld,obstacles,player,dt);
       if(enemy.facing!==undefined)enemy.facing=turnToward(enemy.facing,angleTo(enemy,enemy.lureTarget),6*dt);
       return;
     }
+    // Called by another enemy (callOthers): startled for a moment, then it joins in. Patrols do this in patrolSight.
+    if(enemy.alertAt!=null&&!enemy.patrol&&now>=enemy.alertAt){enemy.alertAt=null;enemy.aggro=true;}
     // Patrol: unaware until the sight cone catches the player (a 1 s "!" first) or it is shot.
     if(enemy.patrol&&!enemy.introGuard&&!enemy.aggro&&enemy.health>0)patrolSight(round,enemy,player,now,obstacles,target);
     // Detection: stealth shrinks the range at which an enemy notices you, a full bag grows it (bag weight, data/raid-stakes.js). Once noticed (or shot) it stays aggro.
@@ -56,15 +100,34 @@ ld,obstacles,player,dt);
     const seen=!enemy.patrol&&!enemy.stealth&&Math.hypot(player.x-enemy.x,player.z-enemy.z)<=(enemy.ftueNoticeRadius??rule.detectRange)*(1-(round.stats?.stealth??0))*detectionMultiplier(round)*(round.level?.aggroMul??1);
     if(seen||!enemy.stealth&&(enemy.lastHitAt!=null||enemy.nearMissAt!=null))enemy.aggro=true;
     if(!enemy.aggro){enemy.windupAt=null;return;}
+    enemy.alertAt=null;
+    const press=presses(round,enemy);
+    if(press&&!enemy.called)callOthers(round,enemy,now,obstacles);
     if(enemy.introGuard||enemy.encounter==='guard'||enemy.encounter==='turret'||isShieldTurret(enemy)){stepGuard(round,enemy,combat,player,now,dt,obstacles,target);return;}
     if(enemy.type==='rusher'&&!enemy.swarm){stepCharger(round,enemy,combat,player,now,dt,obstacles,dash);return;}
     if(enemy.windupAt==null)enemy.facing=turnToward(enemy.facing??angleTo(enemy,player),angleTo(enemy,player),RULES.shooting.telegraphs.turnRadPerSec*dt);
-    if(enemy.windupAt==null && enemy.health>0 && enemy.speed && (now>=combat.moveAt||enemy.nearMissAt!=null)){
+    if(enemy.windupAt==null && enemy.health>0 && enemy.speed && (press||now>=combat.moveAt||enemy.nearMissAt!=null)){
       const distance=Math.hypot(player.x-enemy.x,player.z-enemy.z);
       // through the house doorway when the player is on the other side of the shell
-      const way=houseWaypoint(round.level.house,enemy,player)??(enemy.swarm?doorwayWaypoint(round.level,enemy,player):null),goal=way??player,gd=Math.hypot(goal.x-enemy.x,goal.z-enemy.z);
-      if(gd>1e-6&&(way||distance>(enemy.standoff??rule.standoff)) && (distance<14||enemy.swarm)){
-        stepEnemy(round,enemy,goal,gd,obstacles,player,dt);
+      const way=houseWaypoint(round.level.house,enemy,player)??(press?chaseWaypoint(round,enemy,player,now,obstacles,target):enemy.swarm?doorwayWaypoint(round.level,enemy,player):null),goal=way??player,gd=Math.hypot(goal.x-enemy.x,goal.z-enemy.z);
+      const standoff=(enemy.standoff??rule.standoff)*(press?AG.standoffMul:1);
+      if(gd>1e-6&&(way||distance>standoff) && (distance<(press?AG.leash:14)||enemy.swarm)){
+        const fx=enemy.x,fz=enemy.z,speed=press?chaseSpeed(enemy):enemy.speed;
+        stepEnemy(round,enemy,goal,gd,obstacles,player,dt,speed);
+        if(press&&!way&&Math.hypot(enemy.x-fx,enemy.z-fz)<speed*dt*.3){enemy.wedgedUntil=now+AG.wedgedMs;enemy.routeAt=null;}
+      }else if(press&&distance>1e-6&&distance<AG.backOffM){
+        // Face to face it gives ground, so an enemy in a doorway can always be pushed back out of it.
+        stepEnemy(round,enemy,{x:enemy.x*2-player.x,z:enemy.z*2-player.z},distance,obstacles,player,dt,chaseSpeed(enemy)); // hot-ok: small goal object
+      }else if(press&&gd>1e-6){
+        // In position: circle the player instead of standing still. The side flips on a clock, and at once at a wall.
+        if(enemy.strafeUntil==null||now>=enemy.strafeUntil){enemy.strafeSide=-(enemy.strafeSide??(enemy.id.charCodeAt(enemy.id.length-1)%2?1:-1));enemy.strafeUntil=now+AG.strafeMs;}
+        const sx=enemy.x,sz=enemy.z,speed=chaseSpeed(enemy)*AG.strafeMul,side=enemy.strafeSide;
+        // hot-ok: small goal object, same as every other walking step
+        stepEnemy(round,enemy,{x:enemy.x-(player.z-enemy.z)*side/gd,z:enemy.z+(player.x-enemy.x)*side/gd},1,obstacles,player,dt,speed);
+        if(Math.hypot(enemy.x-sx,enemy.z-sz)<speed*dt*.3){
+          // No room to circle (a doorway, a corner): turn round, and press in so it never plugs the passage.
+          enemy.strafeUntil=now;if(enemy.type!=='thrower'&&distance>AG.pressInM)stepEnemy(round,enemy,goal,gd,obstacles,player,dt,speed);
+        }
       }
     }
     if(enemy.health<=0 || now<combat.nextFire.get(enemy.id))return;
@@ -76,6 +139,15 @@ ld,obstacles,player,dt);
       // hot-ok: attack target is kept on the enemy for the whole windup (only on windup start)
       enemy.attackTarget={x:player.x,z:player.z};enemy.windupAt=now+telegraphDuration(enemy,round.level);
       enemy.aimLockAt=enemy.windupAt-(enemy.type==='sentry'?RULES.shooting.telegraphs.sentryLockMs:0);
+      enemy.aimTracks=press&&enemy.type!=='thrower';if(enemy.aimTracks)enemy.aimLockAt=enemy.windupAt-AG.lockMs;
+    }
+    if(enemy.aimTracks&&now<enemy.aimLockAt){
+      // Tracking: the drawn line follows the player with the lead it will have, so what you see is where it goes.
+      const lead=motion?Math.min(AG.leadMaxM,Math.hypot(motion.vx,motion.vz)*distance/rule.bulletSpeed*AG.leadMul):0,l=motion?Math.hypot(motion.vx,motion.vz)||1:1;
+      enemy.attackTarget.x=player.x+(motion?motion.vx/l*lead:0);enemy.attackTarget.z=player.z+(motion?motion.vz/l*lead:0);
+      enemy.facing=angleTo(enemy,enemy.attackTarget);
+      // It walks in while it aims, and plants its feet when the line locks.
+      if(distance>(enemy.standoff??rule.standoff)*AG.standoffMul)stepEnemy(round,enemy,player,distance,obstacles,player,dt,chaseSpeed(enemy)*AG.aimWalkMul);
     }
     if(enemy.type==='sentry'&&now<enemy.aimLockAt)enemy.attackTarget={x:player.x,z:player.z}; // hot-ok: sentry aim tracking only; reusing the object risks aliasing the locked aim
     if(now<enemy.windupAt)return;
@@ -83,10 +155,15 @@ ld,obstacles,player,dt);
     if(enemy.type==='thrower'){lobGrenade(round,combat,enemy,now);return;}
     const aim=enemy.attackTarget,lockedDistance=Math.hypot(aim.x-enemy.x,aim.z-enemy.z)||1;
     const dx=(aim.x-enemy.x)/lockedDistance,dz=(aim.z-enemy.z)/lockedDistance;
-    // hot-ok: new projectile on fire only
-    combat.projectiles.push({id:++combat.nextId,x:enemy.x,z:enemy.z,dx,dz,life:rule.range*(enemy.rangeMul??1)/rule.bulletSpeed,...shotInfo(round,enemy)});
+    const info=shotInfo(round,enemy),life=rule.range*(enemy.rangeMul??1)/rule.bulletSpeed,burst=press&&enemy.type==='grunt'?AG.burstDegrees:SINGLE_SHOT;
+    if(burst!==SINGLE_SHOT)info.damage=Math.max(1,Math.round((info.damage??round.level.enemyDamage??rule.damage)*AG.burstDamageMul));
+    for(let i=0;i<burst.length;i++){
+      const a=burst[i]*Math.PI/180,c=Math.cos(a),n=Math.sin(a);
+      // hot-ok: new projectiles on fire only
+      combat.projectiles.push({id:++combat.nextId,x:enemy.x,z:enemy.z,dx:dx*c-dz*n,dz:dx*n+dz*c,life,...info,...(i?{releaseAt:now+i*AG.burstGapMs}:null)});
+    }
     enemy.lastShotAt=now; // render-only: drives the patrol_grunt short_machine_gun recoil (nodspel/enemy-animation.js)
-    const cooldown=(enemy.cooldownMs??round.level.enemyCooldownMs??rule.cooldownMs)*(enemy.cooldownMul??1);
+    const cooldown=(enemy.cooldownMs??round.level.enemyCooldownMs??rule.cooldownMs)*(enemy.cooldownMul??1)*(press?AG.cooldownMul:1);
     combat.nextFire.set(enemy.id,now+Math.max(cooldown,enemy.type==='sentry'?RULES.shooting.telegraphs.sentryRecoveryMs:0));
 }
 // Co-op (docs/multiplayer-plan.md): round.coop is [{position,view,dash}] where view is that player's
@@ -106,8 +183,7 @@ function stepCombatCoop(round,combat,now,dt,obstacles){
     const player=p.position;let room=-1;
     for(let i=0;i<rooms.length;i++){const r=rooms[i];if(Math.abs(player.x-r.x)<=r.w/2&&Math.abs(player.z-r.z)<=r.d/2){room=i;break;}}
     if(room>=0&&!combat.visited.has(room)){
-      combat.visited.add(room);combat.graceUntil=now+RULES.combat.graceMs;combat.projectiles.length=0;combat.moveAt=combat.graceUntil;
-      for(const enemy of round.level.enemies)combat.nextFire.set(enemy.id,Math.max(combat.nextFire.get(enemy.id)??0,combat.graceUntil));
+      enterRoom(round,combat,room,now);
     }
     Object.assign(player,moveWithActors(player,NO_DELTA,round.level.enemies,obstacles,round.level.floors,RULES.playerRadius));
   }
@@ -117,11 +193,12 @@ function stepCombatCoop(round,combat,now,dt,obstacles){
   stepBlasts(round,combat,lead.position,now,lead.dash,obstacles);
   stepDrums(round,now,obstacles,lead.position);
   for(const p of players)stepShelves(p.view,p.position,now);
-  if(now<combat.graceUntil&&!anyNearMissAggro(round.level.enemies))return;
+  if(now<combat.graceUntil&&!anyNearMissAggro(round.level.enemies)&&!anyHunting(round))return;
   const rule=RULES.combat,target=hotPlayerTarget;
+  for(const p of players)trackVelocity(p,p.position,dt);
   for(const enemy of round.level.enemies){
     const p=coopTargetFor(enemy,players);target.x=p.position.x;target.z=p.position.z;
-    stepEnemyAI(p.view,combat,enemy,p.position,now,dt,obstacles,p.dash,rule,target);
+    stepEnemyAI(p.view,combat,enemy,p.position,now,dt,obstacles,p.dash,rule,target,p.motion);
   }
   coopTargets.length=0;
   for(const p of players)if(!p.view.over)coopTargets.push({x:p.position.x,z:p.position.z,r:.36,kind:'player',player:p}); // hot-ok: co-op server tick
@@ -137,26 +214,33 @@ function stepCombatCoop(round,combat,now,dt,obstacles){
     }else{b.x=end.x;b.z=end.z;}
   }
 }
+// First visit to a room: everyone who has not seen the player waits out the arrival grace. A hunter keeps coming,
+// and its shots stay in the air.
+function enterRoom(round,combat,room,now){
+  combat.visited.add(room);combat.graceUntil=now+RULES.combat.graceMs;combat.moveAt=combat.graceUntil;
+  if(!anyHunting(round))combat.projectiles.length=0;
+  for(const enemy of round.level.enemies)if(!hunting(round,enemy))combat.nextFire.set(enemy.id,Math.max(combat.nextFire.get(enemy.id)??0,combat.graceUntil));
+}
 export function stepCombat(round,combat,player,now,dt,obstacles,dash=null){
   tickRound(round,now);if(round.pauseAt!=null||round.over)return;
   if(round.coop)return stepCombatCoop(round,combat,now,dt,obstacles);
   let room=-1;{const rooms=round.level.rooms;for(let i=0;i<rooms.length;i++){const r=rooms[i];if(Math.abs(player.x-r.x)<=r.w/2&&Math.abs(player.z-r.z)<=r.d/2){room=i;break;}}}
   if(room>=0&&!combat.visited.has(room)){
-    combat.visited.add(room);combat.graceUntil=now+RULES.combat.graceMs;combat.projectiles.length=0;combat.moveAt=combat.graceUntil;
-    for(const enemy of round.level.enemies)combat.nextFire.set(enemy.id,Math.max(combat.nextFire.get(enemy.id)??0,combat.graceUntil));
+    enterRoom(round,combat,room,now);
   }
   const playerBefore=hotPlayerBefore;playerBefore.x=player.x;playerBefore.z=player.z;
   Object.assign(player,moveWithActors(player,NO_DELTA,round.level.enemies,obstacles,round.level.floors,RULES.playerRadius));
   round.playerMoving=!!round.playerMoving||Math.hypot(player.x-playerBefore.x,player.z-playerBefore.z)>RULES.shooting.movementEpsilon;
+  const motion=trackVelocity(combat,player,dt);
   // Encounters that run on their own clock: patrols keep walking and spawn points keep counting through the arrival grace.
   stepPatrolWalk(round,player,now,dt,obstacles);
   stepSpawners(round,combat,player,now);
   stepBlasts(round,combat,player,now,dash,obstacles);
   stepDrums(round,now,obstacles,player);
   stepShelves(round,player,now);
-  if(now<combat.graceUntil&&!anyNearMissAggro(round.level.enemies))return;
+  if(now<combat.graceUntil&&!anyNearMissAggro(round.level.enemies)&&!anyHunting(round))return;
   const rule=RULES.combat,target=hotPlayerTarget;target.x=player.x;target.z=player.z;
-  for(const enemy of round.level.enemies)stepEnemyAI(round,combat,enemy,player,now,dt,obstacles,dash,rule,target);
+  for(const enemy of round.level.enemies)stepEnemyAI(round,combat,enemy,player,now,dt,obstacles,dash,rule,target,motion);
   for(let i=combat.projectiles.length-1;i>=0;i--){
     const b=combat.projectiles[i];if(b.sleeping)continue;if(now<(b.releaseAt??0))continue;
     if(!b.audioStarted){b.audioStarted=true;audioEvent('shoot',ENEMY_SHOT_AUDIO);}
@@ -198,7 +282,7 @@ function stepCharger(round,e,combat,player,now,dt,obstacles,dash){
     // Reach the 4-6 m ring, then orbit before committing to a straight charge.
     if(distance>R.stalkMax||distance<R.stalkMin||now<e.stalkUntil){
       e.attackPhase='stalk';
-      if(now>=combat.moveAt&&e.speed>0&&distance>1e-6){
+      if((now>=combat.moveAt||hunting(round,e))&&e.speed>0&&distance>1e-6){
         const radial=distance>R.stalkMax?1:distance<R.stalkMin?-1:0;
         const dx=(player.x-e.x)/distance,dz=(player.z-e.z)/distance;
         const goal={x:e.x+dx*radial-dz,z:e.z+dz*radial+dx};
@@ -219,7 +303,7 @@ function stepCharger(round,e,combat,player,now,dt,obstacles,dash){
 function lobGrenade(round,combat,enemy,now){
   const G=RULES.encounters.grenadier,at=enemy.attackTarget;enemy.attackTarget=null;
   if(at)commitShell(combat,enemy,at,now,G.radius,G.fuseMs,enemy.encounter??enemy.type??'thrower');
-  combat.nextFire.set(enemy.id,now+G.cooldownMs);
+  combat.nextFire.set(enemy.id,now+G.cooldownMs*(presses(round,enemy)?AG.cooldownMul:1));
 }
 const SPARES_SOURCE=Object.freeze({sparesSource:true});
 // A committed shell (grenadier lob, overloaded boss): lands on `at` after fuseMs, ring shown until then.
@@ -298,7 +382,7 @@ function doorwayWaypoint(level,enemy,player){
 }
 
 // One movement step towards `goal` (gd = distance), blocked by walls, the player and other enemies.
-function stepEnemy(round,enemy,goal,gd,obstacles,player,dt){
+function stepEnemy(round,enemy,goal,gd,obstacles,player,dt,speed=enemy.speed){
   const blockers=[...obstacles,{...player,r:RULES.playerRadius},...round.level.enemies.filter(e=>e!==enemy&&e.health>0&&e.active!==false).map(e=>({x:e.x,z:e.z,r:e.r??.48}))];
   // All moving enemies use the same bridge waypoints as players, not only
   // swarm rushers. Route through the centered approach before chasing a
@@ -306,7 +390,7 @@ function stepEnemy(round,enemy,goal,gd,obstacles,player,dt){
   const routed=bridgeWaypoint(round.level,enemy,goal)??goal;
   const routeDistance=Math.hypot(routed.x-enemy.x,routed.z-enemy.z);
   if(routeDistance<1e-6)return;
-  const step=Math.min(routeDistance,enemy.speed*dt);
+  const step=Math.min(routeDistance,speed*dt);
   const dx=(routed.x-enemy.x)/routeDistance*step,dz=(routed.z-enemy.z)/routeDistance*step;
   let next=movePlayer(enemy,{x:dx,z:dz},blockers,round.level.floors,.48);
   // Swarm rushers that get wedged on a pedestal / corner step round it (keeping the side they chose) instead of grinding in place.

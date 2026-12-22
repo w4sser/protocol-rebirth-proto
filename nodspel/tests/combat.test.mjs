@@ -89,8 +89,8 @@ test('moving enemies respect cover and level three covers more distance per seco
     const r=createRound('movement',0);r.level=generateLevel(number,'movement');
     r.level.enemies=[{id:'runner',kind:'enemy',x:0,z:0,r:.48,health:2,speed:r.level.enemies[0].speed}];
     const c=combat.createCombat(r.level,0);
-    combat.stepCombat(r,c,{x:0,z:5},3000,.5,[]);travelled.push(r.level.enemies[0].z);
-    combat.stepCombat(r,c,{x:0,z:5},3500,2,[{x:0,z:2.2,w:5,d:.5}]);
+    combat.stepCombat(r,c,{x:0,z:5},3000,.5,[]);travelled.push(r.level.enemies[0].z);r.level.enemies[0].z=0;
+    for(let t=3500;t<5500;t+=40)combat.stepCombat(r,c,{x:0,z:5},t,.04,[{x:0,z:2.2,w:5,d:.5}]); // frame-sized steps: movement is not swept
     assert.ok(r.level.enemies[0].z<=1.48,'enemy cannot pass through cover');
   }
   assert.ok(travelled[1]>travelled[0]);
