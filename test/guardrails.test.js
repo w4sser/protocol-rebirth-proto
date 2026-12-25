@@ -115,7 +115,7 @@ if(process.argv.includes("--update")){
 {
   const ver = JSON.parse(read("package.json")).version;
   assert.equal(read("app.js").match(/APP_VERSION\s*=\s*"([^"]+)"/)[1], ver, "APP_VERSION == package.json version");
-  const skip = new Set(["node_modules", ".git", "docs", "verify-out", "assets"]);
+  const skip = new Set(["node_modules", ".git", "docs", "verify-out", "_site", "assets"]);
   let tags = 0;
   (function walk(dir){
     for(const e of fs.readdirSync(P.join(root, dir), { withFileTypes: true })){

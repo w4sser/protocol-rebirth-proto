@@ -1,17 +1,17 @@
 // @hot stepCombat stepHazards
-import {ENEMY_TUNING,isShieldTurret,rusherLungeSpeed} from './enemies.js?v=2.55.0';
-import {audioEvent} from './audio.js?v=2.55.0';
-import {ownRooms} from './perks.js?v=2.55.0';
-import {RULES,hazardState} from './levels.js?v=2.55.0';
-import {traceTargets,movePlayer,moveWithActors,aimEndpoint,shotContact} from './physics.mjs?v=2.55.0';
-import {takeDamage,tickRound,hitEnemy,detonateDrum,igniteDrums,stepShelves} from './round.js?v=2.55.0-ftue-opening-v1';
-import {houseWaypoint} from './house.js?v=2.55.0';
-import {angleDiff,angleTo,turnToward,encounterDamage,inSightCone,sightRange} from './encounters.js?v=2.55.0';
-import {detectionMultiplier} from './stakes.js?v=2.55.0';
-import {dashInvulnerable} from './dash.js?v=2.55.0';
-import {bridgeWaypoint} from './bridge-flow.mjs?v=2.55.0-bridge1';
-import {activeInfil,infilGuidePath} from './infiltrate-level.js?v=2.55.0';
-import '../data/raid-aggression.js?v=2.55.0';
+import {ENEMY_TUNING,isShieldTurret,rusherLungeSpeed} from './enemies.js?v=2.55.1';
+import {audioEvent} from './audio.js?v=2.55.1';
+import {ownRooms} from './perks.js?v=2.55.1';
+import {RULES,hazardState} from './levels.js?v=2.55.1';
+import {traceTargets,movePlayer,moveWithActors,aimEndpoint,shotContact} from './physics.mjs?v=2.55.1';
+import {takeDamage,tickRound,hitEnemy,detonateDrum,igniteDrums,stepShelves} from './round.js?v=2.55.1-ftue-opening-v1';
+import {houseWaypoint} from './house.js?v=2.55.1';
+import {angleDiff,angleTo,turnToward,encounterDamage,inSightCone,sightRange} from './encounters.js?v=2.55.1';
+import {detectionMultiplier} from './stakes.js?v=2.55.1';
+import {dashInvulnerable} from './dash.js?v=2.55.1';
+import {bridgeWaypoint} from './bridge-flow.mjs?v=2.55.1-bridge1';
+import {activeInfil,infilGuidePath} from './infiltrate-level.js?v=2.55.1';
+import '../data/raid-aggression.js?v=2.55.1';
 const AG=globalThis.DATA.raidAggression,SINGLE_SHOT=Object.freeze([0]);
 
 export function createCombat(level,now){

@@ -23,8 +23,8 @@ const env={GITHUB_REPO:'o/r',GITHUB_TOKEN:'secret-token'};
 test('health, routing and CORS',async()=>{
   const r=await handle(new Request('https://w.dev/health'),env);assert.equal(r.status,200);assert.deepEqual(await r.json(),{ok:true});
   assert.equal((await handle(new Request('https://w.dev/x'),env)).status,404);
-  for(const o of ['https://w4sser.github.io','http://localhost:8080','http://127.0.0.1:5500','http://localhost'])assert.equal(allowedOrigin(o),o);
-  for(const o of [null,'null','https://evil.example','https://w4sser.github.io.evil.example','http://localhost.evil.example','http://w4sser.github.io','http://localhost:1@evil.example'])assert.equal(allowedOrigin(o),null);
+  for(const o of ['https://raid.protocolrebirth.com','https://w4sser.github.io','http://localhost:8080','http://127.0.0.1:5500','http://localhost'])assert.equal(allowedOrigin(o),o);
+  for(const o of [null,'null','https://evil.example','https://protocolrebirth.com','http://raid.protocolrebirth.com','https://raid.protocolrebirth.com.evil.example','https://w4sser.github.io.evil.example','http://localhost.evil.example','http://w4sser.github.io','http://localhost:1@evil.example'])assert.equal(allowedOrigin(o),null);
   assert.equal((await handle(post(session(),{origin:'https://evil.example'}),env)).status,403);
   const pre=await handle(new Request('https://w.dev/ingest',{method:'OPTIONS',headers:{Origin:'http://localhost:1'}}),env);
   assert.equal(pre.status,204);assert.equal(pre.headers.get('Access-Control-Allow-Origin'),'http://localhost:1');

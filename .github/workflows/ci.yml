@@ -1,10 +1,18 @@
 name: ci
 on:
   pull_request:
-  push:
-    branches: [main, feat/archipelago-visual-target-v2]
+    types: [opened, synchronize, reopened, labeled]
+  # Everything, layout included, on main twice a month or by hand.
+  schedule:
+    - cron: '17 3 1,15 * *'
+  workflow_dispatch:
+# A private repo has 2,000 free minutes a month: a new push stops the run it replaces.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}-${{ github.event.action == 'labeled' && github.event.label.name || 'push' }}
+  cancel-in-progress: true
 jobs:
   test:
+    if: github.event.action != 'labeled'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -12,10 +20,29 @@ jobs:
         with:
           node-version: 20
       - run: npm ci || npm install
-      - run: npm test
-      - run: cd nodspel && npm test
-      - run: cd server && npm ci && npm test
+      - run: cd server && npm ci
+      # Side by side: the job is billed by the minute.
+      - name: Base, raid and server tests
+        run: |
+          npm test > base.log 2>&1 & base=$!
+          (cd nodspel && npm test) > raid.log 2>&1 & raid=$!
+          (cd server && npm test) > server.log 2>&1 & server=$!
+          failed=0
+          wait $base || { failed=1; echo "::error::Base tests failed"; tail -n 80 base.log; }
+          wait $raid || { failed=1; echo "::error::Raid tests failed"; grep -A 25 '^ *not ok' raid.log | head -n 200; tail -n 40 raid.log; }
+          wait $server || { failed=1; echo "::error::Server tests failed"; tail -n 80 server.log; }
+          exit $failed
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-logs
+          path: '*.log'
+  # About 65 minutes in total, so on pull requests only with the label `layout`.
   layout:
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'layout') ||
+      (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'layout'))
     name: layout / ${{ matrix.group }}
     strategy:
       fail-fast: false

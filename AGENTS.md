@@ -2,7 +2,7 @@
 
 ## Product direction
 Mobile **landscape**, mass-market game: a Tarkov-lite extraction raid (Node Raid, `nodspel/`) feeding a base builder
-(meta layer: `index.html`, `app.js`, `style`/inline CSS, `data/*.js`). Static site, no build step, published via GitHub Pages.
+(meta layer: `index.html`, `app.js`, `style`/inline CSS, `data/*.js`). Static site, no build step, published on Cloudflare at `https://raid.protocolrebirth.com` (see Hosting and CI).
 All economy/tuning values live in `data/*.js` (a test enforces it); every player action goes through `act()`.
 
 ## Stack
@@ -75,6 +75,16 @@ node scripts/viewport-check.mjs  # viewport-only browser check
 `test/guardrails.test.js` covers: no emoji, shared popup, palette tokens/ratchet, primary-button token, sprite sync
 and icon coverage, version agreement. `scripts/layout-check.mjs` checks overlap/covered/off-screen controls, popup fit,
 world-label and notice overlap, and canvas full-bleed at all three viewport sizes.
+
+## Hosting and CI
+- Every push to `main` is built (`node scripts/build-site.mjs`) and deployed by Cloudflare Workers Builds as the Worker
+  `protocol-rebirth-game` (`wrangler.jsonc`). A new top-level file or folder the game loads must be added to
+  `scripts/build-site.mjs`. No file over 25 MB. GitHub Pages is no longer used.
+- The playtest Worker only accepts the origins listed in `tools/playtest-worker/index.js`; it is deployed separately.
+- The repo is meant to be private, with 2,000 free GitHub Actions minutes a month. `ci` runs the unit tests on pull requests
+  (about 9 min). The browser layout check (about 65 min) runs twice a month, by hand (Actions > ci > Run workflow), or on a
+  pull request with the label `layout`: add it when a change touches UI, HUD or popups, or run `node scripts/layout-check.mjs`
+  locally. Don't add workflows that render on every push.
 
 ## Versioning
 Each PR bumps the version once and everywhere with the same number: every `?v=X.Y.Z` tag (`index.html`,

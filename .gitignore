@@ -9,3 +9,5 @@ tools/audio/__pycache__/
 # Local Worker secrets and state (tools/playtest-worker)
 .dev.vars
 .wrangler/
+# Built by scripts/build-site.mjs
+_site/

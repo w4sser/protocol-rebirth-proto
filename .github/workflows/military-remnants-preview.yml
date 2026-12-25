@@ -1,15 +1,7 @@
 name: military-remnants-preview
+# By hand only: every version bump touches its files, and a private repo has 2,000 free minutes a month.
 on:
-  pull_request:
-    paths:
-      - 'nodspel/polyfork-military-remnants.mjs'
-      - 'nodspel/military-architecture.mjs'
-      - 'nodspel/polyfork-dressing.mjs'
-      - 'nodspel/archipelago-dressing-policy.mjs'
-      - 'nodspel/tests/polyfork-military-remnants.test.mjs'
-      - 'nodspel/game.mjs'
-      - 'scripts/shot-ground-v2.mjs'
-      - '.github/workflows/military-remnants-preview.yml'
+  workflow_dispatch:
 jobs:
   plan:
     runs-on: ubuntu-latest

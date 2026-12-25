@@ -1,6 +1,6 @@
 // Runs cf-shots/ftue-bot.mjs N times on a fresh profile against BASE; prints JSON per run.
 import {createRequire} from 'node:module';const require=createRequire('/workspace/prp-hb/package.json');let P;try{P=require('puppeteer');}catch{P=require('puppeteer-core');}
-const N=+process.env.N||5;globalThis.BASE=process.env.BASE||'https://w4sser.github.io/protocol-rebirth-proto';
+const N=+process.env.N||5;globalThis.BASE=process.env.BASE||'https://raid.protocolrebirth.com';
 globalThis.s=ms=>new Promise(r=>setTimeout(r,ms));
 const bot=(await import('./ftue-bot.mjs')).default;
 for(let i=0;i<N;i++){
