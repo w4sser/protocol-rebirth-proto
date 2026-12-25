@@ -1,0 +1,10 @@
+{
+  // The game's public address, https://raid.protocolrebirth.com. Cloudflare builds and deploys every push to main:
+  // build `node scripts/build-site.mjs`, deploy `npx wrangler deploy`. Static files only, no Worker code.
+  // The address is set on the Worker in Cloudflare (Domains), not here.
+  "name": "protocol-rebirth-game",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": { "directory": "./_site" }
+}

@@ -16,7 +16,6 @@ on:
       - 'nodspel/tests/water-shader.test.mjs'
       - 'nodspel/tests/shore-fade.test.mjs'
       - 'nodspel/tests/ground-organic-trail.test.mjs'
-      - 'nodspel/game.mjs'
       - '.github/workflows/ground-validation.yml'
 
 jobs:

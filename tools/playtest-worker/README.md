@@ -42,7 +42,7 @@ To test the GitHub write as well: put `GITHUB_TOKEN=...` in `tools/playtest-work
 
 ## Check a live session
 
-Open <https://w4sser.github.io/protocol-rebirth-proto/?tester=robert>, start a raid and switch tab. Within a few seconds
+Open <https://raid.protocolrebirth.com/?tester=robert>, start a raid and switch tab. Within a few seconds
 `sessions/<today, UTC>/<sessionId>.json` is in the private repo. In the browser console,
 `PR_PLAYTEST.snapshot().meta.sessionId` shows the id. `PR_PLAYTEST` is `null` when the logger is off.
 

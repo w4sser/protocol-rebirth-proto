@@ -5,8 +5,10 @@ export const MAX_BYTES=64*1024;
 const SESSION_ID=/^[a-zA-Z0-9_-]{8,64}$/;
 const DAY_MS=86400000;
 
+// The game's address, and its old GitHub Pages address until that is gone.
+const ORIGINS=new Set(['https://raid.protocolrebirth.com','https://w4sser.github.io']);
 export function allowedOrigin(origin){
-  return origin==='https://w4sser.github.io'||/^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(origin??'')?origin:null;
+  return ORIGINS.has(origin)||/^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(origin??'')?origin:null;
 }
 // Player-controlled text ends up in files that agents read: bound every string, list and depth.
 function clean(value,depth=0){

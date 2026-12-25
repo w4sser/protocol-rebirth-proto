@@ -7,7 +7,6 @@ on:
       - 'nodspel/polyfork-dressing.mjs'
       - 'nodspel/archipelago-dressing-policy.mjs'
       - 'nodspel/tests/polyfork-military-remnants.test.mjs'
-      - 'nodspel/game.mjs'
       - 'scripts/shot-ground-v2.mjs'
       - '.github/workflows/military-remnants-preview.yml'
 jobs:

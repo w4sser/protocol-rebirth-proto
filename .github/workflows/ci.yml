@@ -1,10 +1,18 @@
 name: ci
 on:
   pull_request:
-  push:
-    branches: [main, feat/archipelago-visual-target-v2]
+    types: [opened, synchronize, reopened, labeled]
+  # Everything, layout included, on main once a week or by hand.
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+# A private repo has 2,000 free minutes a month: a new push stops the run it replaces.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}-${{ github.event.action == 'labeled' && github.event.label.name || 'push' }}
+  cancel-in-progress: true
 jobs:
   test:
+    if: github.event.action != 'labeled'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,7 +23,12 @@ jobs:
       - run: npm test
       - run: cd nodspel && npm test
       - run: cd server && npm ci && npm test
+  # About 65 minutes in total, so on pull requests only with the label `layout`.
   layout:
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'layout') ||
+      (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'layout'))
     name: layout / ${{ matrix.group }}
     strategy:
       fail-fast: false
