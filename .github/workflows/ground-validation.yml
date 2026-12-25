@@ -6,17 +6,8 @@ on:
       - 'scripts/validate-terrain-glbs.mjs'
       - 'scripts/validate-terrain-pngs.mjs'
       - 'scripts/shot-ground-v2.mjs'
-      - 'nodspel/ground-preview.js'
-      - 'nodspel/ground-organic-trail.mjs'
-      - 'nodspel/shore-fade.mjs'
-      - 'nodspel/coastline.mjs'
-      - 'nodspel/archipelago.js'
-      - 'nodspel/water-shader.js'
-      - 'nodspel/tests/coastline.test.mjs'
-      - 'nodspel/tests/water-shader.test.mjs'
-      - 'nodspel/tests/shore-fade.test.mjs'
-      - 'nodspel/tests/ground-organic-trail.test.mjs'
       - '.github/workflows/ground-validation.yml'
+  workflow_dispatch:
 
 jobs:
   validate:
@@ -61,7 +52,9 @@ jobs:
           path: verify-out/ground-v2/khronos-glb-validation.json
           if-no-files-found: warn
 
+  # Renders for about 6 minutes, so by hand only.
   smoke:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:

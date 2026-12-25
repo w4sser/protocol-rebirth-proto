@@ -1,12 +1,7 @@
 name: op01-gameplay-qa
+# By hand only: every version bump touches its files, and a private repo has 2,000 free minutes a month.
 on:
-  pull_request:
-    paths:
-      - 'nodspel/op01-gameplay.js'
-      - 'nodspel/game.mjs'
-      - 'nodspel/tests/op01-gameplay.test.mjs'
-      - 'scripts/op01-gameplay-qa.mjs'
-      - '.github/workflows/op01-gameplay-qa.yml'
+  workflow_dispatch:
 jobs:
   gameplay:
     runs-on: ubuntu-latest

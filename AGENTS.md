@@ -82,7 +82,7 @@ world-label and notice overlap, and canvas full-bleed at all three viewport size
   `scripts/build-site.mjs`. No file over 25 MB. GitHub Pages is no longer used.
 - The playtest Worker only accepts the origins listed in `tools/playtest-worker/index.js`; it is deployed separately.
 - The repo is meant to be private, with 2,000 free GitHub Actions minutes a month. `ci` runs the unit tests on pull requests
-  (about 13 min). The browser layout check (about 65 min) runs weekly, by hand (Actions > ci > Run workflow), or on a
+  (about 9 min). The browser layout check (about 65 min) runs twice a month, by hand (Actions > ci > Run workflow), or on a
   pull request with the label `layout`: add it when a change touches UI, HUD or popups, or run `node scripts/layout-check.mjs`
   locally. Don't add workflows that render on every push.
 

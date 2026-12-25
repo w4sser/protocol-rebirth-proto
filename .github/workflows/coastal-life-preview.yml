@@ -1,13 +1,7 @@
 name: coastal-life-preview
+# By hand only: every version bump touches its files, and a private repo has 2,000 free minutes a month.
 on:
-  pull_request:
-    paths:
-      - 'nodspel/polyfork-coastal-life.mjs'
-      - 'nodspel/polyfork-dressing.mjs'
-      - 'nodspel/archipelago-dressing-policy.mjs'
-      - 'nodspel/tests/archipelago-dressing-policy.test.mjs'
-      - 'scripts/shot-ground-v2.mjs'
-      - '.github/workflows/coastal-life-preview.yml'
+  workflow_dispatch:
 jobs:
   capture:
     runs-on: ubuntu-latest
